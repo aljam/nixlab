@@ -22,6 +22,8 @@ in
     winsur-dark-plasma-theme
   ];
 
+  programs.plasma.workspace.theme = "WinSur-dark";
+
   programs.plasma.panels = [
     {
       location = "bottom";
@@ -29,6 +31,30 @@ in
       opacity = "translucent";
       floating = true;
       screen = "all";
+      widgets = [
+        {
+          name = "luisbocanegra.panel.colorizer";
+          plasmaPanelColorizer = {
+            general.enable = true;
+            panelBackground = {
+              originalBackground.hide = true;
+              customBackground = {
+                enable = true;
+                colorSource = "custom";
+                customColor = "#000000";
+                opacity = 0.35;
+                radius = 8;
+              };
+            };
+            settings = {
+              "General" = {
+                "blurEnabled" = true;
+                "blurAmount" = 4;
+              };
+            };
+          };
+        }
+      ];
     }
   ];
 

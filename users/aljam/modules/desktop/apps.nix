@@ -13,8 +13,7 @@
     telegram-desktop
     mpv
     obsidian
-    firefox
-    chromium
+    librewolf
     gimp
     krita
     blender

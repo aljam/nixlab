@@ -35,24 +35,24 @@ in
       widgets = [
         {
           name = "luisbocanegra.panel.colorizer";
-          config = {
-            General = {
-              isEnabled = true;
-              globalSettings = builtins.toJSON {
-                panel = {
-                  normal = {
-                    backgroundColor = {
-                      enabled = true;
-                      opacity = 0.35;
-                      colorMode = 1;
-                      custom.singleColor = "#000000";
-                    };
-                    nativePanelBackground.enabled = false;
-                  };
-                };
-              };
-            };
-          };
+          extraConfig = ''
+            (widget) => {
+              widget.currentConfigGroup = ["General"];
+              widget.writeConfig("globalSettings", JSON.stringify({
+                panel: {
+                  normal: {
+                    backgroundColor: {
+                      enabled: true,
+                      opacity: 0.35,
+                      colorMode: 1,
+                      custom: { singleColor: "#000000" }
+                    },
+                    nativePanelBackground: { enabled: false }
+                  }
+                }
+              }));
+            }
+          '';
         }
       ];
     }

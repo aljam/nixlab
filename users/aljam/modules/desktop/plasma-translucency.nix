@@ -28,7 +28,6 @@ in
     {
       location = "bottom";
       height = 44;
-      opacity = "translucent";
       floating = true;
     }
   ];

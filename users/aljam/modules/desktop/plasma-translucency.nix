@@ -17,6 +17,14 @@ let
       $out/share/plasma/desktoptheme/WinSur-dark
   '';
 
+  systemThemeColor = {
+    alpha = 0.7;
+    sourceType = 1;
+    systemColor = "backgroundColor";
+    systemColorSet = "View";
+    enabled = true;
+  };
+
   translucentPreset = pkgs.writeText "translucent-settings.json" (builtins.toJSON {
     globalSettings = {
       stockPanelSettings = {
@@ -26,11 +34,11 @@ let
         };
       };
     };
-    normal = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
-    hovered = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
-    expanded = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
-    needsAttention = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
-    busy = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
+    normal = { backgroundColor = systemThemeColor; };
+    hovered = { backgroundColor = systemThemeColor; };
+    expanded = { backgroundColor = systemThemeColor; };
+    needsAttention = { backgroundColor = systemThemeColor; };
+    busy = { backgroundColor = systemThemeColor; };
   });
 
 in

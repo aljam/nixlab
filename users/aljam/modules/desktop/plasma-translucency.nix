@@ -103,7 +103,7 @@ in
 
     Service = {
       Type = "oneshot";
-      ExecStart = "${colorizerAlphaScript}";
+      ExecStart = "${pkgs.bash}/bin/bash ${colorizerAlphaScript}";
       Environment = [
         "PATH=${lib.makeBinPath [ pkgs.coreutils ]}"
       ];

@@ -16,11 +16,53 @@ let
     cp -r ${winsur-kde}/plasma/desktoptheme/WinSur-dark \
       $out/share/plasma/desktoptheme/WinSur-dark
   '';
+
+  systemThemeColor = {
+    alpha = 0.7;
+    sourceType = 1;
+    systemColor = "backgroundColor";
+    systemColorSet = "View";
+    enabled = true;
+  };
+
+  translucentPreset = pkgs.writeText "translucent-settings.json" (
+    builtins.toJSON {
+      globalSettings = {
+        stockPanelSettings = {
+          opacity = {
+            enabled = true;
+            value = "translucent";
+          };
+        };
+      };
+      normal = {
+        backgroundColor = systemThemeColor;
+      };
+      hovered = {
+        backgroundColor = systemThemeColor;
+      };
+      expanded = {
+        backgroundColor = systemThemeColor;
+      };
+      needsAttention = {
+        backgroundColor = systemThemeColor;
+      };
+      busy = {
+        backgroundColor = systemThemeColor;
+      };
+    }
+  );
+
 in
 {
   home.packages = [
     winsur-dark-plasma-theme
+    pkgs.plasma-panel-colorizer
   ];
+
+  home.file = {
+    ".config/panel-colorizer/presets/translucent/settings.json".source = "${translucentPreset}";
+  };
 
   programs.plasma.workspace.theme = "WinSur-dark";
 
@@ -30,21 +72,34 @@ in
       height = 44;
       opacity = "translucent";
       floating = true;
+      screen = "all";
+      widgets = [
+        {
+          name = "luisbocanegra.panel.colorizer";
+        }
+      ];
     }
   ];
 
-  programs.plasma.windowRules = [
+  programs.plasma.window-rules = [
     {
+      description = "Terminal translucency";
       match = {
-        windowClass = {
+        window-class = {
           value = "(kitty|alacritty|foot|wezterm|konsole)";
           type = "regex";
         };
       };
 
-      windowRules = {
-        opacityActive = 0.90;
-        opacityInactive = 0.80;
+      apply = {
+        opacityactive = {
+          value = 0.90;
+          apply = "force";
+        };
+        opacityinactive = {
+          value = 0.80;
+          apply = "force";
+        };
       };
     }
   ];

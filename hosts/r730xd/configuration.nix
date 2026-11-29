@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 
@@ -20,6 +19,7 @@
     ../../modules/features/loki.nix
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
+    ../../modules/features/minecraft-paper.nix
   ];
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
@@ -43,6 +43,14 @@
   modules.features.radio-visualizer.enable = true;
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
+
+  # Paper Minecraft server. The firewall remains closed until explicitly
+  # enabled; use the LAN or VPN interface for access.
+  modules.features.minecraft-paper = {
+    enable = true;
+    openFirewall = false;
+    maximumMemory = "4096M";
+  };
 
   # Tesla P40 hardware encoding for Jellyfin (NVENC/NVDEC).
   services.jellyfin.hardwareAcceleration = {
@@ -96,6 +104,13 @@
       repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/vaultwarden" ];
       schedule = "*-*-* 02:30:00";
+      randomizedDelay = "15m";
+    };
+
+    jobs.minecraft-paper = {
+      repository = "/var/lib/restic-backup/repo";
+      paths = [ "/var/lib/minecraft-paper" ];
+      schedule = "*-*-* 03:00:00";
       randomizedDelay = "15m";
     };
   };

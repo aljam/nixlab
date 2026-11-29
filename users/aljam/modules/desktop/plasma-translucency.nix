@@ -31,6 +31,9 @@ in
       opacity = "translucent";
       floating = true;
       screen = "all";
+      extraSettings = ''
+        panel.opacity = "translucent";
+      '';
     }
   ];
 

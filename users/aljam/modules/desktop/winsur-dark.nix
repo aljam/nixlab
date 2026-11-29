@@ -11,7 +11,7 @@ let
 
     src = pkgs.fetchzip {
       url = "https://github.com/yeyushengfan258/WinSur-kde/archive/refs/heads/master.tar.gz";
-      hash = "sha256-+u8ZHiqUlNrmzOcUijnK575FhPFGulIfcA6ZmyTxFhg=";
+      hash = "sha256-DpuseusaVRvoursutUKjERm95rjd9tmZ4rGsjz13WOo=";
     };
 
     dontBuild = true;

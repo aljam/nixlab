@@ -32,18 +32,25 @@ in
     }
   ];
 
-  programs.plasma.windowRules = [
+  programs.plasma.window-rules = [
     {
+      description = "Terminal translucency";
       match = {
-        windowClass = {
+        window-class = {
           value = "(kitty|alacritty|foot|wezterm|konsole)";
           type = "regex";
         };
       };
 
-      windowRules = {
-        opacityActive = 0.90;
-        opacityInactive = 0.80;
+      apply = {
+        opacityactive = {
+          value = 0.90;
+          apply = "force";
+        };
+        opacityinactive = {
+          value = 0.80;
+          apply = "force";
+        };
       };
     }
   ];

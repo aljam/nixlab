@@ -17,36 +17,44 @@ let
       $out/share/plasma/desktoptheme/WinSur-dark
   '';
 
-  qdbus = "${pkgs.kdePackages.qttools}/bin/qdbus";
+  colorizerBase = {
+    globalSettings = {
+      stockPanelSettings = {
+        opacity = {
+          enabled = true;
+          value = "translucent";
+        };
+      };
+    };
+  };
 
-  colorizerAlphaScript = pkgs.writeShellScript "set-colorizer-alpha" ''
-    set -euo pipefail
+  translucentPreset = pkgs.writeText "translucent-settings.json" (builtins.toJSON (colorizerBase // {
+    normal = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
+    hovered = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
+    expanded = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
+    needsAttention = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
+    busy = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
+  }));
 
-    # Discover the colorizer D-Bus service name dynamically
-    SERVICE=$(${qdbus} | grep -o 'luisbocanegra.panel.colorizer.c[0-9]*.w[0-9]*' | head -n1)
-    if [ -z "$SERVICE" ]; then
-      echo "Colorizer D-Bus service not found" >&2
-      exit 1
-    fi
+  opaquePreset = pkgs.writeText "opaque-settings.json" (builtins.toJSON (colorizerBase // {
+    normal = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
+    hovered = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
+    expanded = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
+    needsAttention = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
+    busy = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
+  }));
 
-    echo "Using colorizer service: $SERVICE"
-
-    # Set alpha=0.7 on all panel states
-    for state in normal hovered expanded needsAttention busy; do
-      ${qdbus} "$SERVICE" /preset "$SERVICE.property" \
-        "panel.''${state}.backgroundColor.alpha 0.7"
-      ${qdbus} "$SERVICE" /preset "$SERVICE.property" \
-        "panel.''${state}.backgroundColor.custom #000000"
-      ${qdbus} "$SERVICE" /preset "$SERVICE.property" \
-        "panel.''${state}.backgroundColor.enabled true"
-    done
-  '';
 in
 {
   home.packages = [
     winsur-dark-plasma-theme
     pkgs.plasma-panel-colorizer
   ];
+
+  home.file = {
+    ".config/panel-colorizer/presets/translucent/settings.json".source = "${translucentPreset}";
+    ".config/panel-colorizer/presets/opaque/settings.json".source = "${opaquePreset}";
+  };
 
   programs.plasma.workspace.theme = "WinSur-dark";
 
@@ -92,25 +100,5 @@ in
     "kwinrc"."Plugins/blurEnabled".value = true;
     "kwinrc"."Effect-blur/BlurStrength".value = 8;
     "kwinrc"."Effect-blur/NoiseStrength".value = 3;
-  };
-
-  systemd.user.services.set-colorizer-alpha = {
-    Unit = {
-      Description = "Set colorizer panel alpha via D-Bus";
-      After = [ "plasma-plasmashell.service" ];
-      Wants = [ "plasma-plasmashell.service" ];
-    };
-
-    Service = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.bash}/bin/bash ${colorizerAlphaScript}";
-      Environment = [
-        "PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.gnugrep ]}"
-      ];
-    };
-
-    Install = {
-      WantedBy = [ "graphical-session.target" ];
-    };
   };
 }

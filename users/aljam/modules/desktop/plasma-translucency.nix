@@ -20,184 +20,14 @@ let
   colorizerGlobalSettings = builtins.toJSON {
     panel = {
       normal = {
-        enabled = true;
-        blurBehind = false;
-        flattenOnDeFloat = false;
-        backgroundClipping = false;
         backgroundColor = {
-          enabled = true;
-          lightnessValue = 0.5;
-          saturationValue = 0.5;
-          alpha = 0.35;
-          systemColor = "backgroundColor";
-          systemColorSet = "View";
+          alpha = 0.7;
           custom = "#000000";
-          list = [];
-          followColor = 0;
-          saturationEnabled = false;
-          lightnessEnabled = false;
-          animation = { enabled = false; interval = 3000; smoothing = 800; };
-          sourceType = 1;
-          gradient = {
-            stops = [
-              { color = "#ff0000"; position = 0; }
-              { color = "#f9f54e"; position = 0.25; }
-              { color = "#21fd00"; position = 0.5; }
-              { color = "#0e1eff"; position = 0.75; }
-              { color = "#fd12ff"; position = 1; }
-            ];
-            orientation = 0;
-          };
-          image = { source = ""; fillMode = 2; };
-        };
-        foregroundColor = {
-          enabled = false;
-          lightnessValue = 0.5;
-          saturationValue = 0.5;
-          alpha = 1;
-          systemColor = "highlightColor";
-          systemColorSet = "View";
-          custom = "#fc0000";
-          list = [];
-          followColor = 0;
-          saturationEnabled = false;
-          lightnessEnabled = false;
-          animation = { enabled = false; interval = 3000; smoothing = 800; };
-          sourceType = 1;
-        };
-        radius = {
-          enabled = false;
-          corner = { topLeft = 5; topRight = 5; bottomRight = 5; bottomLeft = 5; };
-        };
-        margin = {
-          enabled = false;
-          side = { right = 0; left = 0; top = 0; bottom = 0; };
-        };
-        padding = {
-          enabled = false;
-          side = { right = 0; left = 0; top = 0; bottom = 0; };
-        };
-        border = {
-          enabled = false;
-          customSides = false;
-          custom = {
-            widths = { left = 0; bottom = 3; right = 0; top = 0; };
-            margin = { enabled = false; side = { right = 0; left = 0; top = 0; bottom = 0; }; };
-            radius = { enabled = false; corner = { topLeft = 5; topRight = 5; bottomRight = 5; bottomLeft = 5; }; };
-          };
-          width = 0;
-          color = {
-            lightnessValue = 0.5;
-            saturationValue = 0.5;
-            alpha = 1;
-            systemColor = "highlightColor";
-            systemColorSet = "View";
-            custom = "#ff6c06";
-            list = [];
-            followColor = 0;
-            saturationEnabled = false;
-            lightnessEnabled = false;
-            animation = { enabled = false; interval = 3000; smoothing = 800; };
-            sourceType = 1;
-            enabled = true;
-          };
-        };
-        borderSecondary = {
-          enabled = false;
-          customSides = false;
-          custom = {
-            widths = { left = 0; bottom = 3; right = 0; top = 0; };
-            margin = { enabled = false; side = { right = 0; left = 0; top = 0; bottom = 0; }; };
-            radius = { enabled = false; corner = { topLeft = 5; topRight = 5; bottomRight = 5; bottomLeft = 5; }; };
-          };
-          width = 0;
-          color = {
-            lightnessValue = 0.5;
-            saturationValue = 0.5;
-            alpha = 1;
-            systemColor = "highlightColor";
-            systemColorSet = "View";
-            custom = "#ff6c06";
-            list = [];
-            followColor = 0;
-            saturationEnabled = false;
-            lightnessEnabled = false;
-            animation = { enabled = false; interval = 3000; smoothing = 800; };
-            sourceType = 1;
-            enabled = true;
-          };
-        };
-        shadow = {
-          background = {
-            enabled = false;
-            color = {
-              lightnessValue = 0.5;
-              saturationValue = 0.5;
-              alpha = 1;
-              systemColor = "backgroundColor";
-              systemColorSet = "View";
-              custom = "#000000";
-              list = [];
-              followColor = 0;
-              saturationEnabled = false;
-              lightnessEnabled = false;
-              animation = { enabled = false; interval = 3000; smoothing = 800; };
-              sourceType = 1;
-              enabled = true;
-            };
-            size = 5;
-            xOffset = 0;
-            yOffset = 0;
-          };
-          foreground = {
-            enabled = false;
-            color = {
-              lightnessValue = 0.5;
-              saturationValue = 0.5;
-              alpha = 1;
-              systemColor = "backgroundColor";
-              systemColorSet = "View";
-              custom = "#000000";
-              list = [];
-              followColor = 0;
-              saturationEnabled = false;
-              lightnessEnabled = false;
-              animation = { enabled = false; interval = 3000; smoothing = 800; };
-              sourceType = 1;
-              enabled = true;
-            };
-            size = 5;
-            xOffset = 0;
-            yOffset = 0;
-          };
+          enabled = true;
         };
       };
-      busy = { enabled = false; };
-      hovered = { enabled = false; };
-      needsAttention = { enabled = false; };
-      expanded = { enabled = false; };
+      enabled = true;
     };
-    widgets = { normal = { enabled = false; }; };
-    trayWidgets = { normal = { enabled = false; }; };
-    nativePanel = {
-      background = { enabled = true; opacity = 1; shadow = true; };
-      floatingDialogs = false;
-      floatingDialogsAllowOverride = false;
-      fillAreaOnDeFloat = true;
-      hideWhenNoWidgetsAreVisible = false;
-    };
-    stockPanelSettings = {
-      screen = { enabled = false; value = 0; };
-      position = { enabled = false; value = "top"; };
-      alignment = { enabled = false; value = "center"; };
-      lengthMode = { enabled = false; value = "fill"; };
-      visibility = { enabled = false; value = "none"; };
-      opacity = { enabled = false; value = "adaptive"; };
-      floating = { enabled = false; value = false; };
-      thickness = { enabled = false; value = 48; };
-      visible = { enabled = false; value = true; };
-    };
-    configurationOverrides = { overrides = {}; associations = []; };
   };
 in
 {
@@ -223,23 +53,6 @@ in
     }
   ];
 
-  programs.plasma.configFile = {
-    "plasma-org.kde.plasma.desktop-appletsrc" = {
-      "Containments/3/Applets/99" = {
-        plugin = "luisbocanegra.panel.colorizer";
-        immutability = 1;
-      };
-      "Containments/3/Applets/99/Configuration/General" = {
-        isEnabled = true;
-        globalSettings = colorizerGlobalSettings;
-      };
-    };
-
-    "kwinrc"."Plugins/blurEnabled".value = true;
-    "kwinrc"."Effect-blur/BlurStrength".value = 8;
-    "kwinrc"."Effect-blur/NoiseStrength".value = 3;
-  };
-
   programs.plasma.window-rules = [
     {
       description = "Terminal translucency";
@@ -262,4 +75,12 @@ in
       };
     }
   ];
+
+  programs.plasma.configFile = {
+    "kwinrc"."Plugins/blurEnabled".value = true;
+    "kwinrc"."Effect-blur/BlurStrength".value = 8;
+    "kwinrc"."Effect-blur/NoiseStrength".value = 3;
+
+    "plasma-org.kde.plasma.desktop-appletsrc"."Containments/3/Applets/99/Configuration/General".globalSettings.value = colorizerGlobalSettings;
+  };
 }

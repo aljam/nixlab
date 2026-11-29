@@ -101,6 +101,7 @@ let
       "inkling-local" = {
         npm = "@ai-sdk/openai-compatible";
         name = "Inkling Local";
+        env = [ "INKLING_API_KEY" ];
         options = {
           baseURL = "http://192.168.1.3:8002/v1";
           apiKey = "{env:INKLING_API_KEY}";

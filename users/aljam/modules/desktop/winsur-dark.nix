@@ -21,12 +21,15 @@ let
 
       mkdir -p \
         $out/share/plasma/desktoptheme \
+        $out/share/plasma/look-and-feel \
         $out/share/color-schemes \
         $out/share/Kvantum \
         $out/share/aurorae/themes \
         $out/share/sddm/themes
 
       cp -r plasma/desktoptheme/* $out/share/plasma/desktoptheme/
+      cp -r plasma/look-and-feel/com.github.yeyushengfan258.WinSur-dark \
+        $out/share/plasma/look-and-feel/
       cp -r color-schemes/*.colors $out/share/color-schemes/
       cp -r Kvantum/* $out/share/Kvantum/
       cp -r aurorae/* $out/share/aurorae/themes/
@@ -51,7 +54,7 @@ in
   ];
 
   programs.plasma.workspace = {
-    theme = "WinSur-dark";
+    lookAndFeel = "com.github.yeyushengfan258.WinSur-dark";
     colorScheme = "WinSurDark";
     iconTheme = "Papirus-Dark";
     cursor.theme = "Bibata-Modern-Ice";

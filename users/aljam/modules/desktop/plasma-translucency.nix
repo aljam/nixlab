@@ -30,6 +30,7 @@ in
       height = 44;
       opacity = "translucent";
       floating = true;
+      screen = "all";
     }
   ];
 

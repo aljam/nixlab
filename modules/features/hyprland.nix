@@ -27,6 +27,8 @@
 
   services.desktopManager.plasma6.enable = lib.mkDefault true;
 
+  security.pam.services.hyprlock = { };
+
   xdg.portal.config.hyprland.default = [
     "hyprland"
     "gtk"

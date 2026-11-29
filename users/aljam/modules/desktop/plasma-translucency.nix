@@ -22,7 +22,7 @@ let
     set -euo pipefail
 
     # Discover the colorizer D-Bus service name dynamically
-    SERVICE=$(qdbus | grep -o 'luisbocanegra.panel.colorizer.c[0-9]*.w[0-9]*' | head -n1)
+    SERVICE=$(qdbus6 | grep -o 'luisbocanegra.panel.colorizer.c[0-9]*.w[0-9]*' | head -n1)
     if [ -z "$SERVICE" ]; then
       echo "Colorizer D-Bus service not found" >&2
       exit 1
@@ -32,11 +32,11 @@ let
 
     # Set alpha=0.7 on all panel states
     for state in normal hovered expanded needsAttention busy; do
-      qdbus "$SERVICE" /preset "$SERVICE.property" \
+      qdbus6 "$SERVICE" /preset "$SERVICE.property" \
         "panel.''${state}.backgroundColor.alpha 0.7"
-      qdbus "$SERVICE" /preset "$SERVICE.property" \
+      qdbus6 "$SERVICE" /preset "$SERVICE.property" \
         "panel.''${state}.backgroundColor.custom #000000"
-      qdbus "$SERVICE" /preset "$SERVICE.property" \
+      qdbus6 "$SERVICE" /preset "$SERVICE.property" \
         "panel.''${state}.backgroundColor.enabled true"
     done
   '';

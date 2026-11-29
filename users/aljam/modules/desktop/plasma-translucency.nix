@@ -16,6 +16,20 @@ let
     cp -r ${winsur-kde}/plasma/desktoptheme/WinSur-dark \
       $out/share/plasma/desktoptheme/WinSur-dark
   '';
+
+  colorizerGlobalSettings = builtins.toJSON {
+    panel = {
+      normal = {
+        backgroundColor = {
+          enabled = true;
+          opacity = 0.35;
+          colorMode = 1;
+          custom = { singleColor = "#000000"; };
+        };
+        nativePanelBackground = { enabled = false; };
+      };
+    };
+  };
 in
 {
   home.packages = [
@@ -35,28 +49,27 @@ in
       widgets = [
         {
           name = "luisbocanegra.panel.colorizer";
-          extraConfig = ''
-            (widget) => {
-              widget.currentConfigGroup = ["General"];
-              widget.writeConfig("globalSettings", JSON.stringify({
-                panel: {
-                  normal: {
-                    backgroundColor: {
-                      enabled: true,
-                      opacity: 0.35,
-                      colorMode: 1,
-                      custom: { singleColor: "#000000" }
-                    },
-                    nativePanelBackground: { enabled: false }
-                  }
-                }
-              }));
-            }
-          '';
         }
       ];
     }
   ];
+
+  programs.plasma.configFile = {
+    "plasma-org.kde.plasma.desktop-appletsrc" = {
+      "Containments/3/Applets/99" = {
+        plugin = "luisbocanegra.panel.colorizer";
+        immutability = 1;
+      };
+      "Containments/3/Applets/99/General" = {
+        isEnabled = true;
+        globalSettings = colorizerGlobalSettings;
+      };
+    };
+
+    "kwinrc"."Plugins/blurEnabled".value = true;
+    "kwinrc"."Effect-blur/BlurStrength".value = 8;
+    "kwinrc"."Effect-blur/NoiseStrength".value = 3;
+  };
 
   programs.plasma.window-rules = [
     {
@@ -80,10 +93,4 @@ in
       };
     }
   ];
-
-  programs.plasma.configFile = {
-    "kwinrc"."Plugins/blurEnabled".value = true;
-    "kwinrc"."Effect-blur/BlurStrength".value = 8;
-    "kwinrc"."Effect-blur/NoiseStrength".value = 3;
-  };
 }

@@ -17,7 +17,7 @@ let
       $out/share/plasma/desktoptheme/WinSur-dark
   '';
 
-  colorizerBase = {
+  translucentPreset = pkgs.writeText "translucent-settings.json" (builtins.toJSON {
     globalSettings = {
       stockPanelSettings = {
         opacity = {
@@ -26,23 +26,12 @@ let
         };
       };
     };
-  };
-
-  translucentPreset = pkgs.writeText "translucent-settings.json" (builtins.toJSON (colorizerBase // {
     normal = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
     hovered = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
     expanded = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
     needsAttention = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
     busy = { backgroundColor = { alpha = 0.7; custom = "#000000"; enabled = true; }; };
-  }));
-
-  opaquePreset = pkgs.writeText "opaque-settings.json" (builtins.toJSON (colorizerBase // {
-    normal = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
-    hovered = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
-    expanded = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
-    needsAttention = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
-    busy = { backgroundColor = { alpha = 1.0; custom = "#000000"; enabled = true; }; };
-  }));
+  });
 
 in
 {
@@ -53,7 +42,6 @@ in
 
   home.file = {
     ".config/panel-colorizer/presets/translucent/settings.json".source = "${translucentPreset}";
-    ".config/panel-colorizer/presets/opaque/settings.json".source = "${opaquePreset}";
   };
 
   programs.plasma.workspace.theme = "WinSur-dark";

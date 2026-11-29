@@ -8,6 +8,8 @@
     grim
     slurp
     wl-clipboard
+    cliphist
+    hyprpicker
     mako
     rofi-wayland
     swww
@@ -25,6 +27,8 @@
       "$mod" = "SUPER";
       "$terminal" = "kitty";
       "$launcher" = "rofi -show drun";
+      "$clipboard" = "cliphist list | rofi -dmenu | cliphist decode | wl-copy";
+      "$clipboard-delete" = "cliphist list | rofi -dmenu | cliphist delete";
       "$screenshot" = "grim -g \"$(slurp)\" - | wl-copy";
 
       monitor = [ ", preferred, auto, 1" ];
@@ -87,17 +91,33 @@
         disable_hyprland_logo = true;
       };
 
+      windowrule = [
+        "float, class:^(pavucontrol)$"
+        "float, class:^(nm-connection-editor)$"
+        "float, class:^(blueman-manager)$"
+        "pin, class:^(pavucontrol)$"
+        "pin, class:^(nm-connection-editor)$"
+        "pin, class:^(blueman-manager)$"
+
+        "float, title:^(Picture-in-Picture)$"
+        "pin, title:^(Picture-in-Picture)$"
+        "size 800 450, title:^(Picture-in-Picture)$"
+      ];
+
       bind = [
         "$mod, Return, exec, $terminal"
         "$mod, D, exec, $launcher"
         "$mod, Q, killactive"
         "$mod, F, fullscreen"
-        "$mod, V, togglefloating"
+        "$mod, V, exec, $clipboard"
+        "$mod SHIFT, V, exec, $clipboard-delete"
+        "$mod, C, exec, hyprpicker -a | wl-copy"
         "$mod, L, exec, hyprlock"
+        "$mod, S, togglespecialworkspace, magic"
+        "$mod SHIFT, S, movetoworkspace, special:magic"
         ", Print, exec, $screenshot"
 
         "$mod, H, movefocus, l"
-        "$mod, L, movefocus, r"
         "$mod, K, movefocus, u"
         "$mod, J, movefocus, d"
 
@@ -132,6 +152,7 @@
         "swww img \"$HOME/.config/hypr/wallpaper\""
         "waybar"
         "mako"
+        "wl-paste --watch cliphist store"
       ];
     };
   };
@@ -145,12 +166,20 @@
       general = {
         after_sleep_cmd = "hyprctl dispatch dpms on";
         ignore_dbus_inhibit = false;
-        lock_cmd = "hyprlock";
+        lock_cmd = "pidof hyprlock || hyprlock";
       };
 
       listener = [
         {
-          timeout = 600;
+          timeout = 300;
+          on-timeout = "notify-send 'Locking soon' 'Locking in 30 seconds'";
+        }
+        {
+          timeout = 330;
+          on-timeout = "pidof hyprlock || hyprlock";
+        }
+        {
+          timeout = 360;
           on-timeout = "hyprctl dispatch dpms off";
           on-resume = "hyprctl dispatch dpms on";
         }

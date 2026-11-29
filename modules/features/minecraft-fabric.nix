@@ -24,7 +24,7 @@ in
   options.modules.features.minecraft-fabric = {
     enable = lib.mkEnableOption "Fabric modded Minecraft server";
 
-    package = lib.mkPackageOption pkgs "fabricServers.fabric" { };
+    package = lib.mkPackageOption pkgs "minecraftServers.fabric" { };
 
     dataDir = lib.mkOption {
       type = lib.types.str;

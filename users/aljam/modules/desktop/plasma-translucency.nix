@@ -105,7 +105,7 @@ in
       Type = "oneshot";
       ExecStart = "${pkgs.bash}/bin/bash ${colorizerAlphaScript}";
       Environment = [
-        "PATH=${lib.makeBinPath [ pkgs.coreutils ]}"
+        "PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.gnugrep ]}"
       ];
     };
 

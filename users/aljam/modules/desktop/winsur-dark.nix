@@ -20,13 +20,13 @@ let
       runHook preInstall
 
       mkdir -p \
-        $out/share/plasma/desktopthemes \
+        $out/share/plasma/desktoptheme \
         $out/share/color-schemes \
         $out/share/Kvantum \
         $out/share/aurorae/themes \
         $out/share/sddm/themes
 
-      cp -r plasma/desktoptheme/* $out/share/plasma/desktopthemes/
+      cp -r plasma/desktoptheme/* $out/share/plasma/desktoptheme/
       cp -r color-schemes/*.colors $out/share/color-schemes/
       cp -r Kvantum/* $out/share/Kvantum/
       cp -r aurorae/* $out/share/aurorae/themes/
@@ -51,6 +51,7 @@ in
   ];
 
   programs.plasma.workspace = {
+    theme = "WinSur-dark";
     colorScheme = "WinSurDark";
     iconTheme = "Papirus-Dark";
     cursor.theme = "Bibata-Modern-Ice";

@@ -55,6 +55,11 @@
     llama-cpp = {
       url = "github:ggml-org/llama.cpp/b12611";
     };
+
+    nix-minecraft = {
+      url = "github:Infinidoge/nix-minecraft";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -182,11 +187,6 @@
           nixpkgs.overlays = [
             nix-cachyos-kernel.overlays.default
             artcraft.overlays.default
-          ];
-
-          home-manager.users.aljam.imports = [
-            ./users/aljam/home-gui.nix
-            ./users/aljam/modules/desktop/hyprland.nix
           ];
         }
 

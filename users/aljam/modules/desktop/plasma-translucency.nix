@@ -22,8 +22,6 @@ in
     winsur-dark-plasma-theme
   ];
 
-  programs.plasma.workspace.theme = "WinSur-dark";
-
   programs.plasma.panels = [
     {
       location = "bottom";

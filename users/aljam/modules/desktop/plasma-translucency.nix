@@ -20,6 +20,7 @@ in
 {
   home.packages = [
     winsur-dark-plasma-theme
+    pkgs.plasma-panel-colorizer
   ];
 
   programs.plasma.workspace.theme = "WinSur-dark";
@@ -35,7 +36,7 @@ in
         {
           name = "luisbocanegra.panel.colorizer";
           extraConfig = ''
-            const globalSettings = {
+            var globalSettings = {
               "panel": {
                 "normal": {
                   "backgroundColor": {

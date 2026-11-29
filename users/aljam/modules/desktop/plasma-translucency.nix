@@ -17,12 +17,14 @@ let
       $out/share/plasma/desktoptheme/WinSur-dark
   '';
 
+  qdbus = "${pkgs.kdePackages.qttools}/bin/qdbus";
+
   colorizerAlphaScript = pkgs.writeShellScript "set-colorizer-alpha" ''
     #!/usr/bin/env bash
     set -euo pipefail
 
     # Discover the colorizer D-Bus service name dynamically
-    SERVICE=$(qdbus6 | grep -o 'luisbocanegra.panel.colorizer.c[0-9]*.w[0-9]*' | head -n1)
+    SERVICE=$(${qdbus} | grep -o 'luisbocanegra.panel.colorizer.c[0-9]*.w[0-9]*' | head -n1)
     if [ -z "$SERVICE" ]; then
       echo "Colorizer D-Bus service not found" >&2
       exit 1
@@ -32,11 +34,11 @@ let
 
     # Set alpha=0.7 on all panel states
     for state in normal hovered expanded needsAttention busy; do
-      qdbus6 "$SERVICE" /preset "$SERVICE.property" \
+      ${qdbus} "$SERVICE" /preset "$SERVICE.property" \
         "panel.''${state}.backgroundColor.alpha 0.7"
-      qdbus6 "$SERVICE" /preset "$SERVICE.property" \
+      ${qdbus} "$SERVICE" /preset "$SERVICE.property" \
         "panel.''${state}.backgroundColor.custom #000000"
-      qdbus6 "$SERVICE" /preset "$SERVICE.property" \
+      ${qdbus} "$SERVICE" /preset "$SERVICE.property" \
         "panel.''${state}.backgroundColor.enabled true"
     done
   '';
@@ -104,7 +106,7 @@ in
       Type = "oneshot";
       ExecStart = "${colorizerAlphaScript}";
       Environment = [
-        "PATH=${lib.makeBinPath [ pkgs.kdePackages.qttools pkgs.coreutils ]}"
+        "PATH=${lib.makeBinPath [ pkgs.coreutils ]}"
       ];
     };
 

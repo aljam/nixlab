@@ -72,7 +72,7 @@ in
         plugin = "luisbocanegra.panel.colorizer";
         immutability = 1;
       };
-      "Containments/3/Applets/99/General" = {
+      "Containments/3/Applets/99/Configuration/General" = {
         isEnabled = true;
         globalSettings = colorizerGlobalSettings;
       };

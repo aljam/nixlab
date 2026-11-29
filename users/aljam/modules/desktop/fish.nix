@@ -9,7 +9,7 @@ let
     owner = "axkirillov";
     repo = "tokyonight-fish";
     rev = "master";
-    hash = lib.fakeSha256;
+    hash = "sha256-Uacbt86KsExXN6exsynCUrzY5AYkBk5SUDUWYPYEkL8=";
   };
 in
 {

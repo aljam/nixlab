@@ -34,25 +34,26 @@ in
       widgets = [
         {
           name = "luisbocanegra.panel.colorizer";
-          plasmaPanelColorizer = {
-            general.enable = true;
-            panelBackground = {
-              originalBackground.hide = true;
-              customBackground = {
-                enable = true;
-                colorSource = "custom";
-                customColor = "#000000";
-                opacity = 0.35;
-                radius = 8;
-              };
+          extraConfig = ''
+            const globalSettings = {
+              "panel": {
+                "normal": {
+                  "backgroundColor": {
+                    "enabled": true,
+                    "opacity": 0.35,
+                    "colorMode": 1,
+                    "custom": {
+                      "singleColor": "#000000"
+                    }
+                  },
+                  "nativePanelBackground": {
+                    "enabled": false
+                  }
+                }
+              }
             };
-            settings = {
-              "General" = {
-                "blurEnabled" = true;
-                "blurAmount" = 4;
-              };
-            };
-          };
+            widget.currentConfig.globalSettings = JSON.stringify(globalSettings);
+          '';
         }
       ];
     }

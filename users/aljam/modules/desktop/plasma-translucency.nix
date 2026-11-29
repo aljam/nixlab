@@ -25,21 +25,33 @@ let
     enabled = true;
   };
 
-  translucentPreset = pkgs.writeText "translucent-settings.json" (builtins.toJSON {
-    globalSettings = {
-      stockPanelSettings = {
-        opacity = {
-          enabled = true;
-          value = "translucent";
+  translucentPreset = pkgs.writeText "translucent-settings.json" (
+    builtins.toJSON {
+      globalSettings = {
+        stockPanelSettings = {
+          opacity = {
+            enabled = true;
+            value = "translucent";
+          };
         };
       };
-    };
-    normal = { backgroundColor = systemThemeColor; };
-    hovered = { backgroundColor = systemThemeColor; };
-    expanded = { backgroundColor = systemThemeColor; };
-    needsAttention = { backgroundColor = systemThemeColor; };
-    busy = { backgroundColor = systemThemeColor; };
-  });
+      normal = {
+        backgroundColor = systemThemeColor;
+      };
+      hovered = {
+        backgroundColor = systemThemeColor;
+      };
+      expanded = {
+        backgroundColor = systemThemeColor;
+      };
+      needsAttention = {
+        backgroundColor = systemThemeColor;
+      };
+      busy = {
+        backgroundColor = systemThemeColor;
+      };
+    }
+  );
 
 in
 {

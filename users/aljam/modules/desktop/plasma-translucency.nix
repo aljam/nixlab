@@ -19,22 +19,25 @@ let
 
   colorizerAlphaScript = pkgs.writeShellScript "set-colorizer-alpha" ''
     #!/usr/bin/env bash
-    # Wait for plasmashell to be ready
-    for i in {1..30}; do
-      if qdbus luisbocanegra.panel.colorizer.all.property >/dev/null 2>&1; then
-        break
-      fi
-      sleep 1
-    done
+    set -euo pipefail
+
+    # Discover the colorizer D-Bus service name dynamically
+    SERVICE=$(qdbus | grep -o 'luisbocanegra.panel.colorizer.c[0-9]*.w[0-9]*' | head -n1)
+    if [ -z "$SERVICE" ]; then
+      echo "Colorizer D-Bus service not found" >&2
+      exit 1
+    fi
+
+    echo "Using colorizer service: $SERVICE"
 
     # Set alpha=0.7 on all panel states
     for state in normal hovered expanded needsAttention busy; do
-      qdbus luisbocanegra.panel.colorizer.all.property \
-        "panel.''${state}.backgroundColor.alpha" '{"enabled": true, "value": 0.7}'
-      qdbus luisbocanegra.panel.colorizer.all.property \
-        "panel.''${state}.backgroundColor.custom" '{"enabled": true, "value": "#000000"}'
-      qdbus luisbocanegra.panel.colorizer.all.property \
-        "panel.''${state}.backgroundColor.enabled" '{"enabled": true, "value": true}'
+      qdbus "$SERVICE" /preset "$SERVICE.property" \
+        "panel.''${state}.backgroundColor.alpha 0.7"
+      qdbus "$SERVICE" /preset "$SERVICE.property" \
+        "panel.''${state}.backgroundColor.custom #000000"
+      qdbus "$SERVICE" /preset "$SERVICE.property" \
+        "panel.''${state}.backgroundColor.enabled true"
     done
   '';
 in
@@ -100,7 +103,9 @@ in
     Service = {
       Type = "oneshot";
       ExecStart = "${colorizerAlphaScript}";
-      Environment = [ "PATH=${lib.makeBinPath [ pkgs.kdePackages.qttools ]}" ];
+      Environment = [
+        "PATH=${lib.makeBinPath [ pkgs.kdePackages.qttools pkgs.coreutils ]}"
+      ];
     };
 
     Install = {

@@ -17,15 +17,19 @@ let
       $out/share/plasma/desktoptheme/WinSur-dark
   '';
 
+  colorizerBackground = {
+    alpha = 0.7;
+    custom = "#000000";
+    enabled = true;
+  };
+
   colorizerGlobalSettings = builtins.toJSON {
     panel = {
-      normal = {
-        backgroundColor = {
-          alpha = 0.7;
-          custom = "#000000";
-          enabled = true;
-        };
-      };
+      normal.backgroundColor = colorizerBackground;
+      hovered.backgroundColor = colorizerBackground;
+      expanded.backgroundColor = colorizerBackground;
+      needsAttention.backgroundColor = colorizerBackground;
+      busy.backgroundColor = colorizerBackground;
       enabled = true;
     };
   };

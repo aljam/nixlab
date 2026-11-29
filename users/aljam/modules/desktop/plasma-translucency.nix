@@ -21,7 +21,7 @@ let
     #!/usr/bin/env bash
     # Wait for plasmashell to be ready
     for i in {1..30}; do
-      if qdbus6 luisbocanegra.panel.colorizer.all.property >/dev/null 2>&1; then
+      if qdbus luisbocanegra.panel.colorizer.all.property >/dev/null 2>&1; then
         break
       fi
       sleep 1
@@ -29,11 +29,11 @@ let
 
     # Set alpha=0.7 on all panel states
     for state in normal hovered expanded needsAttention busy; do
-      qdbus6 luisbocanegra.panel.colorizer.all.property \
+      qdbus luisbocanegra.panel.colorizer.all.property \
         "panel.''${state}.backgroundColor.alpha" '{"enabled": true, "value": 0.7}'
-      qdbus6 luisbocanegra.panel.colorizer.all.property \
+      qdbus luisbocanegra.panel.colorizer.all.property \
         "panel.''${state}.backgroundColor.custom" '{"enabled": true, "value": "#000000"}'
-      qdbus6 luisbocanegra.panel.colorizer.all.property \
+      qdbus luisbocanegra.panel.colorizer.all.property \
         "panel.''${state}.backgroundColor.enabled" '{"enabled": true, "value": true}'
     done
   '';
@@ -100,7 +100,7 @@ in
     Service = {
       Type = "oneshot";
       ExecStart = "${colorizerAlphaScript}";
-      Environment = [ "PATH=${lib.makeBinPath [ pkgs.qdbus ]}" ];
+      Environment = [ "PATH=${lib.makeBinPath [ pkgs.kdePackages.qttools ]}" ];
     };
 
     Install = {

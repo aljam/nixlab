@@ -51,7 +51,6 @@ in
   ];
 
   programs.plasma.workspace = {
-    theme = "WinSur-dark";
     colorScheme = "WinSurDark";
     iconTheme = "Papirus-Dark";
     cursor.theme = "Bibata-Modern-Ice";

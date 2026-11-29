@@ -1,0 +1,67 @@
+name: Cachix hygiene
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cachix-hygiene
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/ghcup
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          df -h
+
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure caches
+        run: |
+          cachix use aljam
+          cachix use nix-community
+          cachix use nix-gaming
+          cachix use hyprland
+
+      - name: Build host closures
+        run: |
+          set -euo pipefail
+          mkdir -p cachix-hygiene/closures
+          for host in navi oryx r820 r730 r730xd; do
+            nix build \
+              --no-link \
+              --print-out-paths \
+              --print-build-logs \
+              ".#nixosConfigurations.${host}.config.system.build.toplevel" \
+              > "cachix-hygiene/closures/${host}.txt"
+          done
+
+      - name: Generate hygiene report
+        run: |
+          set -euo pipefail
+          chmod +x scripts/cachix-hygiene.sh
+          mapfile -t closures < <(cat cachix-hygiene/closures/*.txt)
+          ./scripts/cachix-hygiene.sh "${closures[@]}"
+
+      - name: Upload hygiene report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e97b8e28d9a26e14f7 # v4.6.2
+        with:
+          name: cachix-hygiene-report
+          path: cachix-hygiene/
+          retention-days: 30

@@ -19,14 +19,26 @@ let
 
   colorizerGlobalSettings = builtins.toJSON {
     panel = {
-      normal = {
-        backgroundColor = {
-          enabled = true;
-          opacity = 0.35;
-          colorMode = 1;
-          custom = { singleColor = "#000000"; };
+      enabled = true;
+      blurBehind = false;
+      backgroundColor = {
+        enabled = true;
+        alpha = 0.35;
+        custom = "#000000";
+        sourceType = 1;
+        lightnessValue = 0.5;
+        saturationValue = 0.5;
+        systemColor = "backgroundColor";
+        systemColorSet = "View";
+        list = [];
+        followColor = 0;
+        saturationEnabled = false;
+        lightnessEnabled = false;
+        animation = {
+          enabled = false;
+          interval = 3000;
+          smoothing = 800;
         };
-        nativePanelBackground = { enabled = false; };
       };
     };
   };

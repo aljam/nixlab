@@ -12,6 +12,7 @@
 
   gtk = {
     enable = true;
+    colorScheme = "dark";
 
     theme = {
       name = "adw-gtk3-dark";

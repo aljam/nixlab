@@ -7,6 +7,8 @@
 }:
 
 {
+  home-manager.users.aljam.imports = [ ../../users/aljam/home-gui.nix ];
+
   programs.hyprland = {
     enable = lib.mkDefault true;
     withUWSM = lib.mkDefault true;

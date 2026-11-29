@@ -12,6 +12,7 @@
 
   gtk = {
     enable = true;
+    colorScheme = "dark";
 
     theme = {
       name = "adw-gtk3-dark";
@@ -29,55 +30,20 @@
     };
   };
 
-  programs.plasma = {
-    fonts = {
-      general = {
-        family = "Inter";
-        pointSize = 10;
-      };
-
-      fixedWidth = {
-        family = "JetBrains Mono";
-        pointSize = 10;
-      };
-
-      small = {
-        family = "Inter";
-        pointSize = 8;
-      };
+  programs.plasma.fonts = {
+    general = {
+      family = "Inter";
+      pointSize = 10;
     };
 
-    kwin.effects = {
-      blur.enable = true;
-      backgroundContrast.enable = true;
-      translucency.enable = true;
+    fixedWidth = {
+      family = "JetBrains Mono";
+      pointSize = 10;
     };
 
-    windows = {
-      decorations = "WinSur-dark";
-    };
-
-    panels = [
-      {
-        location = "bottom";
-        height = 44;
-        floating = true;
-
-        widgets = [
-          "org.kde.plasma.kickoff"
-          "org.kde.plasma.icontasks"
-          "org.kde.plasma.marginsseparator"
-          "org.kde.plasma.systemtray"
-          "org.kde.plasma.digitalclock"
-        ];
-      }
-    ];
-
-    desktop = {
-      widgets = [
-        "org.kde.plasma.digitalclock"
-        "org.kde.plasma.systemmonitor"
-      ];
+    small = {
+      family = "Inter";
+      pointSize = 8;
     };
   };
 }

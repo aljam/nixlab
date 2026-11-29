@@ -20,7 +20,6 @@ let
   qdbus = "${pkgs.kdePackages.qttools}/bin/qdbus";
 
   colorizerAlphaScript = pkgs.writeShellScript "set-colorizer-alpha" ''
-    #!/usr/bin/env bash
     set -euo pipefail
 
     # Discover the colorizer D-Bus service name dynamically

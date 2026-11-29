@@ -19,7 +19,7 @@
     ../../modules/features/loki.nix
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
-    ../../modules/features/minecraft-paper.nix
+    ../../modules/features/minecraft-fabric.nix
   ];
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
@@ -44,12 +44,12 @@
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
 
-  # Paper Minecraft server. The firewall remains closed until explicitly
-  # enabled; use the LAN or VPN interface for access.
-  modules.features.minecraft-paper = {
+  # Fabric modded Minecraft server. The firewall remains closed until
+  # explicitly enabled; use the LAN or VPN interface for access.
+  modules.features.minecraft-fabric = {
     enable = true;
     openFirewall = false;
-    maximumMemory = "4096M";
+    maximumMemory = "6144M";
   };
 
   # Tesla P40 hardware encoding for Jellyfin (NVENC/NVDEC).
@@ -107,9 +107,9 @@
       randomizedDelay = "15m";
     };
 
-    jobs.minecraft-paper = {
+    jobs.minecraft-fabric = {
       repository = "/var/lib/restic-backup/repo";
-      paths = [ "/var/lib/minecraft-paper" ];
+      paths = [ "/var/lib/minecraft/fabric" ];
       schedule = "*-*-* 03:00:00";
       randomizedDelay = "15m";
     };

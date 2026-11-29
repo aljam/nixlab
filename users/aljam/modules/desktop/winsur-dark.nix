@@ -45,7 +45,7 @@ in
 {
   home.packages = with pkgs; [
     winsur-kde
-    kdePackages.kvantum
+    qt6Packages.qtstyleplugin-kvantum
     papirus-icon-theme
     bibata-cursors
   ];

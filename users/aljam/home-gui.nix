@@ -12,6 +12,7 @@
     ./modules/desktop/hyprland.nix
     ./modules/desktop/kitty.nix
     ./modules/desktop/obs.nix
+    ./modules/desktop/plasma-translucency.nix
   ];
 
   home.packages = with pkgs; [

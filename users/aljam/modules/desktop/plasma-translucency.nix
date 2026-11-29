@@ -30,11 +30,11 @@ let
     # Set alpha=0.7 on all panel states
     for state in normal hovered expanded needsAttention busy; do
       qdbus6 luisbocanegra.panel.colorizer.all.property \
-        "panel.${state}.backgroundColor.alpha" '{"enabled": true, "value": 0.7}'
+        "panel.''${state}.backgroundColor.alpha" '{"enabled": true, "value": 0.7}'
       qdbus6 luisbocanegra.panel.colorizer.all.property \
-        "panel.${state}.backgroundColor.custom" '{"enabled": true, "value": "#000000"}'
+        "panel.''${state}.backgroundColor.custom" '{"enabled": true, "value": "#000000"}'
       qdbus6 luisbocanegra.panel.colorizer.all.property \
-        "panel.${state}.backgroundColor.enabled" '{"enabled": true, "value": true}'
+        "panel.''${state}.backgroundColor.enabled" '{"enabled": true, "value": true}'
     done
   '';
 in

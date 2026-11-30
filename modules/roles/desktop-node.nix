@@ -30,6 +30,7 @@
     ../../modules/features/backup-assurance.nix
     ../../modules/features/tailscale-health.nix
     ../../modules/features/opencode-secret.nix
+    ../../modules/features/yubikey.nix
   ];
 
   boot.kernelPackages = pkgs.cachyosKernels."linuxPackages-cachyos-latest";
@@ -63,6 +64,8 @@
   modules.features.power-profiles.enable = true;
 
   modules.features.opencodeSecret.enable = true;
+
+  modules.features.yubikey.enable = true;
 
   programs.gen1recomp = {
     enable = true;

@@ -13,6 +13,7 @@
     ./modules/desktop/kitty.nix
     ./modules/desktop/obs.nix
     ./modules/desktop/plasma-translucency.nix
+    ./modules/desktop/plasma.nix
     ./modules/desktop/rice-polish.nix
     ./modules/desktop/winsur-dark.nix
   ];

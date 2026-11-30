@@ -19,7 +19,7 @@ in
 
     environment.systemPackages = with pkgs; [
       yubikey-manager
-      yubico-authenticator
+      yubioath-flutter
     ];
   };
 }

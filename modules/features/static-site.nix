@@ -8,6 +8,7 @@ let
   siteRoot = pkgs.runCommand "derezzed-info-site" { } ''
     mkdir -p $out
     cp ${./static/derezzed-info/index.html} $out/index.html
+    cp ${./static/derezzed-info/server.mp3} $out/server.mp3
   '';
 in
 {

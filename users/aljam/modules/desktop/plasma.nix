@@ -8,7 +8,7 @@
       screen = "all";
 
       widgets = [
-        "org.kde.plasma.kickoff"
+        "org.kde.plasma.appmenu"
         "org.kde.plasma.icontasks"
         "org.kde.plasma.systemtray"
         "org.kde.plasma.digitalclock"

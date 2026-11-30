@@ -9,7 +9,7 @@
       alignment = "left";
 
       widgets = [
-        "org.kde.plasma.appmenu"
+        "org.kde.plasma.kicker"
         "org.kde.plasma.icontasks"
         "org.kde.plasma.systemtray"
         "org.kde.plasma.digitalclock"

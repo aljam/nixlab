@@ -2,10 +2,12 @@
   programs.plasma.panels = [
     {
       location = "bottom";
-      height = 44;
+      height = 48;
       opacity = "translucent";
       floating = true;
       screen = "all";
+      alignment = "left";
+      lengthMode = "fit";
 
       widgets = [
         "org.kde.plasma.appmenu"

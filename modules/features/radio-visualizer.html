@@ -105,6 +105,13 @@
       visualizer?.setRendererSize(width, height);
     }
 
+    // A WebGL viewport is set once at context creation and is not updated when
+    // the canvas is resized, so a page started in a smaller window stays clipped.
+    // getContext returns the context Butterchurn already created for this canvas.
+    function syncViewport() {
+      canvas.getContext("webgl2")?.viewport(0, 0, canvas.width, canvas.height);
+    }
+
     function loadPreset(index, duration = 12) {
       const key = presetKeys[index % presetKeys.length];
       visualizer.loadPreset(presets[key], duration);
@@ -189,6 +196,7 @@
             lastPresetChange = performance.now();
           }
 
+          syncViewport();
           visualizer.render();
         }
         render();

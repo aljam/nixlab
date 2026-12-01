@@ -3,7 +3,7 @@
 {
   home.username = "pervitiner";
   home.homeDirectory = "/home/pervitiner";
-  home.stateVersion = "26.05";
+  home.stateVersion = "27.05";
 
   imports = [
     ../aljam/modules/core/packages.nix

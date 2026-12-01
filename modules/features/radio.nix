@@ -25,36 +25,19 @@ let
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/now-playing.json
-  '';
 
-  recentScript = pkgs.writeShellScript "radio-recent" ''
-    set -euo pipefail
-
+    # Keep the last 5 distinct tracks; a repeat of the latest entry is ignored.
+    old=$(${pkgs.coreutils}/bin/cat /run/radio/recent.json 2>/dev/null || echo '[]')
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
 
-    # Prepend the new track, keep only the last 5.
-    ${pkgs.jq}/bin/jq -n \
+    printf '%s' "$old" | ${pkgs.jq}/bin/jq \
       --arg artist "''${RADIO_ARTIST:-}" \
       --arg title "''${RADIO_TITLE:-}" \
-      --argjson history "''${RADIO_HISTORY:-[]}" \
-      '[{artist: $artist, title: $title}] + $history | .[0:5]' > "$tmp"
+      '[{artist: $artist, title: $title}] as $new
+       | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/recent.json
-  '';
-
-  nextScript = pkgs.writeShellScript "radio-next" ''
-    set -euo pipefail
-
-    tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.next.XXXXXX)
-
-    ${pkgs.jq}/bin/jq -n \
-      --arg artist "''${RADIO_ARTIST:-}" \
-      --arg title "''${RADIO_TITLE:-}" \
-      '{artist: $artist, title: $title}' > "$tmp"
-
-    ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
-    ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/next.json
   '';
 in
 {
@@ -120,45 +103,10 @@ in
           )
         end
 
-        def logRecent(m) =
-          ignore(
-            process.run(
-              env = [
-                ("RADIO_ARTIST", m["artist"] ?? ""),
-                ("RADIO_TITLE", m["title"] ?? "")
-              ],
-              rwdirs = ["/run/radio"],
-              "${recentScript}"
-            )
-          )
-        end
-
-        def logNext(m) =
-          ignore(
-            process.run(
-              env = [
-                ("RADIO_ARTIST", m["artist"] ?? ""),
-                ("RADIO_TITLE", m["title"] ?? "")
-              ],
-              rwdirs = ["/run/radio"],
-              "${nextScript}"
-            )
-          )
-        end
-
         radio = on_metadata(
           id = "radio-now-playing",
-          mksafe(playlist(
-            "${cfg.musicDir}",
-            check_next = logNext
-          )),
+          mksafe(playlist("${cfg.musicDir}")),
           publish
-        )
-
-        radio = on_track(
-          id = "radio-recent",
-          radio,
-          logRecent
         )
 
         output.icecast(

@@ -11,6 +11,24 @@ let
   icecastHostname = "radio.${config.networking.myDomain}";
   # Only the local nginx front-end (radio-visualizer) talks to Icecast.
   icecastBind = "127.0.0.1";
+
+  nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
+    set -euo pipefail
+
+    artist=$1
+    title=$2
+    dj=$3
+
+    tmp=$(mktemp /run/radio/.now-playing.XXXXXX)
+
+    jq -n \
+      --arg artist "$artist" \
+      --arg title "$title" \
+      --arg dj "$dj" \
+      '{artist: $artist, title: $title, dj: $dj}' > "$tmp"
+
+    mv "$tmp" /run/radio/now-playing.json
+  '';
 in
 {
   # Declares the `media` group, which owns the music library.
@@ -61,7 +79,21 @@ in
 
     sops.templates.liquidsoap-radio = {
       content = ''
-        radio = mksafe(playlist("${cfg.musicDir}"))
+        def publish(m) =
+          system(
+            "${nowPlayingScript} "
+            + quote(m["artist"] ?? "")
+            + " "
+            + quote(m["title"] ?? "")
+            + " "
+            + quote(m["dj"] ?? "")
+          )
+        end
+
+        radio = on_metadata(
+          publish,
+          mksafe(playlist("${cfg.musicDir}"))
+        )
 
         output.icecast(
           %mp3(bitrate = 320),
@@ -165,6 +197,7 @@ in
         Type = "simple";
         Restart = "always";
         ExecStart = "${pkgs.liquidsoap}/bin/liquidsoap ${liquidsoapScript}";
+
         # Liquidsoap decodes every file in the library, so it must not be
         # root. It reads the rendered script (`radio`) and the music
         # (`media`) and sends the stream to Icecast on loopback.
@@ -173,6 +206,11 @@ in
           "radio"
           "media"
         ];
+
+        # The now-playing JSON is intentionally public stream metadata. It is
+        # atomically replaced so nginx never observes a partially written file.
+        RuntimeDirectory = "radio";
+        RuntimeDirectoryMode = "0755";
       };
     };
 

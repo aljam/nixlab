@@ -80,13 +80,15 @@ in
     sops.templates.liquidsoap-radio = {
       content = ''
         def publish(m) =
-          system(
-            "${nowPlayingScript} "
-            + string.quote(m["artist"] ?? "")
-            + " "
-            + string.quote(m["title"] ?? "")
-            + " "
-            + string.quote(m["dj"] ?? "")
+          ignore(
+            process.run(
+              "${nowPlayingScript} "
+              + process.quote(m["artist"] ?? "")
+              + " "
+              + process.quote(m["title"] ?? "")
+              + " "
+              + process.quote(m["dj"] ?? "")
+            )
           )
         end
 

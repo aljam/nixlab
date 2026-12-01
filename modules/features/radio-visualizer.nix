@@ -54,6 +54,15 @@ in
           '';
         };
 
+        locations."= /recent.json" = {
+          root = nowPlayingDir;
+          tryFiles = "/recent.json =404";
+
+          extraConfig = ''
+            add_header Cache-Control "no-store";
+          '';
+        };
+
         locations.${icecastMount} = {
           proxyPass = "http://127.0.0.1:8000${icecastMount}";
           extraConfig = ''

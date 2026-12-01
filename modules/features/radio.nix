@@ -23,6 +23,7 @@ let
       --arg dj "''${RADIO_DJ:-}" \
       '{artist: $artist, title: $title, dj: $dj}' > "$tmp"
 
+    ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/now-playing.json
   '';
 in

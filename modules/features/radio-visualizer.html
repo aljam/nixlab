@@ -73,6 +73,10 @@
     const NOW_PLAYING_URL = "/now-playing.json";
     const RECENT_URL = "/recent.json";
 
+    // Largest side of the render buffer. Large HiDPI windows (e.g. 3440x735 CSS
+    // at devicePixelRatio 2 = 6880x1470) otherwise render only part of the canvas.
+    const MAX_RENDER_SIZE = 2560;
+
     const audio = document.getElementById("radio");
     const canvas = document.getElementById("visualizer");
     const status = document.getElementById("status");
@@ -92,24 +96,23 @@
     let presetKeys = Object.keys(presets);
     let presetIndex = Math.floor(Math.random() * presetKeys.length);
 
-    // Size the drawing buffer from the canvas's real CSS box in device pixels.
-    // Called every frame, so window resizes, maximize and fullscreen all converge.
+    // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
+    // CSS stretches it to fill the window. Called every frame, so window resizes,
+    // maximize and fullscreen all converge.
     function resize() {
-      const dpr = window.devicePixelRatio || 1;
-      const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
-      const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      const cssWidth = Math.max(1, canvas.clientWidth);
+      const cssHeight = Math.max(1, canvas.clientHeight);
+      const scale = Math.min(
+        window.devicePixelRatio || 1,
+        MAX_RENDER_SIZE / Math.max(cssWidth, cssHeight)
+      );
+      const width = Math.max(1, Math.round(cssWidth * scale));
+      const height = Math.max(1, Math.round(cssHeight * scale));
       if (canvas.width === width && canvas.height === height) return;
 
       canvas.width = width;
       canvas.height = height;
       visualizer?.setRendererSize(width, height);
-    }
-
-    // A WebGL viewport is set once at context creation and is not updated when
-    // the canvas is resized, so a page started in a smaller window stays clipped.
-    // getContext returns the context Butterchurn already created for this canvas.
-    function syncViewport() {
-      canvas.getContext("webgl2")?.viewport(0, 0, canvas.width, canvas.height);
     }
 
     function loadPreset(index, duration = 12) {
@@ -173,7 +176,7 @@
         analyser.connect(audioContext.destination);
 
         resize();
-        // Buffer is already in device pixels, so pixelRatio stays 1.
+        // Buffer size is already final, so pixelRatio stays 1.
         visualizer = butterchurn.createVisualizer(audioContext, canvas, {
           width: canvas.width,
           height: canvas.height,
@@ -196,7 +199,6 @@
             lastPresetChange = performance.now();
           }
 
-          syncViewport();
           visualizer.render();
         }
         render();

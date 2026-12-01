@@ -73,9 +73,9 @@
     const NOW_PLAYING_URL = "/now-playing.json";
     const RECENT_URL = "/recent.json";
 
-    // Largest side of the render buffer. Large HiDPI windows (e.g. 3440x735 CSS
-    // at devicePixelRatio 2 = 6880x1470) otherwise render only part of the canvas.
-    const MAX_RENDER_SIZE = 2560;
+    // Largest side of the render buffer. This GPU reports MAX_TEXTURE_SIZE 2048,
+    // so 1920 leaves margin; CSS stretches the buffer to fill the window.
+    const MAX_RENDER_SIZE = 1920;
 
     const audio = document.getElementById("radio");
     const canvas = document.getElementById("visualizer");

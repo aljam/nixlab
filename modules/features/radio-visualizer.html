@@ -8,6 +8,20 @@
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
     canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; }
 
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 2px,
+        rgb(0 0 0 / 18%) 2px,
+        rgb(0 0 0 / 18%) 3px
+      );
+    }
+
     #now-playing {
       position: fixed;
       left: 1rem;
@@ -43,6 +57,7 @@
 </head>
 <body>
   <canvas id="visualizer"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
 
   <div id="now-playing">
     <div id="track">Derezzed Radio</div>

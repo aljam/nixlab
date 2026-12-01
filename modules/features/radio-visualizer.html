@@ -8,6 +8,22 @@
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
     canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; }
 
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 2px,
+        rgb(0 0 0 / 18%) 2px,
+        rgb(0 0 0 / 18%) 3px
+      );
+    }
+
+    .scanlines.hidden { display: none; }
+
     #now-playing {
       position: fixed;
       left: 1rem;
@@ -43,6 +59,7 @@
 </head>
 <body>
   <canvas id="visualizer"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
 
   <div id="now-playing">
     <div id="track">Derezzed Radio</div>
@@ -56,6 +73,7 @@
   <div id="controls">
     <button id="play">Play</button>
     <button id="next">Next preset</button>
+    <label><input type="checkbox" id="scanlines-toggle" checked /> Scanlines</label>
     <span id="status">Stopped</span>
     <a href="/radio.m3u" download>Playlist (.m3u)</a>
   </div>
@@ -82,6 +100,8 @@
     const status = document.getElementById("status");
     const playButton = document.getElementById("play");
     const nextButton = document.getElementById("next");
+    const scanlinesToggle = document.getElementById("scanlines-toggle");
+    const scanlines = document.querySelector(".scanlines");
     const trackElement = document.getElementById("track");
     const djElement = document.getElementById("dj");
     const recentElement = document.getElementById("recent");
@@ -223,6 +243,10 @@
     nextButton.addEventListener("click", () => {
       presetIndex = (presetIndex + 1) % presetKeys.length;
       loadPreset(presetIndex, 0);
+    });
+
+    scanlinesToggle.addEventListener("change", () => {
+      scanlines.classList.toggle("hidden", !scanlinesToggle.checked);
     });
 
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));

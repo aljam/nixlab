@@ -26,6 +26,11 @@
     #track { font-weight: 700; font-size: 1.05rem; }
     #dj { opacity: .85; margin-top: .15rem; }
 
+    #recent { margin-top: .6rem; opacity: .8; }
+    #recent-title { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; opacity: .8; }
+    #recent-list { margin: .2rem 0 0; padding: 0; list-style: none; }
+    #recent-list li { margin-top: .1rem; }
+
     #controls {
       position: fixed; left: 1rem; bottom: 1rem; z-index: 2;
       display: flex; gap: .5rem; align-items: center;
@@ -41,6 +46,10 @@
   <div id="now-playing">
     <div id="track">Derezzed Radio</div>
     <div id="dj"></div>
+    <div id="recent" hidden>
+      <div id="recent-title">Recently played</div>
+      <ul id="recent-list"></ul>
+    </div>
   </div>
 
   <div id="controls">
@@ -60,6 +69,7 @@
 
     const STREAM_URL = "/stream";
     const NOW_PLAYING_URL = "/now-playing.json";
+    const RECENT_URL = "/recent.json";
 
     const audio = document.getElementById("radio");
     const canvas = document.getElementById("visualizer");
@@ -68,6 +78,8 @@
     const nextButton = document.getElementById("next");
     const trackElement = document.getElementById("track");
     const djElement = document.getElementById("dj");
+    const recentElement = document.getElementById("recent");
+    const recentList = document.getElementById("recent-list");
 
     audio.src = STREAM_URL;
 
@@ -96,22 +108,50 @@
       visualizer.loadPreset(presets[key], duration);
     }
 
+    function formatTrack(entry) {
+      const artist = entry.artist?.trim();
+      const title = entry.title?.trim();
+      return artist && title ? `${artist} — ${title}` : (title || artist || "");
+    }
+
     function updateNowPlaying() {
       fetch(NOW_PLAYING_URL, { cache: "no-store" })
         .then((response) => (response.ok ? response.json() : null))
         .then((metadata) => {
           if (!metadata) return;
 
-          const artist = metadata.artist?.trim();
-          const title = metadata.title?.trim();
           const dj = metadata.dj?.trim();
 
-          trackElement.textContent =
-            artist && title ? `${artist} — ${title}` : (title || artist || "Derezzed Radio");
-
+          trackElement.textContent = formatTrack(metadata) || "Derezzed Radio";
           djElement.textContent = dj ? `DJ: ${dj}` : "";
         })
         .catch(() => {});
+    }
+
+    // recent.json is newest-first and its first entry is the current track.
+    function updateRecent() {
+      fetch(RECENT_URL, { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((entries) => {
+          if (!Array.isArray(entries)) return;
+
+          const previous = entries.slice(1).map(formatTrack).filter(Boolean);
+
+          recentList.replaceChildren(
+            ...previous.map((text) => {
+              const item = document.createElement("li");
+              item.textContent = text;
+              return item;
+            })
+          );
+          recentElement.hidden = previous.length === 0;
+        })
+        .catch(() => {});
+    }
+
+    function refreshMetadata() {
+      updateNowPlaying();
+      updateRecent();
     }
 
     async function start() {
@@ -177,8 +217,8 @@
     audio.addEventListener("playing", () => (status.textContent = "Playing"));
     audio.addEventListener("error", () => (status.textContent = "Stream error"));
 
-    updateNowPlaying();
-    setInterval(updateNowPlaying, 5000);
+    refreshMetadata();
+    setInterval(refreshMetadata, 5000);
 
     window.addEventListener("resize", resize);
     document.addEventListener("fullscreenchange", resize);

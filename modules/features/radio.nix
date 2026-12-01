@@ -26,6 +26,36 @@ let
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/now-playing.json
   '';
+
+  recentScript = pkgs.writeShellScript "radio-recent" ''
+    set -euo pipefail
+
+    tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
+
+    # Prepend the new track, keep only the last 5.
+    ${pkgs.jq}/bin/jq -n \
+      --arg artist "''${RADIO_ARTIST:-}" \
+      --arg title "''${RADIO_TITLE:-}" \
+      --argjson history "''${RADIO_HISTORY:-[]}" \
+      '[{artist: $artist, title: $title}] + $history | .[0:5]' > "$tmp"
+
+    ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
+    ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/recent.json
+  '';
+
+  nextScript = pkgs.writeShellScript "radio-next" ''
+    set -euo pipefail
+
+    tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.next.XXXXXX)
+
+    ${pkgs.jq}/bin/jq -n \
+      --arg artist "''${RADIO_ARTIST:-}" \
+      --arg title "''${RADIO_TITLE:-}" \
+      '{artist: $artist, title: $title}' > "$tmp"
+
+    ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
+    ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/next.json
+  '';
 in
 {
   # Declares the `media` group, which owns the music library.
@@ -90,10 +120,45 @@ in
           )
         end
 
+        def logRecent(m) =
+          ignore(
+            process.run(
+              env = [
+                ("RADIO_ARTIST", m["artist"] ?? ""),
+                ("RADIO_TITLE", m["title"] ?? "")
+              ],
+              rwdirs = ["/run/radio"],
+              "${recentScript}"
+            )
+          )
+        end
+
+        def logNext(m) =
+          ignore(
+            process.run(
+              env = [
+                ("RADIO_ARTIST", m["artist"] ?? ""),
+                ("RADIO_TITLE", m["title"] ?? "")
+              ],
+              rwdirs = ["/run/radio"],
+              "${nextScript}"
+            )
+          )
+        end
+
         radio = on_metadata(
           id = "radio-now-playing",
-          mksafe(playlist("${cfg.musicDir}")),
+          mksafe(playlist(
+            "${cfg.musicDir}",
+            check_next = logNext
+          )),
           publish
+        )
+
+        radio = on_track(
+          id = "radio-recent",
+          radio,
+          logRecent
         )
 
         output.icecast(

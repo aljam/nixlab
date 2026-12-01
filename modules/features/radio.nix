@@ -82,11 +82,11 @@ in
         def publish(m) =
           system(
             "${nowPlayingScript} "
-            + quote(m["artist"] ?? "")
+            + string.quote(m["artist"] ?? "")
             + " "
-            + quote(m["title"] ?? "")
+            + string.quote(m["title"] ?? "")
             + " "
-            + quote(m["dj"] ?? "")
+            + string.quote(m["dj"] ?? "")
           )
         end
 

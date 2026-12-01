@@ -3,7 +3,7 @@
 {
   home.username = "aljam";
   home.homeDirectory = "/home/aljam";
-  home.stateVersion = "26.05";
+  home.stateVersion = "27.05";
 
   imports = [
     ./modules/core/git.nix

@@ -7,6 +7,25 @@
   <style>
     html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
     canvas { display: block; width: 100%; height: 100%; }
+
+    #now-playing {
+      position: fixed;
+      left: 1rem;
+      top: 1rem;
+      z-index: 2;
+      max-width: min(38rem, calc(100vw - 2rem));
+      color: #fff;
+      font: 14px system-ui, sans-serif;
+      background: rgba(0, 0, 0, .55);
+      padding: .75rem 1rem;
+      border-radius: .5rem;
+      text-shadow: 0 2px 8px rgb(0 0 0 / 70%);
+      pointer-events: none;
+    }
+
+    #track { font-weight: 700; font-size: 1.05rem; }
+    #dj { opacity: .85; margin-top: .15rem; }
+
     #controls {
       position: fixed; left: 1rem; bottom: 1rem; z-index: 2;
       display: flex; gap: .5rem; align-items: center;
@@ -18,6 +37,11 @@
 </head>
 <body>
   <canvas id="visualizer"></canvas>
+
+  <div id="now-playing">
+    <div id="track">Derezzed Radio</div>
+    <div id="dj"></div>
+  </div>
 
   <div id="controls">
     <button id="play">Play</button>
@@ -35,11 +59,15 @@
     const presets = window.butterchurnPresets.getPresets();
 
     const STREAM_URL = "/stream";
+    const NOW_PLAYING_URL = "/now-playing.json";
+
     const audio = document.getElementById("radio");
     const canvas = document.getElementById("visualizer");
     const status = document.getElementById("status");
     const playButton = document.getElementById("play");
     const nextButton = document.getElementById("next");
+    const trackElement = document.getElementById("track");
+    const djElement = document.getElementById("dj");
 
     audio.src = STREAM_URL;
 
@@ -59,6 +87,24 @@
     function loadPreset(index, duration = 12) {
       const key = presetKeys[index % presetKeys.length];
       visualizer.loadPreset(presets[key], duration);
+    }
+
+    function updateNowPlaying() {
+      fetch(NOW_PLAYING_URL, { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((metadata) => {
+          if (!metadata) return;
+
+          const artist = metadata.artist?.trim();
+          const title = metadata.title?.trim();
+          const dj = metadata.dj?.trim();
+
+          trackElement.textContent =
+            artist && title ? `${artist} — ${title}` : (title || artist || "Derezzed Radio");
+
+          djElement.textContent = dj ? `DJ: ${dj}` : "";
+        })
+        .catch(() => {});
     }
 
     async function start() {
@@ -120,6 +166,9 @@
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));
     audio.addEventListener("playing", () => (status.textContent = "Playing"));
     audio.addEventListener("error", () => (status.textContent = "Stream error"));
+
+    updateNowPlaying();
+    setInterval(updateNowPlaying, 5000);
 
     window.addEventListener("resize", resize);
   </script>

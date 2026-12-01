@@ -15,19 +15,15 @@ let
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
     set -euo pipefail
 
-    artist=$1
-    title=$2
-    dj=$3
+    tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 
-    tmp=$(mktemp /run/radio/.now-playing.XXXXXX)
-
-    jq -n \
-      --arg artist "$artist" \
-      --arg title "$title" \
-      --arg dj "$dj" \
+    ${pkgs.jq}/bin/jq -n \
+      --arg artist "''${RADIO_ARTIST:-}" \
+      --arg title "''${RADIO_TITLE:-}" \
+      --arg dj "''${RADIO_DJ:-}" \
       '{artist: $artist, title: $title, dj: $dj}' > "$tmp"
 
-    mv "$tmp" /run/radio/now-playing.json
+    ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/now-playing.json
   '';
 in
 {
@@ -82,18 +78,19 @@ in
         def publish(m) =
           ignore(
             process.run(
-              "${nowPlayingScript} "
-              ^ process.quote(m["artist"] ?? "")
-              ^ " "
-              ^ process.quote(m["title"] ?? "")
-              ^ " "
-              ^ process.quote(m["dj"] ?? "")
+              env = [
+                ("RADIO_ARTIST", m["artist"] ?? ""),
+                ("RADIO_TITLE", m["title"] ?? ""),
+                ("RADIO_DJ", m["dj"] ?? "")
+              ],
+              rwdirs = ["/run/radio"],
+              "${nowPlayingScript}"
             )
           )
         end
 
         radio = on_metadata(
-          "radio-now-playing",
+          id = "radio-now-playing",
           mksafe(playlist("${cfg.musicDir}")),
           publish
         )

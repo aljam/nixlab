@@ -10,6 +10,7 @@ let
   visualizerHtml = builtins.readFile ./radio-visualizer.html;
   visualizerRoot = pkgs.writeTextDir "index.html" visualizerHtml;
   listenAddress = config.networking.servicesBindAddress;
+  nowPlayingDir = "/run/radio";
 in
 {
   options.modules.features.radio-visualizer.enable =
@@ -42,6 +43,15 @@ in
 
         locations."= /index.html" = {
           root = visualizerRoot;
+        };
+
+        locations."= /now-playing.json" = {
+          root = nowPlayingDir;
+          tryFiles = "/now-playing.json =404";
+
+          extraConfig = ''
+            add_header Cache-Control "no-store";
+          '';
         };
 
         locations.${icecastMount} = {

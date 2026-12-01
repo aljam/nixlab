@@ -83,11 +83,11 @@ in
           ignore(
             process.run(
               "${nowPlayingScript} "
-              + process.quote(m["artist"] ?? "")
-              + " "
-              + process.quote(m["title"] ?? "")
-              + " "
-              + process.quote(m["dj"] ?? "")
+              ^ process.quote(m["artist"] ?? "")
+              ^ " "
+              ^ process.quote(m["title"] ?? "")
+              ^ " "
+              ^ process.quote(m["dj"] ?? "")
             )
           )
         end

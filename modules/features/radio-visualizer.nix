@@ -9,6 +9,10 @@ let
   icecastMount = "/stream";
   visualizerHtml = builtins.readFile ./radio-visualizer.html;
   visualizerRoot = pkgs.writeTextDir "index.html" visualizerHtml;
+  # Single-entry playlist so music apps and players can open the public stream.
+  playlistFile = pkgs.writeText "radio.m3u" ''
+    https://radio.${config.networking.myDomain}${icecastMount}
+  '';
   listenAddress = config.networking.servicesBindAddress;
   nowPlayingDir = "/run/radio";
 in
@@ -43,6 +47,14 @@ in
 
         locations."= /index.html" = {
           root = visualizerRoot;
+        };
+
+        locations."= /radio.m3u" = {
+          alias = "${playlistFile}";
+          extraConfig = ''
+            default_type audio/x-mpegurl;
+            add_header Content-Disposition 'attachment; filename="derezzed-radio.m3u"';
+          '';
         };
 
         locations."= /now-playing.json" = {

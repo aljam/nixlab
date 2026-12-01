@@ -92,10 +92,8 @@ in
           )
         end
 
-        radio = on_metadata(
-          mksafe(playlist("${cfg.musicDir}")),
-          publish
-        )
+        radio = mksafe(playlist("${cfg.musicDir}"))
+        radio.on_metadata(synchronous = true, publish)
 
         output.icecast(
           %mp3(bitrate = 320),

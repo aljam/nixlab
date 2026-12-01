@@ -22,6 +22,8 @@
       );
     }
 
+    .scanlines.hidden { display: none; }
+
     #now-playing {
       position: fixed;
       left: 1rem;
@@ -71,6 +73,7 @@
   <div id="controls">
     <button id="play">Play</button>
     <button id="next">Next preset</button>
+    <label><input type="checkbox" id="scanlines-toggle" checked /> Scanlines</label>
     <span id="status">Stopped</span>
     <a href="/radio.m3u" download>Playlist (.m3u)</a>
   </div>
@@ -97,6 +100,8 @@
     const status = document.getElementById("status");
     const playButton = document.getElementById("play");
     const nextButton = document.getElementById("next");
+    const scanlinesToggle = document.getElementById("scanlines-toggle");
+    const scanlines = document.querySelector(".scanlines");
     const trackElement = document.getElementById("track");
     const djElement = document.getElementById("dj");
     const recentElement = document.getElementById("recent");
@@ -238,6 +243,10 @@
     nextButton.addEventListener("click", () => {
       presetIndex = (presetIndex + 1) % presetKeys.length;
       loadPreset(presetIndex, 0);
+    });
+
+    scanlinesToggle.addEventListener("change", () => {
+      scanlines.classList.toggle("hidden", !scanlinesToggle.checked);
     });
 
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));

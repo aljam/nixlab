@@ -93,8 +93,8 @@ in
         end
 
         radio = on_metadata(
-          publish,
-          mksafe(playlist("${cfg.musicDir}"))
+          mksafe(playlist("${cfg.musicDir}")),
+          publish
         )
 
         output.icecast(

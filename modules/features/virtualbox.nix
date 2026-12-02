@@ -13,15 +13,18 @@ let
   #
   # The CachyOS kernel package already builds its VirtualBox modules against
   # its own kernel, but its override does not accept NixOS's `virtualbox`
-  # argument. Preserve the CachyOS-built module while accepting that argument.
-  kernelPackages = cachyosKernelPackages // {
-    virtualbox = lib.makeOverridable (
-      {
-        virtualbox ? null,
-      }:
-      cachyosKernelPackages.virtualbox
-    ) { };
-  };
+  # argument. Add the compatibility wrapper through `extend` so it remains
+  # part of the kernel package set after NixOS applies its own extensions.
+  kernelPackages = cachyosKernelPackages.extend (
+    final: prev: {
+      virtualbox = lib.makeOverridable (
+        {
+          virtualbox ? null,
+        }:
+        prev.virtualbox
+      ) { };
+    }
+  );
 in
 {
   options.modules.features.virtualbox.enable = lib.mkEnableOption "VirtualBox desktop virtualization";

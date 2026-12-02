@@ -18,7 +18,10 @@ let
   # One downloadable M3U per station; it points at that station's Icecast
   # mount so music apps and players open the selected genre directly.
   stationPlaylists = lib.mapAttrs (
-    name: _: pkgs.writeText "${name}.m3u" "https://radio.${config.networking.myDomain}/${name}\\n"
+    name: _:
+    pkgs.writeText "${name}.m3u" ''
+      https://radio.${config.networking.myDomain}/${name}
+    ''
   ) radioStations;
 
   listenAddress = config.networking.servicesBindAddress;
@@ -106,6 +109,18 @@ in
         // {
           "/status.xsl" = {
             proxyPass = "http://127.0.0.1:8000/status.xsl";
+          };
+
+          # Preserve the legacy combined-stream URL for the visualizer
+          # fallback and external players.
+          "/stream" = {
+            proxyPass = "http://127.0.0.1:8000/stream";
+            extraConfig = ''
+              proxy_set_header Host $host;
+              proxy_buffering off;
+              proxy_cache off;
+              proxy_read_timeout 3600s;
+            '';
           };
         };
       };

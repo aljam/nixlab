@@ -25,6 +25,7 @@
     ../../modules/features/fonts.nix
     ../../modules/features/gen1recomp.nix
     ../../modules/features/desktop-portals.nix
+    ../../modules/features/packet-tracer.nix
     ../../modules/features/reverse-proxy-backends.nix
     ../../modules/features/node-exporter.nix
     ../../modules/features/restic-backup.nix
@@ -69,6 +70,8 @@
   modules.features.yubikey.enable = true;
 
   modules.features.virtualbox.enable = true;
+
+  modules.features.packetTracer.enable = true;
 
   programs.gen1recomp = {
     enable = true;

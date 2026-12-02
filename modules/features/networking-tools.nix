@@ -2,11 +2,15 @@
 
 {
   # Configures setcap wrappers to allow packet capture without root
-  programs.wireshark.enable = true;
+  programs.wireshark = {
+    enable = true;
+    package = pkgs.wireshark;
+  };
 
   environment.systemPackages = with pkgs; [
     nmap
     tcpdump
+    tshark
     mtr
     iperf3
     ipcalc

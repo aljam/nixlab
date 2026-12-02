@@ -7,6 +7,8 @@
 
 {
   home.packages = with pkgs; [
+    thunderbird
+
     deadbeef-with-plugins
     discord
     betterdiscordctl

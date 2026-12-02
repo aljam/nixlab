@@ -12,9 +12,11 @@ let
   icecastBind = "127.0.0.1";
 
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
+    exec 2>/run/radio/debug.log
+    set -x
     set -euo pipefail
     ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f > /run/radio/debug-find.txt 2>&1
-    ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' /run/radio/debug-find.txt | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
+    ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' /run/radio/debug-find.txt | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u || true
   '';
 
   stationOutputs = lib.concatStringsSep "\n" (

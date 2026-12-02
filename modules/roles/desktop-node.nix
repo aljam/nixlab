@@ -88,13 +88,19 @@
   # Developer and API debugging tools for desktop hosts.
   modules.features.developerTools.enable = true;
 
-  # Use Thunderbird for mail, contacts, and calendars instead of KDE PIM.
+  # Use Betterbird for mail, contacts, and calendars instead of KDE PIM.
   environment.plasma6.excludePackages = with pkgs.kdePackages; [
+    akonadi
+    akonadi-calendar
+    akonadi-contacts
+    kdepim-addons
+    kdepim-runtime
     kmail
     kmail-account-wizard
     kontact
     korganizer
     kaddressbook
     akregator
+    merkuro
   ];
 }

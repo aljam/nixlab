@@ -58,7 +58,6 @@ let
         <username>source</username>
         <password>${config.sops.placeholder.icecast_source_password}</password>
         <public>1</public>
-        <max-listeners>0</max-listeners>
         <burst-size>65536</burst-size>
       </mount>
     '') cfg.stations
@@ -70,7 +69,6 @@ let
       <username>source</username>
       <password>${config.sops.placeholder.icecast_source_password}</password>
       <public>1</public>
-      <max-listeners>0</max-listeners>
       <burst-size>65536</burst-size>
     </mount>
   '';

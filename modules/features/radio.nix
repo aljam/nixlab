@@ -9,19 +9,13 @@ let
   cfg = config.modules.features.radio;
   liquidsoapScript = config.sops.templates.liquidsoap-radio.path;
   icecastHostname = "radio.${config.networking.myDomain}";
-  # Only the local nginx front-end (radio-visualizer) talks to Icecast.
   icecastBind = "127.0.0.1";
 
-  # Liquidsoap's playlist() expects a playlist file, not a directory. Generate
-  # a recursive M3U from the music root at service start so the default
-  # /stream output plays the entire library.
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
-    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
+    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
   '';
 
-  # Each configured genre directory becomes its own Icecast mount. This lets
-  # the visualizer switch stations and offer a matching downloadable M3U.
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
       output.icecast(
@@ -54,9 +48,6 @@ let
     )
   '';
 
-  # Keep the legacy /stream mount available even when genre stations are
-  # configured. The visualizer fallback and external players can use it,
-  # while station mounts remain independently selectable.
   radioOutputs = defaultOutput + (if cfg.stations == { } then "" else "\n${stationOutputs}");
 
   stationMounts = lib.concatStringsSep "\n" (
@@ -99,7 +90,6 @@ let
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/now-playing-''${station}.json"
 
-    # Keep the last 5 distinct tracks; a repeat of the latest entry is ignored.
     old=$(${pkgs.coreutils}/bin/cat "/run/radio/recent-''${station}.json" 2>/dev/null || echo '[]')
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
 
@@ -114,7 +104,6 @@ let
   '';
 in
 {
-  # Declares the `media` group, which owns the music library.
   imports = [ ./media-storage.nix ];
 
   options.modules.features.radio = {
@@ -204,14 +193,10 @@ in
       content = ''
         <?xml version="1.0"?>
         <icecast>
-          <!-- The public hostname is used for generated URLs; Icecast itself
-               remains bound to loopback behind the local nginx front end. -->
           <hostname>${icecastHostname}</hostname>
 
           <authentication>
             <source-password>${config.sops.placeholder.icecast_source_password}</source-password>
-            <!-- The admin interface is disabled; retain the secret only for
-                 future operational use. -->
             <admin-user>admin</admin-user>
             <admin-password>${config.sops.placeholder.icecast_admin_password}</admin-password>
           </authentication>
@@ -241,8 +226,6 @@ in
       enable = true;
       hostname = icecastHostname;
       listen.address = icecastBind;
-      # Required by the upstream module, but its generated config is never
-      # used: ExecStartPre points at the SOPS-rendered icecast-xml instead.
       admin.password = "unused-by-rendered-icecast-config";
     };
 
@@ -280,17 +263,12 @@ in
         ExecStartPre = "${playlistScript}";
         ExecStart = "${pkgs.liquidsoap}/bin/liquidsoap ${liquidsoapScript}";
 
-        # Liquidsoap decodes every file in the selected genre directories, so
-        # it must not be root. It reads the rendered script (`radio`), the
-        # music (`media`), and sends each station to Icecast on loopback.
         DynamicUser = true;
         SupplementaryGroups = [
           "radio"
           "media"
         ];
 
-        # The now-playing JSON is intentionally public stream metadata. It is
-        # atomically replaced so nginx never observes a partially written file.
         RuntimeDirectory = "radio";
         RuntimeDirectoryMode = "0755";
       };

@@ -27,7 +27,9 @@ in
   options.modules.features.virtualbox.enable = lib.mkEnableOption "VirtualBox desktop virtualization";
 
   config = lib.mkIf config.modules.features.virtualbox.enable {
-    boot.kernelPackages = kernelPackages;
+    # The desktop role already selects the CachyOS kernel. Replace its package
+    # set with the same kernel plus the VirtualBox compatibility wrapper.
+    boot.kernelPackages = lib.mkForce kernelPackages;
 
     virtualisation.virtualbox.host.enable = true;
 

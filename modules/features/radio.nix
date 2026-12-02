@@ -18,33 +18,31 @@ let
 
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
+      ${name}Stream = mksafe(playlist("${directory}"))
+      ${name}Stream.on_metadata(fun (m) -> publish("${name}", m))
+
       output.icecast(
         %mp3(bitrate = 320),
         host = "127.0.0.1",
         port = 8000,
         mount = "/${name}",
         password = "${config.sops.placeholder.icecast_source_password}",
-        on_metadata(
-          id = "radio-now-playing-${name}",
-          mksafe(playlist("${directory}")),
-          publish("${name}")
-        )
+        ${name}Stream
       )
     '') cfg.stations
   );
 
   defaultOutput = ''
+    defaultStream = mksafe(playlist("/run/radio/all-music.m3u"))
+    defaultStream.on_metadata(fun (m) -> publish("default", m))
+
     output.icecast(
       %mp3(bitrate = 320),
       host = "127.0.0.1",
       port = 8000,
       mount = "/stream",
       password = "${config.sops.placeholder.icecast_source_password}",
-      on_metadata(
-        id = "radio-now-playing",
-        mksafe(playlist("/run/radio/all-music.m3u")),
-        publish("default")
-      )
+      defaultStream
     )
   '';
 

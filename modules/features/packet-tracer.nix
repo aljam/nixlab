@@ -13,8 +13,8 @@ let
 
     binary="${cfg.installDir}/opt/pt/PacketTracer"
 
-    if [[ ! -x "${'$'}binary" ]]; then
-      echo "Packet Tracer is not installed at: ${'$'}binary" >&2
+    if [[ ! -x "''${binary}" ]]; then
+      echo "Packet Tracer is not installed at: ''${binary}" >&2
       echo "Download the official Linux .deb from Cisco Networking Academy, then run:" >&2
       echo "  mkdir -p ${cfg.installDir}" >&2
       echo "  ar x /path/to/CiscoPacketTracer*.deb -C /tmp/packet-tracer-deb" >&2
@@ -22,7 +22,7 @@ let
       exit 1
     fi
 
-    exec ${pkgs.steam-run}/bin/steam-run "${'$'}binary" "${'$'}@"
+    exec ${pkgs.steam-run}/bin/steam-run "''${binary}" "''${@}"
   '';
 in
 {

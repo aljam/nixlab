@@ -30,7 +30,7 @@
       line-height: 1.6;
       padding: 2rem;
       position: relative;
-      overflow: hidden;
+      overflow-x: hidden;
     }
 
     body::before {
@@ -167,6 +167,23 @@
       71% { transform: translateX(0); opacity: 1; }
       73% { transform: translateX(-22px); opacity: 0.5; }
       76% { transform: translateX(4px); opacity: 1; }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 1rem;
+        padding-bottom: 4rem;
+        place-items: start center;
+      }
+
+      main {
+        padding: 1.25rem;
+      }
+
+      #sound-toggle {
+        bottom: 0.5rem;
+        right: 0.5rem;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {

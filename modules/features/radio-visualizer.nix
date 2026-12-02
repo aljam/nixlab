@@ -24,6 +24,11 @@ let
     ''
   ) radioStations;
 
+  # The combined-library playlist points at the legacy /stream mount.
+  allMusicPlaylist = pkgs.writeText "all-music.m3u" ''
+    https://radio.${config.networking.myDomain}/stream
+  '';
+
   listenAddress = config.networking.servicesBindAddress;
   nowPlayingDir = "/run/radio";
 in
@@ -66,6 +71,14 @@ in
             extraConfig = ''
               default_type application/json;
               add_header Cache-Control "no-store";
+            '';
+          };
+
+          "= /all-music.m3u" = {
+            alias = "${allMusicPlaylist}";
+            extraConfig = ''
+              default_type audio/x-mpegurl;
+              add_header Content-Disposition 'attachment; filename="all-music.m3u"';
             '';
           };
 

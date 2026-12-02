@@ -1,0 +1,39 @@
+# Vaporwave playlist for Liquidsoap.
+#
+# Copy this file to a persistent media location, replace the placeholder
+# paths with tracks that exist in your library, and set:
+#
+#   modules.features.radio.playlistFile = "/mnt/media/music/playlists/vaporwave.m3u";
+#
+# Liquidsoap accepts one URI per line. Lines beginning with `#` are comments.
+
+# Macintosh Plus / Vektroid
+/mnt/media/music/vaporwave/macintosh-plus/floral-shoppe/01.flac
+/mnt/media/music/vaporwave/macintosh-plus/floral-shoppe/02.flac
+
+# Blank Banshee
+/mnt/media/music/vaporwave/blank-banshee/blank-banshee-0/01.flac
+/mnt/media/music/vaporwave/blank-banshee/blank-banshee-0/02.flac
+/mnt/media/music/vaporwave/blank-banshee/mega/01.flac
+
+# Saint Pepsi
+/mnt/media/music/vaporwave/saint-pepsi/hit-vibes/01.flac
+/mnt/media/music/vaporwave/saint-pepsi/hit-vibes/02.flac
+
+# 2814
+/mnt/media/music/vaporwave/2814/birth-of-a-new-day/01.flac
+/mnt/media/music/vaporwave/2814/birth-of-a-new-day/02.flac
+
+# Chuck Person / James Ferraro
+/mnt/media/music/vaporwave/chuck-person/eccojams-vol-1/01.flac
+/mnt/media/music/vaporwave/james-ferraro/far-side-virtual/01.flac
+
+# Yung Bae
+/mnt/media/music/vaporwave/yung-bae/bae-5/01.flac
+/mnt/media/music/vaporwave/yung-bae/bae-5/02.flac
+
+# Haircuts for Men
+/mnt/media/music/vaporwave/haircuts-for-men/physical-memories/01.flac
+
+# Windows96
+/mnt/media/music/vaporwave/windows96/one-hundred-morning-sun/01.flac

@@ -12,15 +12,77 @@ let
   # Only the local nginx front-end (radio-visualizer) talks to Icecast.
   icecastBind = "127.0.0.1";
 
+  # Each configured genre directory becomes its own Icecast mount. This lets
+  # the visualizer switch stations and offer a matching downloadable M3U.
+  stationOutputs = lib.concatStringsSep "\n" (
+    lib.mapAttrsToList (name: directory: ''
+      output.icecast(
+        %mp3(bitrate = 320),
+        host = "127.0.0.1",
+        port = 8000,
+        mount = "/${name}",
+        password = "${config.sops.placeholder.icecast_source_password}",
+        on_metadata(
+          id = "radio-now-playing-${name}",
+          mksafe(playlist("${directory}")),
+          publish
+        )
+      )
+    '') cfg.stations
+  );
+
+  defaultOutput = ''
+    output.icecast(
+      %mp3(bitrate = 320),
+      host = "127.0.0.1",
+      port = 8000,
+      mount = "/stream",
+      password = "${config.sops.placeholder.icecast_source_password}",
+      on_metadata(
+        id = "radio-now-playing",
+        mksafe(playlist("${cfg.musicDir}")),
+        publish
+      )
+    )
+  '';
+
+  radioOutputs = if cfg.stations == { } then defaultOutput else stationOutputs;
+
+  stationMounts = lib.concatStringsSep "\n" (
+    lib.mapAttrsToList (name: _: ''
+      <mount>
+        <mount-name>/${name}</mount-name>
+        <username>source</username>
+        <password>${config.sops.placeholder.icecast_source_password}</password>
+        <public>1</public>
+        <max-listeners>0</max-listeners>
+        <burst-size>65536</burst-size>
+      </mount>
+    '') cfg.stations
+  );
+
+  defaultMount = ''
+    <mount>
+      <mount-name>/stream</mount-name>
+      <username>source</username>
+      <password>${config.sops.placeholder.icecast_source_password}</password>
+      <public>1</public>
+      <max-listeners>0</max-listeners>
+      <burst-size>65536</burst-size>
+    </mount>
+  '';
+
+  icecastMounts = if cfg.stations == { } then defaultMount else stationMounts;
+
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
     set -euo pipefail
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 
-    ${pkgs.jq}/bin/jq -n \
-      --arg artist "''${RADIO_ARTIST:-}" \
-      --arg title "''${RADIO_TITLE:-}" \
-      --arg dj "''${RADIO_DJ:-}" \
+    ${pkgs.jq}/bin/jq -n \\
+      --arg artist "''${RADIO_ARTIST:-}" \\
+      --arg title "''${RADIO_TITLE:-}" \\
+      --arg dj "''${RADIO_DJ:-}" \\
       '{artist: $artist, title: $title, dj: $dj}' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
@@ -30,9 +92,9 @@ let
     old=$(${pkgs.coreutils}/bin/cat /run/radio/recent.json 2>/dev/null || echo '[]')
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
 
-    printf '%s' "$old" | ${pkgs.jq}/bin/jq \
-      --arg artist "''${RADIO_ARTIST:-}" \
-      --arg title "''${RADIO_TITLE:-}" \
+    printf '%s' "$old" | ${pkgs.jq}/bin/jq \\
+      --arg artist "''${RADIO_ARTIST:-}" \\
+      --arg title "''${RADIO_TITLE:-}" \\
       '[{artist: $artist, title: $title}] as $new
        | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$tmp"
 
@@ -51,6 +113,19 @@ in
       type = lib.types.str;
       default = "/mnt/media/music";
       description = "Directory containing the radio music library.";
+    };
+
+    stations = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        vaporwave = "/mnt/media/music/vaporwave";
+        eurobeat = "/mnt/media/music/eurobeat";
+      };
+      description = ''
+        Genre directories exposed as separate Icecast stations. Liquidsoap
+        reads each directory directly; no static M3U playlist is required.
+      '';
     };
   };
 
@@ -103,20 +178,7 @@ in
           )
         end
 
-        radio = on_metadata(
-          id = "radio-now-playing",
-          mksafe(playlist("${cfg.musicDir}")),
-          publish
-        )
-
-        output.icecast(
-          %mp3(bitrate = 320),
-          host = "127.0.0.1",
-          port = 8000,
-          mount = "stream",
-          password = "${config.sops.placeholder.icecast_source_password}",
-          radio
-        )
+        ${radioOutputs}
       '';
       owner = "icecast";
       group = "radio";
@@ -154,14 +216,7 @@ in
             <bind-address>${icecastBind}</bind-address>
           </listen-socket>
 
-          <mount>
-            <mount-name>/stream</mount-name>
-            <username>source</username>
-            <password>${config.sops.placeholder.icecast_source_password}</password>
-            <public>1</public>
-            <max-listeners>0</max-listeners>
-            <burst-size>65536</burst-size>
-          </mount>
+          ${icecastMounts}
 
           <security>
             <chroot>0</chroot>
@@ -212,9 +267,9 @@ in
         Restart = "always";
         ExecStart = "${pkgs.liquidsoap}/bin/liquidsoap ${liquidsoapScript}";
 
-        # Liquidsoap decodes every file in the library, so it must not be
-        # root. It reads the rendered script (`radio`) and the music
-        # (`media`) and sends the stream to Icecast on loopback.
+        # Liquidsoap decodes every file in the selected genre directories, so
+        # it must not be root. It reads the rendered script (`radio`), the
+        # music (`media`), and sends each station to Icecast on loopback.
         DynamicUser = true;
         SupplementaryGroups = [
           "radio"

@@ -13,7 +13,8 @@ let
 
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
-    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u || true
+    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f > /run/radio/debug-find.txt 2>&1
+    ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' /run/radio/debug-find.txt | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
   '';
 
   stationOutputs = lib.concatStringsSep "\n" (
@@ -111,6 +112,7 @@ in
       example = {
         vaporwave = "/mnt/media/music/vaporwave";
         eurobeat = "/mnt/media/music/eurobeat";
+	maidcore = "/mnt/media/music/maidcore";
       };
       description = ''
         Genre directories exposed as separate Icecast stations. Liquidsoap

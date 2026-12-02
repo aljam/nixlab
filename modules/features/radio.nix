@@ -19,7 +19,7 @@ let
     set -euo pipefail
     mkdir -p /run/radio
     ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f \\
-      \\( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \\) \\
+      | ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' \\
       | sort > /run/radio/all-music.m3u
   '';
 

@@ -2,13 +2,13 @@
   config,
   pkgs,
   stablePackages,
+  inputs,
   ...
 }:
-
 {
   home.packages = with pkgs; [
     thunderbird
-    birdtray
+    inputs.nur.legacyPackages.${pkgs.system}.repos.mio.betterbird
 
     deadbeef-with-plugins
     discord
@@ -50,18 +50,4 @@
     reaper
     lmms
   ];
-
-  # Start Birdtray with the desktop session so Thunderbird can remain
-  # available from the system tray after its window is closed.
-  xdg.configFile."autostart/birdtray.desktop".text = ''
-    [Desktop Entry]
-    Type=Application
-    Name=Birdtray
-    Comment=Thunderbird system tray integration
-    Exec=birdtray
-    Icon=birdtray
-    Terminal=false
-    Categories=Network;Email;
-    X-KDE-autostart-after=panel
-  '';
 }

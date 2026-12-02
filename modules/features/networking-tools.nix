@@ -10,6 +10,7 @@
   environment.systemPackages = with pkgs; [
     nmap
     tcpdump
+    tshark
     mtr
     iperf3
     ipcalc

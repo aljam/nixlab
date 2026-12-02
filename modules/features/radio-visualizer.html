@@ -161,7 +161,14 @@
       const response = await fetch(STATIONS_URL, { cache: "no-store" });
       const stations = await response.json();
 
-      if (!Array.isArray(stations) || stations.length === 0) return;
+      if (!Array.isArray(stations) || stations.length === 0) {
+        // Preserve the legacy single-stream behavior when no stations are
+        // configured. The dropdown and per-station playlist link are hidden.
+        stationSelect.hidden = true;
+        playlistLink.hidden = true;
+        audio.src = "/stream";
+        return;
+      }
 
       stationSelect.replaceChildren(
         ...stations.map((station) => {

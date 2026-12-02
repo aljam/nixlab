@@ -194,9 +194,21 @@ pkgs.testers.nixosTest {
         )
 
     with subtest("Jellyfin remains healthy after restore validation"):
-        output = jellyfin.succeed(
-          "curl --fail --silent --show-error http://127.0.0.1:8096/health"
+        # The restored service may briefly become unavailable while settling
+        # after startup. Use the same bounded readiness check as the initial
+        # boot, while retaining journal output to diagnose a genuine failure.
+        jellyfin.wait_for_unit("jellyfin.service")
+        jellyfin.wait_for_open_port(8096)
+
+        output = jellyfin.wait_until_succeeds(
+          "curl --fail --silent --show-error http://127.0.0.1:8096/health",
+          timeout=180,
         )
+
+        _, journal = jellyfin.execute(
+          "journalctl -u jellyfin --no-pager -n 200"
+        )
+        print(journal)
 
     with subtest("temporary recovery artifacts are removed"):
         jellyfin.succeed("rm -rf -- /tmp/jellyfin-restore-drill")

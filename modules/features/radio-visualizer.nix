@@ -6,13 +6,21 @@
 }:
 let
   cfg = config.modules.features.radio-visualizer;
-  icecastMount = "/stream";
+  radioStations = config.modules.features.radio.stations;
   visualizerHtml = builtins.readFile ./radio-visualizer.html;
   visualizerRoot = pkgs.writeTextDir "index.html" visualizerHtml;
-  # Single-entry playlist so music apps and players can open the public stream.
-  playlistFile = pkgs.writeText "radio.m3u" ''
-    https://radio.${config.networking.myDomain}${icecastMount}
-  '';
+
+  # The visualizer fetches this list to populate its station dropdown.
+  stationsJson = pkgs.writeText "stations.json" (
+    builtins.toJSON (lib.mapAttrsToList (name: _: name) radioStations)
+  );
+
+  # One downloadable M3U per station; it points at that station's Icecast
+  # mount so music apps and players open the selected genre directly.
+  stationPlaylists = lib.mapAttrs (
+    name: _: pkgs.writeText "${name}.m3u" "https://radio.${config.networking.myDomain}/${name}\\n"
+  ) radioStations;
+
   listenAddress = config.networking.servicesBindAddress;
   nowPlayingDir = "/run/radio";
 in
@@ -40,53 +48,65 @@ in
           }
         ];
 
-        locations."= /" = {
-          root = visualizerRoot;
-          tryFiles = "/index.html =404";
-        };
+        locations = {
+          "= /" = {
+            root = visualizerRoot;
+            tryFiles = "/index.html =404";
+          };
 
-        locations."= /index.html" = {
-          root = visualizerRoot;
-        };
+          "= /index.html" = {
+            root = visualizerRoot;
+          };
 
-        locations."= /radio.m3u" = {
-          alias = "${playlistFile}";
-          extraConfig = ''
-            default_type audio/x-mpegurl;
-            add_header Content-Disposition 'attachment; filename="derezzed-radio.m3u"';
-          '';
-        };
+          "= /stations.json" = {
+            alias = "${stationsJson}";
+            extraConfig = ''
+              default_type application/json;
+              add_header Cache-Control "no-store";
+            '';
+          };
 
-        locations."= /now-playing.json" = {
-          root = nowPlayingDir;
-          tryFiles = "/now-playing.json =404";
+          "= /now-playing.json" = {
+            root = nowPlayingDir;
+            tryFiles = "/now-playing.json =404";
 
-          extraConfig = ''
-            add_header Cache-Control "no-store";
-          '';
-        };
+            extraConfig = ''
+              add_header Cache-Control "no-store";
+            '';
+          };
 
-        locations."= /recent.json" = {
-          root = nowPlayingDir;
-          tryFiles = "/recent.json =404";
+          "= /recent.json" = {
+            root = nowPlayingDir;
+            tryFiles = "/recent.json =404";
 
-          extraConfig = ''
-            add_header Cache-Control "no-store";
-          '';
-        };
+            extraConfig = ''
+              add_header Cache-Control "no-store";
+            '';
+          };
+        }
+        // lib.mapAttrs (name: _: {
+          "= /${name}.m3u" = {
+            alias = "${stationPlaylists.${name}}";
+            extraConfig = ''
+              default_type audio/x-mpegurl;
+              add_header Content-Disposition 'attachment; filename="${name}.m3u"';
+            '';
+          };
 
-        locations.${icecastMount} = {
-          proxyPass = "http://127.0.0.1:8000${icecastMount}";
-          extraConfig = ''
-            proxy_set_header Host $host;
-            proxy_buffering off;
-            proxy_cache off;
-            proxy_read_timeout 3600s;
-          '';
-        };
-
-        locations."/status.xsl" = {
-          proxyPass = "http://127.0.0.1:8000/status.xsl";
+          "/${name}" = {
+            proxyPass = "http://127.0.0.1:8000/${name}";
+            extraConfig = ''
+              proxy_set_header Host $host;
+              proxy_buffering off;
+              proxy_cache off;
+              proxy_read_timeout 3600s;
+            '';
+          };
+        }) radioStations
+        // {
+          "/status.xsl" = {
+            proxyPass = "http://127.0.0.1:8000/status.xsl";
+          };
         };
       };
     };

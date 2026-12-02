@@ -1,0 +1,65 @@
+#EXTM3U
+# Eurobeat radio playlist for Liquidsoap.
+#
+# File paths use an `Artist - Title.flac` naming convention under
+# /mnt/media/music/eurobeat/. Adjust extensions or paths to match the
+# actual music library before deploying.
+
+#EXTINF:260,Dave Rodgers - Deja Vu
+/mnt/media/music/eurobeat/Dave Rodgers - Deja Vu.flac
+#EXTINF:301,Dave Rodgers - Space Boy
+/mnt/media/music/eurobeat/Dave Rodgers - Space Boy.flac
+#EXTINF:242,Dave Rodgers - Beat of the Rising Sun
+/mnt/media/music/eurobeat/Dave Rodgers - Beat of the Rising Sun.flac
+#EXTINF:297,Dave Rodgers - Boom Boom Japan
+/mnt/media/music/eurobeat/Dave Rodgers - Boom Boom Japan.flac
+#EXTINF:288,Dave Rodgers & Mega NRG Man - Night Fever
+/mnt/media/music/eurobeat/Dave Rodgers & Mega NRG Man - Night Fever.flac
+
+#EXTINF:282,Manuel - Gas Gas Gas
+/mnt/media/music/eurobeat/Manuel - Gas Gas Gas.flac
+
+#EXTINF:0,Mega NRG Man - Running in the 90s
+/mnt/media/music/eurobeat/Mega NRG Man - Running in the 90s.flac
+#EXTINF:0,Mega NRG Man - Back on the Rocks
+/mnt/media/music/eurobeat/Mega NRG Man - Back on the Rocks.flac
+#EXTINF:0,Mega NRG Man - Get Me Power
+/mnt/media/music/eurobeat/Mega NRG Man - Get Me Power.flac
+#EXTINF:0,Mega NRG Man - Burning Desire
+/mnt/media/music/eurobeat/Mega NRG Man - Burning Desire.flac
+
+#EXTINF:0,Niko - Night of Fire
+/mnt/media/music/eurobeat/Niko - Night of Fire.flac
+
+#EXTINF:0,Max Coveri - Running in the 90s
+/mnt/media/music/eurobeat/Max Coveri - Running in the 90s.flac
+#EXTINF:0,Edo Boys - No One Sleep in Tokyo
+/mnt/media/music/eurobeat/Edo Boys - No One Sleep in Tokyo.flac
+
+#EXTINF:0,Fastway - Spitfire
+/mnt/media/music/eurobeat/Fastway - Spitfire.flac
+#EXTINF:0,Ace - Love & Money
+/mnt/media/music/eurobeat/Ace - Love & Money.flac
+#EXTINF:0,Louise - Don't Stop the Music
+/mnt/media/music/eurobeat/Louise - Don't Stop the Music.flac
+#EXTINF:0,Dejo - 1.2.3.4. Fire!
+/mnt/media/music/eurobeat/Dejo - 1.2.3.4. Fire!.flac
+#EXTINF:0,Leslie Parrish - Killing My Love
+/mnt/media/music/eurobeat/Leslie Parrish - Killing My Love.flac
+#EXTINF:0,Marko Polo - Super Rider
+/mnt/media/music/eurobeat/Marko Polo - Super Rider.flac
+
+#EXTINF:0,Priscilla - Love Is in Danger
+/mnt/media/music/eurobeat/Priscilla - Love Is in Danger.flac
+#EXTINF:0,Man Power - Spark in the Dark
+/mnt/media/music/eurobeat/Man Power - Spark in the Dark.flac
+#EXTINF:0,Mr. Groove - Night & Day
+/mnt/media/music/eurobeat/Mr. Groove - Night & Day.flac
+#EXTINF:0,Dave Simon - I Need Your Love
+/mnt/media/music/eurobeat/Dave Simon - I Need Your Love.flac
+#EXTINF:0,Tommy K - Break the Night
+/mnt/media/music/eurobeat/Tommy K - Break the Night.flac
+#EXTINF:0,Sara - Burning Up for You
+/mnt/media/music/eurobeat/Sara - Burning Up for You.flac
+#EXTINF:0,Victoria - Stay
+/mnt/media/music/eurobeat/Victoria - Stay.flac

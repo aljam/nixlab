@@ -54,7 +54,7 @@
       background: rgba(0,0,0,.55); padding: .6rem .75rem; border-radius: .5rem;
     }
     #controls a { color: #fff; }
-    button { font: inherit; }
+    button, select { font: inherit; }
   </style>
 </head>
 <body>
@@ -73,9 +73,10 @@
   <div id="controls">
     <button id="play">Play</button>
     <button id="next">Next preset</button>
+    <select id="station" aria-label="Radio station"></select>
     <label><input type="checkbox" id="scanlines-toggle" checked /> Scanlines</label>
     <span id="status">Stopped</span>
-    <a href="/radio.m3u" download>Playlist (.m3u)</a>
+    <a id="playlist-link" href="#" download>Playlist (.m3u)</a>
   </div>
 
   <audio id="radio" crossorigin="anonymous" preload="none"></audio>
@@ -87,7 +88,7 @@
     const butterchurn = window.butterchurn.default;
     const presets = window.butterchurnPresets.getPresets();
 
-    const STREAM_URL = "/stream";
+    const STATIONS_URL = "/stations.json";
     const NOW_PLAYING_URL = "/now-playing.json";
     const RECENT_URL = "/recent.json";
 
@@ -100,14 +101,14 @@
     const status = document.getElementById("status");
     const playButton = document.getElementById("play");
     const nextButton = document.getElementById("next");
+    const stationSelect = document.getElementById("station");
+    const playlistLink = document.getElementById("playlist-link");
     const scanlinesToggle = document.getElementById("scanlines-toggle");
     const scanlines = document.querySelector(".scanlines");
     const trackElement = document.getElementById("track");
     const djElement = document.getElementById("dj");
     const recentElement = document.getElementById("recent");
     const recentList = document.getElementById("recent-list");
-
-    audio.src = STREAM_URL;
 
     let audioContext;
     let analyser;
@@ -144,6 +145,34 @@
       const artist = entry.artist?.trim();
       const title = entry.title?.trim();
       return artist && title ? `${artist} — ${title}` : (title || artist || "");
+    }
+
+    function setStation(station) {
+      audio.src = `/${station}`;
+      playlistLink.href = `/${station}.m3u`;
+
+      if (!audio.paused) {
+        audio.load();
+        audio.play();
+      }
+    }
+
+    async function loadStations() {
+      const response = await fetch(STATIONS_URL, { cache: "no-store" });
+      const stations = await response.json();
+
+      if (!Array.isArray(stations) || stations.length === 0) return;
+
+      stationSelect.replaceChildren(
+        ...stations.map((station) => {
+          const option = document.createElement("option");
+          option.value = station;
+          option.textContent = station;
+          return option;
+        })
+      );
+
+      setStation(stations[0]);
     }
 
     function updateNowPlaying() {
@@ -245,6 +274,10 @@
       loadPreset(presetIndex, 0);
     });
 
+    stationSelect.addEventListener("change", () => {
+      setStation(stationSelect.value);
+    });
+
     scanlinesToggle.addEventListener("change", () => {
       scanlines.classList.toggle("hidden", !scanlinesToggle.checked);
     });
@@ -253,6 +286,7 @@
     audio.addEventListener("playing", () => (status.textContent = "Playing"));
     audio.addEventListener("error", () => (status.textContent = "Stream error"));
 
+    loadStations();
     refreshMetadata();
     setInterval(refreshMetadata, 5000);
 

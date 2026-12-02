@@ -1,10 +1,10 @@
-# Code review: vaporwave radio playlist
+# Code review: vaporwave and Eurobeat radio playlists
 
 ## Scope
 
 Adds an optional `modules.features.radio.playlistFile` option. When set, Liquidsoap plays that M3U playlist; when unset, it retains the existing behavior of playing the configured music directory.
 
-The change also adds an example vaporwave M3U. It contains placeholder paths only; operators must replace them with files present in their own media library.
+Adds example vaporwave and Eurobeat M3U playlists. Both contain placeholder paths only; operators must replace them with files present in their own media library.
 
 ## Design
 
@@ -16,18 +16,20 @@ The change also adds an example vaporwave M3U. It contains placeholder paths onl
 ## Security
 
 - No new secrets are introduced.
-- The playlist file is expected to be readable by the existing `radio` group.
+- A selected playlist file must be readable by the existing `radio` group.
 - Icecast remains bound to `127.0.0.1`; public access continues through nginx.
 - The existing assertion enforcing loopback-only Icecast remains in place.
 
 ## Operational notes
 
-Set the option in the radio host configuration:
+Select one playlist in the radio host configuration:
 
 ```nix
 modules.features.radio = {
   enable = true;
   playlistFile = "/mnt/media/music/playlists/vaporwave.m3u";
+  # or
+  # playlistFile = "/mnt/media/music/playlists/eurobeat.m3u";
 };
 ```
 

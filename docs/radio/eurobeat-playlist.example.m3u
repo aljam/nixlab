@@ -1,0 +1,28 @@
+# Eurobeat playlist for Liquidsoap.
+#
+# Copy this file to a persistent media location, replace the placeholder
+# paths with tracks that exist in your library, and set:
+#
+#   modules.features.radio.playlistFile = "/mnt/media/music/playlists/eurobeat.m3u";
+#
+# Liquidsoap accepts one URI per line. Lines beginning with `#` are comments.
+
+# Initial D-associated Eurobeat
+/mnt/media/music/eurobeat/dave-rogers/deja-vu/01.flac
+/mnt/media/music/eurobeat/dave-rogers/night-of-fire/01.flac
+/mnt/media/music/eurobeat/manuel/gas-gas-gas/01.flac
+/mnt/media/music/eurobeat/manuel/max-power/01.flac
+/mnt/media/music/eurobeat/niko/night-of-fire/01.flac
+/mnt/media/music/eurobeat/niko/runaway/01.flac
+
+# A-Beat C / Time Records era
+/mnt/media/music/eurobeat/giancarlo-pasquini/space-boy/01.flac
+/mnt/media/music/eurobeat/lolita/pretty-little-angel/01.flac
+/mnt/media/music/eurobeat/va-de-van/night-train-to-tokyo/01.flac
+/mnt/media/music/eurobeat/bratt/silence/01.flac
+
+# Modern Eurobeat
+/mnt/media/music/eurobeat/kaioh/dancing-queen/01.flac
+/mnt/media/music/eurobeat/derreck-simons/boom-boom-fire-dancer/01.flac
+/mnt/media/music/eurobeat/leo/fevernova/01.flac
+/mnt/media/music/eurobeat/mega-nrg-man/back-on-the-rocks/01.flac

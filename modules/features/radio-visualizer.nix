@@ -84,7 +84,7 @@ in
             '';
           };
         }
-        // lib.mapAttrs (name: _: {
+        // lib.concatMapAttrs (name: _: {
           "= /${name}.m3u" = {
             alias = "${stationPlaylists.${name}}";
             extraConfig = ''

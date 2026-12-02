@@ -18,8 +18,7 @@ let
   # One downloadable M3U per station; it points at that station's Icecast
   # mount so music apps and players open the selected genre directly.
   stationPlaylists = lib.mapAttrs (
-    name: _:
-      pkgs.writeText "${name}.m3u" "https://radio.${config.networking.myDomain}/${name}\\n"
+    name: _: pkgs.writeText "${name}.m3u" "https://radio.${config.networking.myDomain}/${name}\\n"
   ) radioStations;
 
   listenAddress = config.networking.servicesBindAddress;

@@ -14,10 +14,7 @@ let
 
   # A playlist file narrows playback to a curated subset of the music
   # library; when unset, Liquidsoap continues to play the whole library.
-  radioSource =
-    if cfg.playlistFile == null
-    then cfg.musicDir
-    else cfg.playlistFile;
+  radioSource = if cfg.playlistFile == null then cfg.musicDir else cfg.playlistFile;
 
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
     set -euo pipefail

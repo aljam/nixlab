@@ -1,1 +1,53 @@
-ewogIGNvbmZpZywKICBwa2dzLAogIHN0YWJsZVBhY2thZ2VzLAogIGlucHV0cywKICAuLi4KfToKewogIGhvbWUucGFja2FnZXMgPSB3aXRoIHBrZ3M7IFsKICAgIHRodW5kZXJiaXJkCiAgICBpbnB1dHMubnVyLmxlZ2FjeVBhY2thZ2VzLiR7cGtncy5zeXN0ZW19LnJlcG9zLm1pby5iZXR0ZXJiaXJkCgogICAgZGVhZGJlZWYtd2l0aC1wbHVnaW5zCiAgICBkaXNjb3JkCiAgICBiZXR0ZXJkaXNjb3JkY3RsCiAgICB0ZWxlZ3JhbS1kZXNrdG9wCiAgICBtcHYKICAgIG9ic2lkaWFuCiAgICBsaWJyZXdvbGYKICAgIGdpbXAKICAgIGtyaXRhCiAgICBibGVuZGVyCiAgICBxYml0dG9ycmVudAogICAgaW5rc2NhcGUKICAgIHN1cGVyLXNsaWNlcgogICAgZGF2aW5jaS1yZXNvbHZlCiAgICBlbGVtZW50LWRlc2t0b3AKICAgIGxpYnJlb2ZmaWNlLXF0CiAgICBodW5zcGVsbAogICAgaHVuc3BlbGxEaWN0cy5lbl9VUwogICAgaHlwaGVuRGljdHMuZW5fVVMKICAgIHN0YWJsZVBhY2thZ2VzLmx1dHJpcwogICAgaGVyb2ljCiAgICBwcm90b251cC1xdAogICAgbWFuZ29odWQKICAgIGNvcmVjdHJsCiAgICB2c2NvZGl1bQogICAgamV0YnJhaW5zLmlkZWEKICAgIHVubmFtZWQtc2R2eC1jbG9uZQogICAgcWphY2txdGwKICAgICMgUmVwbGFjZXMgJ3N0YWJsZScgLSBoYXMgdGhlIG11bHRpbGliICsgc3RhZ2luZyBwYXRjaGVzIGZvciBTb3VuZCBWb2x0ZXggKEVBQykKICAgIHdpbmVXb3c2NFBhY2thZ2VzLnN0YWdpbmdGdWxsCiAgICB3aW5ldHJpY2tzCiAgICB5YXppCiAgICBpbXYKICAgIHBhdnVjb250cm9sCiAgICBwYW1peGVyCiAgICBjbGlwaGlzdAogICAgbGlibm90aWZ5CiAgICByZWFwZXIKICAgIGxtbXMKICBdOwp9Cg==
+{
+  config,
+  pkgs,
+  stablePackages,
+  inputs,
+  ...
+}:
+{
+  home.packages = with pkgs; [
+    thunderbird
+    inputs.nur.legacyPackages.${pkgs.system}.repos.mio.betterbird
+
+    deadbeef-with-plugins
+    discord
+    betterdiscordctl
+    telegram-desktop
+    mpv
+    obsidian
+    librewolf
+    gimp
+    krita
+    blender
+    qbittorrent
+    inkscape
+    super-slicer
+    davinci-resolve
+    element-desktop
+    libreoffice-qt
+    hunspell
+    hunspellDicts.en_US
+    hyphenDicts.en_US
+    stablePackages.lutris
+    heroic
+    protonup-qt
+    mangohud
+    corectrl
+    vscodium
+    jetbrains.idea
+    unnamed-sdvx-clone
+    qjackctl
+    # Replaces 'stable' - has the multilib + staging patches for Sound Voltex (EAC)
+    wineWow64Packages.stagingFull
+    winetricks
+    yazi
+    imv
+    pavucontrol
+    pamixer
+    cliphist
+    libnotify
+    reaper
+    lmms
+  ];
+}

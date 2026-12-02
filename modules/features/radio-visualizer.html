@@ -89,8 +89,6 @@
     const presets = window.butterchurnPresets.getPresets();
 
     const STATIONS_URL = "/stations.json";
-    const NOW_PLAYING_URL = "/now-playing.json";
-    const RECENT_URL = "/recent.json";
 
     // Largest side of the render buffer. This GPU reports MAX_TEXTURE_SIZE 2048,
     // so 1920 leaves margin; CSS stretches the buffer to fill the window.
@@ -116,6 +114,7 @@
     let visualizer;
     let presetKeys = Object.keys(presets);
     let presetIndex = Math.floor(Math.random() * presetKeys.length);
+    let currentStation = "all-music";
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -147,10 +146,21 @@
       return artist && title ? `${artist} — ${title}` : (title || artist || "");
     }
 
+    function metadataUrls(station) {
+      const prefix = station === "all-music" ? "" : `/${station}`;
+      return {
+        nowPlaying: `${prefix}/now-playing.json`,
+        recent: `${prefix}/recent.json`,
+      };
+    }
+
     function setStation(station) {
       const isAllMusic = station === "all-music";
+      currentStation = station;
       audio.src = isAllMusic ? "/stream" : `/${station}`;
       playlistLink.href = isAllMusic ? "/all-music.m3u" : `/${station}.m3u`;
+
+      refreshMetadata();
 
       if (!audio.paused) {
         audio.load();
@@ -189,7 +199,9 @@
     }
 
     function updateNowPlaying() {
-      fetch(NOW_PLAYING_URL, { cache: "no-store" })
+      const { nowPlaying } = metadataUrls(currentStation);
+
+      fetch(nowPlaying, { cache: "no-store" })
         .then((response) => (response.ok ? response.json() : null))
         .then((metadata) => {
           if (!metadata) return;
@@ -204,7 +216,9 @@
 
     // recent.json is newest-first and its first entry is the current track.
     function updateRecent() {
-      fetch(RECENT_URL, { cache: "no-store" })
+      const { recent } = metadataUrls(currentStation);
+
+      fetch(recent, { cache: "no-store" })
         .then((response) => (response.ok ? response.json() : null))
         .then((entries) => {
           if (!Array.isArray(entries)) return;

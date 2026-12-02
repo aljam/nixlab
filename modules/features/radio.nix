@@ -19,7 +19,7 @@ let
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
       ${name}Stream = mksafe(playlist("${directory}"))
-      ${name}Stream.on_metadata(fun (m) -> publish("${name}", m))
+      ${name}Stream.on_metadata(synchronous = true, fun (m) -> publish("${name}", m))
 
       output.icecast(
         %mp3(bitrate = 320),
@@ -34,7 +34,7 @@ let
 
   defaultOutput = ''
     defaultStream = mksafe(playlist("/run/radio/all-music.m3u"))
-    defaultStream.on_metadata(fun (m) -> publish("default", m))
+    defaultStream.on_metadata(synchronous = true, fun (m) -> publish("default", m))
 
     output.icecast(
       %mp3(bitrate = 320),

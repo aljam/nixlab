@@ -148,8 +148,9 @@
     }
 
     function setStation(station) {
-      audio.src = `/${station}`;
-      playlistLink.href = `/${station}.m3u`;
+      const isAllMusic = station === "all-music";
+      audio.src = isAllMusic ? "/stream" : `/${station}`;
+      playlistLink.href = isAllMusic ? "/all-music.m3u" : `/${station}.m3u`;
 
       if (!audio.paused) {
         audio.load();
@@ -170,7 +171,12 @@
         return;
       }
 
+      const allMusicOption = document.createElement("option");
+      allMusicOption.value = "all-music";
+      allMusicOption.textContent = "all-music";
+
       stationSelect.replaceChildren(
+        allMusicOption,
         ...stations.map((station) => {
           const option = document.createElement("option");
           option.value = station;
@@ -179,7 +185,7 @@
         })
       );
 
-      setStation(stations[0]);
+      setStation("all-music");
     }
 
     function updateNowPlaying() {

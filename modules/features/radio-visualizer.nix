@@ -48,63 +48,65 @@ in
           }
         ];
 
-        locations."= /" = {
-          root = visualizerRoot;
-          tryFiles = "/index.html =404";
-        };
+        locations = {
+          "= /" = {
+            root = visualizerRoot;
+            tryFiles = "/index.html =404";
+          };
 
-        locations."= /index.html" = {
-          root = visualizerRoot;
-        };
+          "= /index.html" = {
+            root = visualizerRoot;
+          };
 
-        locations."= /stations.json" = {
-          alias = "${stationsJson}";
-          extraConfig = ''
-            default_type application/json;
-            add_header Cache-Control "no-store";
-          '';
-        };
+          "= /stations.json" = {
+            alias = "${stationsJson}";
+            extraConfig = ''
+              default_type application/json;
+              add_header Cache-Control "no-store";
+            '';
+          };
 
-        locations."= /now-playing.json" = {
-          root = nowPlayingDir;
-          tryFiles = "/now-playing.json =404";
+          "= /now-playing.json" = {
+            root = nowPlayingDir;
+            tryFiles = "/now-playing.json =404";
 
-          extraConfig = ''
-            add_header Cache-Control "no-store";
-          '';
-        };
+            extraConfig = ''
+              add_header Cache-Control "no-store";
+            '';
+          };
 
-        locations."= /recent.json" = {
-          root = nowPlayingDir;
-          tryFiles = "/recent.json =404";
+          "= /recent.json" = {
+            root = nowPlayingDir;
+            tryFiles = "/recent.json =404";
 
-          extraConfig = ''
-            add_header Cache-Control "no-store";
-          '';
-        };
-      }
-      // lib.mapAttrs (name: _: {
-        "= /${name}.m3u" = {
-          alias = "${stationPlaylists.${name}}";
-          extraConfig = ''
-            default_type audio/x-mpegurl;
-            add_header Content-Disposition 'attachment; filename="${name}.m3u"';
-          '';
-        };
+            extraConfig = ''
+              add_header Cache-Control "no-store";
+            '';
+          };
+        }
+        // lib.mapAttrs (name: _: {
+          "= /${name}.m3u" = {
+            alias = "${stationPlaylists.${name}}";
+            extraConfig = ''
+              default_type audio/x-mpegurl;
+              add_header Content-Disposition 'attachment; filename="${name}.m3u"';
+            '';
+          };
 
-        "/${name}" = {
-          proxyPass = "http://127.0.0.1:8000/${name}";
-          extraConfig = ''
-            proxy_set_header Host $host;
-            proxy_buffering off;
-            proxy_cache off;
-            proxy_read_timeout 3600s;
-          '';
-        };
-      }) radioStations
-      // {
-        "/status.xsl" = {
-          proxyPass = "http://127.0.0.1:8000/status.xsl";
+          "/${name}" = {
+            proxyPass = "http://127.0.0.1:8000/${name}";
+            extraConfig = ''
+              proxy_set_header Host $host;
+              proxy_buffering off;
+              proxy_cache off;
+              proxy_read_timeout 3600s;
+            '';
+          };
+        }) radioStations
+        // {
+          "/status.xsl" = {
+            proxyPass = "http://127.0.0.1:8000/status.xsl";
+          };
         };
       };
     };

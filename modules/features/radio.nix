@@ -111,7 +111,6 @@ in
       example = {
         vaporwave = "/mnt/media/music/vaporwave";
         eurobeat = "/mnt/media/music/eurobeat";
-	maidcore = "/mnt/media/music/maidcore";
       };
       description = ''
         Genre directories exposed as separate Icecast stations. Liquidsoap

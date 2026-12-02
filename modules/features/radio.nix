@@ -46,7 +46,12 @@ let
     )
   '';
 
-  radioOutputs = if cfg.stations == { } then defaultOutput else stationOutputs;
+  # Keep the legacy /stream mount available even when genre stations are
+  # configured. The visualizer fallback and external players can use it,
+  # while station mounts remain independently selectable.
+  radioOutputs =
+    defaultOutput
+    + (if cfg.stations == { } then "" else "\n${stationOutputs}");
 
   stationMounts = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: _: ''
@@ -72,7 +77,9 @@ let
     </mount>
   '';
 
-  icecastMounts = if cfg.stations == { } then defaultMount else stationMounts;
+  icecastMounts =
+    defaultMount
+    + (if cfg.stations == { } then "" else "\n${stationMounts}");
 
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
     set -euo pipefail

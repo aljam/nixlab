@@ -16,7 +16,10 @@ let
   # argument. Preserve the CachyOS-built module while accepting that argument.
   kernelPackages = cachyosKernelPackages // {
     virtualbox = lib.makeOverridable (
-      { virtualbox ? null }: cachyosKernelPackages.virtualbox
+      {
+        virtualbox ? null,
+      }:
+      cachyosKernelPackages.virtualbox
     ) { };
   };
 in

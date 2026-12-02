@@ -36,7 +36,7 @@ let
         on_metadata(
           id = "radio-now-playing-${name}",
           mksafe(playlist("${directory}")),
-          publish
+          publish("${name}")
         )
       )
     '') cfg.stations
@@ -52,7 +52,7 @@ let
       on_metadata(
         id = "radio-now-playing",
         mksafe(playlist("/run/radio/all-music.m3u")),
-        publish
+        publish("default")
       )
     )
   '';
@@ -89,6 +89,8 @@ let
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
     set -euo pipefail
 
+    station="''${RADIO_STATION:-default}"
+
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 
     ${pkgs.jq}/bin/jq -n \\
@@ -98,10 +100,10 @@ let
       '{artist: $artist, title: $title, dj: $dj}' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
-    ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/now-playing.json
+    ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/now-playing-''${station}.json"
 
     # Keep the last 5 distinct tracks; a repeat of the latest entry is ignored.
-    old=$(${pkgs.coreutils}/bin/cat /run/radio/recent.json 2>/dev/null || echo '[]')
+    old=$(${pkgs.coreutils}/bin/cat "/run/radio/recent-''${station}.json" 2>/dev/null || echo '[]')
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
 
     printf '%s' "$old" | ${pkgs.jq}/bin/jq \\
@@ -111,7 +113,7 @@ let
        | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
-    ${pkgs.coreutils}/bin/mv "$tmp" /run/radio/recent.json
+    ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/recent-''${station}.json"
   '';
 in
 {
@@ -176,10 +178,11 @@ in
 
     sops.templates.liquidsoap-radio = {
       content = ''
-        def publish(m) =
+        def publish(station, m) =
           ignore(
             process.run(
               env = [
+                ("RADIO_STATION", station),
                 ("RADIO_ARTIST", m["artist"] ?? ""),
                 ("RADIO_TITLE", m["title"] ?? ""),
                 ("RADIO_DJ", m["dj"] ?? "")

@@ -71,7 +71,7 @@ in
 
           "= /now-playing.json" = {
             root = nowPlayingDir;
-            tryFiles = "/now-playing.json =404";
+            tryFiles = "/now-playing-default.json =404";
 
             extraConfig = ''
               add_header Cache-Control "no-store";
@@ -80,7 +80,7 @@ in
 
           "= /recent.json" = {
             root = nowPlayingDir;
-            tryFiles = "/recent.json =404";
+            tryFiles = "/recent-default.json =404";
 
             extraConfig = ''
               add_header Cache-Control "no-store";
@@ -93,6 +93,24 @@ in
             extraConfig = ''
               default_type audio/x-mpegurl;
               add_header Content-Disposition 'attachment; filename="${name}.m3u"';
+            '';
+          };
+
+          "= /${name}/now-playing.json" = {
+            root = nowPlayingDir;
+            tryFiles = "/now-playing-${name}.json =404";
+
+            extraConfig = ''
+              add_header Cache-Control "no-store";
+            '';
+          };
+
+          "= /${name}/recent.json" = {
+            root = nowPlayingDir;
+            tryFiles = "/recent-${name}.json =404";
+
+            extraConfig = ''
+              add_header Cache-Control "no-store";
             '';
           };
 

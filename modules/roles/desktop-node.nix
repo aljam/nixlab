@@ -81,4 +81,14 @@
 
   # Developer and API debugging tools for desktop hosts.
   modules.features.developerTools.enable = true;
+
+  # Use Thunderbird for mail, contacts, and calendars instead of KDE PIM.
+  environment.plasma6.excludePackages = with pkgs.kdePackages; [
+    kmail
+    kmail-account-wizard
+    kontact
+    korganizer
+    kaddressbook
+    akregator
+  ];
 }

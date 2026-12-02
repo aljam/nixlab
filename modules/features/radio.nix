@@ -12,6 +12,17 @@ let
   # Only the local nginx front-end (radio-visualizer) talks to Icecast.
   icecastBind = "127.0.0.1";
 
+  # Liquidsoap's playlist() expects a playlist file, not a directory. Generate
+  # a recursive M3U from the music root at service start so the default
+  # /stream output plays the entire library.
+  playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
+    set -euo pipefail
+    mkdir -p /run/radio
+    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f \\
+      \\( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \\) \\
+      | sort > /run/radio/all-music.m3u
+  '';
+
   # Each configured genre directory becomes its own Icecast mount. This lets
   # the visualizer switch stations and offer a matching downloadable M3U.
   stationOutputs = lib.concatStringsSep "\n" (
@@ -40,7 +51,7 @@ let
       password = "${config.sops.placeholder.icecast_source_password}",
       on_metadata(
         id = "radio-now-playing",
-        mksafe(playlist("${cfg.musicDir}")),
+        mksafe(playlist("/run/radio/all-music.m3u")),
         publish
       )
     )
@@ -266,6 +277,7 @@ in
       serviceConfig = {
         Type = "simple";
         Restart = "always";
+        ExecStartPre = "${playlistScript}";
         ExecStart = "${pkgs.liquidsoap}/bin/liquidsoap ${liquidsoapScript}";
 
         # Liquidsoap decodes every file in the selected genre directories, so

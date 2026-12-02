@@ -12,15 +12,22 @@ let
   # Only the local nginx front-end (radio-visualizer) talks to Icecast.
   icecastBind = "127.0.0.1";
 
+  # A playlist file narrows playback to a curated subset of the music
+  # library; when unset, Liquidsoap continues to play the whole library.
+  radioSource =
+    if cfg.playlistFile == null
+    then cfg.musicDir
+    else cfg.playlistFile;
+
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
     set -euo pipefail
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 
-    ${pkgs.jq}/bin/jq -n \
-      --arg artist "''${RADIO_ARTIST:-}" \
-      --arg title "''${RADIO_TITLE:-}" \
-      --arg dj "''${RADIO_DJ:-}" \
+    ${pkgs.jq}/bin/jq -n \\
+      --arg artist "''${RADIO_ARTIST:-}" \\
+      --arg title "''${RADIO_TITLE:-}" \\
+      --arg dj "''${RADIO_DJ:-}" \\
       '{artist: $artist, title: $title, dj: $dj}' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
@@ -30,9 +37,9 @@ let
     old=$(${pkgs.coreutils}/bin/cat /run/radio/recent.json 2>/dev/null || echo '[]')
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
 
-    printf '%s' "$old" | ${pkgs.jq}/bin/jq \
-      --arg artist "''${RADIO_ARTIST:-}" \
-      --arg title "''${RADIO_TITLE:-}" \
+    printf '%s' "$old" | ${pkgs.jq}/bin/jq \\
+      --arg artist "''${RADIO_ARTIST:-}" \\
+      --arg title "''${RADIO_TITLE:-}" \\
       '[{artist: $artist, title: $title}] as $new
        | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$tmp"
 
@@ -51,6 +58,16 @@ in
       type = lib.types.str;
       default = "/mnt/media/music";
       description = "Directory containing the radio music library.";
+    };
+
+    playlistFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "/mnt/media/music/playlists/vaporwave.m3u";
+      description = ''
+        Optional M3U playlist to stream instead of the entire music
+        directory. The file must be readable by the `radio` group.
+      '';
     };
   };
 
@@ -105,7 +122,7 @@ in
 
         radio = on_metadata(
           id = "radio-now-playing",
-          mksafe(playlist("${cfg.musicDir}")),
+          mksafe(playlist("${radioSource}")),
           publish
         )
 
@@ -194,7 +211,7 @@ in
 
     systemd.services.icecast.serviceConfig = {
       LoadCredential = "icecast-xml:${config.sops.templates.icecast-xml.path}";
-      ExecStart = lib.mkForce "${pkgs.icecast}/bin/icecast -c \${CREDENTIALS_DIRECTORY}/icecast-xml";
+      ExecStart = lib.mkForce "${pkgs.icecast}/bin/icecast -c \\${CREDENTIALS_DIRECTORY}/icecast-xml";
     };
 
     roles.security.systemdHardenedServices = [ "liquidsoap-radio" ];
@@ -213,8 +230,9 @@ in
         ExecStart = "${pkgs.liquidsoap}/bin/liquidsoap ${liquidsoapScript}";
 
         # Liquidsoap decodes every file in the library, so it must not be
-        # root. It reads the rendered script (`radio`) and the music
-        # (`media`) and sends the stream to Icecast on loopback.
+        # root. It reads the rendered script (`radio`), the selected playlist
+        # or music directory (`media`), and sends the stream to Icecast on
+        # loopback.
         DynamicUser = true;
         SupplementaryGroups = [
           "radio"

@@ -13,7 +13,7 @@ let
 
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
-    ${pkgs.gnugrep}/bin/grep -E '\.(mp3|wav|flac|ogg|m4a)$' /run/radio/debug-find.txt | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
+    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
   '';
 
   stationOutputs = lib.concatStringsSep "\n" (

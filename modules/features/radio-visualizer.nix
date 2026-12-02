@@ -86,28 +86,25 @@ in
           '';
         };
       }
-      // lib.mapAttrs (
-        name: _:
-          {
-            "= /${name}.m3u" = {
-              alias = "${stationPlaylists.${name}}";
-              extraConfig = ''
-                default_type audio/x-mpegurl;
-                add_header Content-Disposition 'attachment; filename="${name}.m3u"';
-              '';
-            };
+      // lib.mapAttrs (name: _: {
+        "= /${name}.m3u" = {
+          alias = "${stationPlaylists.${name}}";
+          extraConfig = ''
+            default_type audio/x-mpegurl;
+            add_header Content-Disposition 'attachment; filename="${name}.m3u"';
+          '';
+        };
 
-            "/${name}" = {
-              proxyPass = "http://127.0.0.1:8000/${name}";
-              extraConfig = ''
-                proxy_set_header Host $host;
-                proxy_buffering off;
-                proxy_cache off;
-                proxy_read_timeout 3600s;
-              '';
-            };
-          }
-      ) radioStations
+        "/${name}" = {
+          proxyPass = "http://127.0.0.1:8000/${name}";
+          extraConfig = ''
+            proxy_set_header Host $host;
+            proxy_buffering off;
+            proxy_cache off;
+            proxy_read_timeout 3600s;
+          '';
+        };
+      }) radioStations
       // {
         "/status.xsl" = {
           proxyPass = "http://127.0.0.1:8000/status.xsl";

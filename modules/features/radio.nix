@@ -15,27 +15,23 @@ let
   # Each configured genre directory becomes its own Icecast mount. This lets
   # the visualizer switch stations and offer a matching downloadable M3U.
   stationOutputs = lib.concatStringsSep "\n" (
-    lib.mapAttrsToList (
-      name: directory:
-        ''
-        output.icecast(
-          %mp3(bitrate = 320),
-          host = "127.0.0.1",
-          port = 8000,
-          mount = "/${name}",
-          password = "${config.sops.placeholder.icecast_source_password}",
-          on_metadata(
-            id = "radio-now-playing-${name}",
-            mksafe(playlist("${directory}")),
-            publish
-          )
+    lib.mapAttrsToList (name: directory: ''
+      output.icecast(
+        %mp3(bitrate = 320),
+        host = "127.0.0.1",
+        port = 8000,
+        mount = "/${name}",
+        password = "${config.sops.placeholder.icecast_source_password}",
+        on_metadata(
+          id = "radio-now-playing-${name}",
+          mksafe(playlist("${directory}")),
+          publish
         )
-        ''
-    ) cfg.stations
+      )
+    '') cfg.stations
   );
 
-  defaultOutput =
-    ''
+  defaultOutput = ''
     output.icecast(
       %mp3(bitrate = 320),
       host = "127.0.0.1",
@@ -48,31 +44,24 @@ let
         publish
       )
     )
-    '';
+  '';
 
-  radioOutputs =
-    if cfg.stations == { }
-    then defaultOutput
-    else stationOutputs;
+  radioOutputs = if cfg.stations == { } then defaultOutput else stationOutputs;
 
   stationMounts = lib.concatStringsSep "\n" (
-    lib.mapAttrsToList (
-      name: _:
-        ''
-        <mount>
-          <mount-name>/${name}</mount-name>
-          <username>source</username>
-          <password>${config.sops.placeholder.icecast_source_password}</password>
-          <public>1</public>
-          <max-listeners>0</max-listeners>
-          <burst-size>65536</burst-size>
-        </mount>
-        ''
-    ) cfg.stations
+    lib.mapAttrsToList (name: _: ''
+      <mount>
+        <mount-name>/${name}</mount-name>
+        <username>source</username>
+        <password>${config.sops.placeholder.icecast_source_password}</password>
+        <public>1</public>
+        <max-listeners>0</max-listeners>
+        <burst-size>65536</burst-size>
+      </mount>
+    '') cfg.stations
   );
 
-  defaultMount =
-    ''
+  defaultMount = ''
     <mount>
       <mount-name>/stream</mount-name>
       <username>source</username>
@@ -81,12 +70,9 @@ let
       <max-listeners>0</max-listeners>
       <burst-size>65536</burst-size>
     </mount>
-    '';
+  '';
 
-  icecastMounts =
-    if cfg.stations == { }
-    then defaultMount
-    else stationMounts;
+  icecastMounts = if cfg.stations == { } then defaultMount else stationMounts;
 
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
     set -euo pipefail

@@ -20,6 +20,7 @@
     ../../modules/features/gaming-performance.nix
     ../../modules/features/power-profiles.nix
     ../../modules/features/libvirt.nix
+    ../../modules/features/virtualbox.nix
     ../../modules/features/flatpak.nix
     ../../modules/features/fonts.nix
     ../../modules/features/gen1recomp.nix
@@ -66,6 +67,8 @@
   modules.features.opencodeSecret.enable = true;
 
   modules.features.yubikey.enable = true;
+
+  modules.features.virtualbox.enable = true;
 
   programs.gen1recomp = {
     enable = true;

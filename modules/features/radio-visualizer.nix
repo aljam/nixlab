@@ -19,9 +19,7 @@ let
   # mount so music apps and players open the selected genre directly.
   stationPlaylists = lib.mapAttrs (
     name: _:
-      pkgs.writeText "${name}.m3u" ''
-        https://radio.${config.networking.myDomain}/${name}
-      ''
+      pkgs.writeText "${name}.m3u" "https://radio.${config.networking.myDomain}/${name}\\n"
   ) radioStations;
 
   listenAddress = config.networking.servicesBindAddress;

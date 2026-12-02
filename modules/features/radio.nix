@@ -13,7 +13,7 @@ let
 
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
-    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
+    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
   '';
 
   stationOutputs = lib.concatStringsSep "\n" (
@@ -79,11 +79,7 @@ let
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 
-    ${pkgs.jq}/bin/jq -n \\
-      --arg artist "''${RADIO_ARTIST:-}" \\
-      --arg title "''${RADIO_TITLE:-}" \\
-      --arg dj "''${RADIO_DJ:-}" \\
-      '{artist: $artist, title: $title, dj: $dj}' > "$tmp"
+    ${pkgs.jq}/bin/jq -n --arg artist "''${RADIO_ARTIST:-}" --arg title "''${RADIO_TITLE:-}" --arg dj "''${RADIO_DJ:-}" '{artist: $artist, title: $title, dj: $dj}' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/now-playing-''${station}.json"
@@ -91,11 +87,7 @@ let
     old=$(${pkgs.coreutils}/bin/cat "/run/radio/recent-''${station}.json" 2>/dev/null || echo '[]')
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
 
-    printf '%s' "$old" | ${pkgs.jq}/bin/jq \\
-      --arg artist "''${RADIO_ARTIST:-}" \\
-      --arg title "''${RADIO_TITLE:-}" \\
-      '[{artist: $artist, title: $title}] as $new
-       | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$tmp"
+    printf '%s' "$old" | ${pkgs.jq}/bin/jq --arg artist "''${RADIO_ARTIST:-}" --arg title "''${RADIO_TITLE:-}" '[{artist: $artist, title: $title}] as $new | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/recent-''${station}.json"

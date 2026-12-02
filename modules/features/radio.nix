@@ -17,8 +17,7 @@ let
   # /stream output plays the entire library.
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
-    mkdir -p /run/radio
-    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | sort > /run/radio/all-music.m3u
+    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
   '';
 
   # Each configured genre directory becomes its own Icecast mount. This lets
@@ -243,7 +242,7 @@ in
       hostname = icecastHostname;
       listen.address = icecastBind;
       # Required by the upstream module, but its generated config is never
-      # used: ExecStart below points at the SOPS-rendered icecast-xml instead.
+      # used: ExecStartPre points at the SOPS-rendered icecast-xml instead.
       admin.password = "unused-by-rendered-icecast-config";
     };
 

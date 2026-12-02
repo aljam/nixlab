@@ -43,6 +43,7 @@
   modules.features.radio.stations = {
     vaporwave = "/mnt/media/music/vaporwave";
     eurobeat = "/mnt/media/music/eurobeat";
+    maidcore = "/mnt/media/music/maidcore";
   };
   modules.features.radio-visualizer.enable = true;
   modules.features.vaultwarden.enable = true;

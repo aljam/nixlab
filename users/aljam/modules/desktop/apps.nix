@@ -7,7 +7,6 @@
 }:
 {
   home.packages = with pkgs; [
-    thunderbird
     inputs.nur.legacyPackages.${pkgs.system}.repos.mio.betterbird
 
     deadbeef-with-plugins

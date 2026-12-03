@@ -26,6 +26,9 @@ let
         host = "127.0.0.1",
         port = 8000,
         mount = "/${name}",
+        name = "Derezzed Radio — ${name}",
+        genre = "${name}",
+        url = "https://${icecastHostname}/${name}",
         password = "${config.sops.placeholder.icecast_source_password}",
         ${name}Stream
       )
@@ -41,6 +44,9 @@ let
       host = "127.0.0.1",
       port = 8000,
       mount = "/stream",
+      name = "Derezzed Radio — All Music",
+      genre = "All Music",
+      url = "https://${icecastHostname}/stream",
       password = "${config.sops.placeholder.icecast_source_password}",
       defaultStream
     )
@@ -52,6 +58,9 @@ let
     lib.mapAttrsToList (name: _: ''
       <mount>
         <mount-name>/${name}</mount-name>
+        <name>Derezzed Radio — ${name}</name>
+        <genre>${name}</genre>
+        <url>https://${icecastHostname}/${name}</url>
         <username>source</username>
         <password>${config.sops.placeholder.icecast_source_password}</password>
         <public>1</public>
@@ -63,6 +72,9 @@ let
   defaultMount = ''
     <mount>
       <mount-name>/stream</mount-name>
+      <name>Derezzed Radio — All Music</name>
+      <genre>All Music</genre>
+      <url>https://${icecastHostname}/stream</url>
       <username>source</username>
       <password>${config.sops.placeholder.icecast_source_password}</password>
       <public>1</public>

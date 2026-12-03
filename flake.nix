@@ -1,3 +1,4 @@
+{
 description = "Aljam's Unified Homelab Flake";
 
 inputs = {

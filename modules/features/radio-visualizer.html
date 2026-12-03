@@ -54,7 +54,8 @@
       background: rgba(0,0,0,.55); padding: .6rem .75rem; border-radius: .5rem;
     }
     #controls a { color: #fff; }
-    button, select { font: inherit; }
+    button, select, input[type="range"] { font: inherit; }
+    #volume { width: 7rem; }
   </style>
 </head>
 <body>
@@ -74,6 +75,8 @@
     <button id="play">Play</button>
     <button id="next">Next preset</button>
     <select id="station" aria-label="Radio station"></select>
+    <label for="volume">Volume</label>
+    <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" />
     <label><input type="checkbox" id="scanlines-toggle" checked /> Scanlines</label>
     <span id="status">Stopped</span>
     <a id="playlist-link" href="#" download>Playlist (.m3u)</a>
@@ -89,8 +92,6 @@
     const presets = window.butterchurnPresets.getPresets();
 
     const STATIONS_URL = "/stations.json";
-    const NOW_PLAYING_URL = "/now-playing.json";
-    const RECENT_URL = "/recent.json";
 
     // Largest side of the render buffer. This GPU reports MAX_TEXTURE_SIZE 2048,
     // so 1920 leaves margin; CSS stretches the buffer to fill the window.
@@ -109,6 +110,7 @@
     const djElement = document.getElementById("dj");
     const recentElement = document.getElementById("recent");
     const recentList = document.getElementById("recent-list");
+    const volumeControl = document.getElementById("volume");
 
     let audioContext;
     let analyser;
@@ -116,6 +118,7 @@
     let visualizer;
     let presetKeys = Object.keys(presets);
     let presetIndex = Math.floor(Math.random() * presetKeys.length);
+    let currentStation = "all-music";
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -147,9 +150,21 @@
       return artist && title ? `${artist} — ${title}` : (title || artist || "");
     }
 
+    function metadataUrls(station) {
+      const prefix = station === "all-music" ? "" : `/${station}`;
+      return {
+        nowPlaying: `${prefix}/now-playing.json`,
+        recent: `${prefix}/recent.json`,
+      };
+    }
+
     function setStation(station) {
-      audio.src = `/${station}`;
-      playlistLink.href = `/${station}.m3u`;
+      const isAllMusic = station === "all-music";
+      currentStation = station;
+      audio.src = isAllMusic ? "/stream" : `/${station}`;
+      playlistLink.href = isAllMusic ? "/all-music.m3u" : `/${station}.m3u`;
+
+      refreshMetadata();
 
       if (!audio.paused) {
         audio.load();
@@ -170,7 +185,12 @@
         return;
       }
 
+      const allMusicOption = document.createElement("option");
+      allMusicOption.value = "all-music";
+      allMusicOption.textContent = "all-music";
+
       stationSelect.replaceChildren(
+        allMusicOption,
         ...stations.map((station) => {
           const option = document.createElement("option");
           option.value = station;
@@ -179,11 +199,13 @@
         })
       );
 
-      setStation(stations[0]);
+      setStation("all-music");
     }
 
     function updateNowPlaying() {
-      fetch(NOW_PLAYING_URL, { cache: "no-store" })
+      const { nowPlaying } = metadataUrls(currentStation);
+
+      fetch(nowPlaying, { cache: "no-store" })
         .then((response) => (response.ok ? response.json() : null))
         .then((metadata) => {
           if (!metadata) return;
@@ -198,7 +220,9 @@
 
     // recent.json is newest-first and its first entry is the current track.
     function updateRecent() {
-      fetch(RECENT_URL, { cache: "no-store" })
+      const { recent } = metadataUrls(currentStation);
+
+      fetch(recent, { cache: "no-store" })
         .then((response) => (response.ok ? response.json() : null))
         .then((entries) => {
           if (!Array.isArray(entries)) return;
@@ -283,6 +307,10 @@
 
     stationSelect.addEventListener("change", () => {
       setStation(stationSelect.value);
+    });
+
+    volumeControl.addEventListener("input", () => {
+      audio.volume = Number(volumeControl.value);
     });
 
     scanlinesToggle.addEventListener("change", () => {

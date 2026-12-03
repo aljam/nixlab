@@ -18,7 +18,7 @@ let
       {
         id = id;
         title = id;
-        url = "https://stickers.derezzed.info/derezzed/${name}";
+        url = "https://stickers.derezzed.info/${name}";
       }
     ) stickerFiles
   );
@@ -83,7 +83,7 @@ in
       alias = "${derezzedPack}/";
     };
 
-    "/derezzed/" = {
+    "/" = {
       alias = "${derezzedPack}/";
     };
   };

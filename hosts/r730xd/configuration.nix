@@ -51,10 +51,19 @@
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
 
-  # The Maunium sticker picker validates local sticker paths with
-  # `builtins.pathExists`, which cannot realise source-path contexts under
-  # `nix flake check --no-build`. Keep the picker enabled, but restore the
-  # custom pack through a runtime-managed directory instead.
+  # Serve the Derezzed sticker pack from a runtime-managed directory. This
+  # avoids passing local image paths into the Maunium module, which cannot
+  # realise them under `nix flake check --no-build`.
+  systemd.tmpfiles.rules = [
+    "d /var/lib/maunium-stickerpicker/derezzed 0755 nginx nginx - -"
+  ];
+
+  services.nginx.virtualHosts."stickers.derezzed.info".locations."/derezzed/" = {
+    alias = "/var/lib/maunium-stickerpicker/derezzed/";
+  };
+
+  # Keep the Maunium module's Nix-managed pack list empty. The Derezzed pack
+  # is served directly by nginx from the runtime directory above.
   services.maunium-stickerpicker.instances.default.stickerPacks = [ ];
 
   # Fabric modded Minecraft server. The firewall remains closed until

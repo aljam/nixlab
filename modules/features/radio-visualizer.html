@@ -56,6 +56,25 @@
     #controls a { color: #fff; }
     button, select, input[type="range"] { font: inherit; }
     #volume { width: 7rem; }
+
+    #play {
+      width: 2.5rem;
+      height: 2.5rem;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: rgb(255 255 255 / 15%);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    #play:hover { background: rgb(255 255 255 / 25%); }
+    #play svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
+    #play .icon-pause { display: none; }
+    #play.playing .icon-play { display: none; }
+    #play.playing .icon-pause { display: block; }
   </style>
 </head>
 <body>
@@ -72,7 +91,14 @@
   </div>
 
   <div id="controls">
-    <button id="play">Play</button>
+    <button id="play" aria-label="Play">
+      <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+      <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+      </svg>
+    </button>
     <button id="next">Next preset</button>
     <select id="station" aria-label="Radio station"></select>
     <label for="volume">Volume</label>
@@ -301,13 +327,15 @@
       await audioContext.resume();
       await audio.play();
       status.textContent = "Playing";
-      playButton.textContent = "Pause";
+      playButton.classList.add("playing");
+      playButton.setAttribute("aria-label", "Pause");
     }
 
     function stop() {
       audio.pause();
       status.textContent = "Paused";
-      playButton.textContent = "Play";
+      playButton.classList.remove("playing");
+      playButton.setAttribute("aria-label", "Play");
     }
 
     playButton.addEventListener("click", () => {

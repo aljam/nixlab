@@ -17,6 +17,11 @@ in
     after = [ "matrix-synapse.service" ];
     wants = [ "matrix-synapse.service" ];
     wantedBy = [ "multi-user.target" ];
+    path = with pkgs; [
+      curl
+      jq
+      openssl
+    ];
     serviceConfig = {
       Type = "oneshot";
       StateDirectory = "matrix-sticker-picker";

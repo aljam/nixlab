@@ -162,7 +162,7 @@
         {
           features.streamdeck.enable = true;
 
-          environment.systemPackages = [pkgs.cinny-desktop];
+          environment.systemPackages = [ pkgs.cinny-desktop ];
 
           modules.features.nix-gc = {
             retention = {
@@ -389,12 +389,12 @@
                   if [[ $first == 0 ]]; then
                     printf ','
                   fi
-                  printf '{"host":"%s","status":"%s","runningRevision":"%s"}' \
+                  printf '{"host":"%s","status":"%s","runningRevision":"%s"}' \\
                     "$host" "$status" "$running"
                   first=0
                   ;;
                 human)
-                  printf '%-12s %-12s %s\\n' "$host" "$status" "$running"
+                  printf '%-12s %-12s %s\\\\n' "$host" "$status" "$running"
                 fi
               esac
             done

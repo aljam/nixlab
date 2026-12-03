@@ -163,6 +163,8 @@
         {
           features.streamdeck.enable = true;
 
+          environment.systemPackages = [ pkgs.cinny-desktop ];
+
           modules.features.nix-gc = {
             retention = {
               generations = lib.mkForce 8;
@@ -323,11 +325,10 @@
               hosts=("''${known_hosts[@]}")
             fi
 
-            for host in "''${hosts[@]}"; do
-              echo "==> Deployment plan"
-              echo "Revision: $rev"
-              echo "Hosts:"
-              echo "  $host"
+            echo "==> Deployment plan"
+            echo "Revision: $rev"
+            echo "Hosts:"
+            echo "  $host"
             done
             echo "No hosts were connected to or switched."
           ''}";

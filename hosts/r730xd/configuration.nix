@@ -3,7 +3,6 @@
   lib,
   ...
 }:
-
 {
   imports = [
     ./hardware-configuration.nix
@@ -131,6 +130,7 @@
     enable = true;
 
     devices = [
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }

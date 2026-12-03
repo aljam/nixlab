@@ -18,7 +18,6 @@
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
-    ../../modules/features/matrix-sticker-picker.nix
   ];
 
   boot.kernelParams = ["zfs.zfs_arc_max=6871947636"];
@@ -47,25 +46,6 @@
   modules.features.radio-visualizer.enable = true;
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
-
-  services.maunium-stickerpicker.instances.default.stickerPacks = [
-    {
-      id = "custom";
-      title = "Custom";
-      stickers = builtins.attrValues (
-        builtins.mapAttrs
-          (name: _:
-            let
-              base = builtins.head (builtins.split "\\." name);
-            in {
-              id = base;
-              title = base;
-              path = ./emotes-and-stickers/stickers/${name};
-            })
-          (builtins.readDir ./emotes-and-stickers/stickers)
-      );
-    }
-  ];
 
   # Fabric modded Minecraft server. The firewall remains closed until
   # explicitly enabled; use the LAN or VPN interface for access.

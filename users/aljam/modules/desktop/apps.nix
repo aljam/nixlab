@@ -12,6 +12,7 @@
     discord
     betterdiscordctl
     telegram-desktop
+    element-desktop
     mpv
     obsidian
     librewolf

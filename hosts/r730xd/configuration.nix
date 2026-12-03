@@ -59,8 +59,6 @@ in
 
   networking.hostId = "d2083fdc"; # Required for ZFS
 
-  security.acme.acceptTerms = true;
-
   services.resolved.enable = true;
 
   modules.features.prometheus-server.haproxyScrapeTarget = "192.168.1.1:8404";

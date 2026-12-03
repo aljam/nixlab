@@ -8,7 +8,6 @@
 {
   home.packages = with pkgs; [
     inputs.nur.legacyPackages.${pkgs.system}.repos.mio.betterbird
-
     deadbeef-with-plugins
     discord
     betterdiscordctl
@@ -23,7 +22,6 @@
     inkscape
     super-slicer
     davinci-resolve
-    element-desktop
     libreoffice-qt
     hunspell
     hunspellDicts.en_US
@@ -48,5 +46,18 @@
     libnotify
     reaper
     lmms
+    # --- ArtCraft creative suite ---
+    photocraft
+    vectorcraft
+    filmcraft
+    lightcraft
+    pdfcraft
+    effectcraft
+    designcraft
+    cadcraft
+    deckcraft
+    gridcraft
+    soundcraft
+    wordcraft
   ];
 }

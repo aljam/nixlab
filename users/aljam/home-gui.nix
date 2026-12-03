@@ -18,21 +18,5 @@
     ./modules/desktop/winsur-dark.nix
   ];
 
-  home.packages = with pkgs; [
-    # --- ArtCraft creative suite ---
-    photocraft
-    vectorcraft
-    filmcraft
-    lightcraft
-    pdfcraft
-    effectcraft
-    designcraft
-    cadcraft
-    deckcraft
-    gridcraft
-    soundcraft
-    wordcraft
-  ];
-
   xdg.enable = true;
 }

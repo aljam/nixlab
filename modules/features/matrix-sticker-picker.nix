@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   stickerPickerUrl = "https://stickers.derezzed.info/picker.html";
   synapseHost = "http://${config.networking.servicesBindAddress}:8008";

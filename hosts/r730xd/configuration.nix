@@ -26,6 +26,8 @@
 
   networking.hostId = "d2083fdc"; # Required for ZFS
 
+  security.acme.acceptTerms = true;
+
   services.resolved.enable = true;
 
   # Re-enable after the PostgreSQL server certificate on r820 is issued by

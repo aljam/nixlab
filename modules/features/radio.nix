@@ -13,13 +13,13 @@ let
 
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
-    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
+    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
   '';
 
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
       ${name}Stream = mksafe(playlist("${directory}"))
-      ${name}Stream.on_metadata(synchronous = true, fun (m) -> publish("${name}", m))
+      ${name}Stream.on_metadata(fun (m) -> publish("${name}", m))
 
       output.icecast(
         %mp3(bitrate = 320),
@@ -34,7 +34,7 @@ let
 
   defaultOutput = ''
     defaultStream = mksafe(playlist("/run/radio/all-music.m3u"))
-    defaultStream.on_metadata(synchronous = true, fun (m) -> publish("default", m))
+    defaultStream.on_metadata(fun (m) -> publish("default", m))
 
     output.icecast(
       %mp3(bitrate = 320),
@@ -55,7 +55,7 @@ let
         <username>source</username>
         <password>${config.sops.placeholder.icecast_source_password}</password>
         <public>1</public>
-        <burst-size>65536</burst-size>
+        <burst-size>1048576</burst-size>
       </mount>
     '') cfg.stations
   );
@@ -66,7 +66,7 @@ let
       <username>source</username>
       <password>${config.sops.placeholder.icecast_source_password}</password>
       <public>1</public>
-      <burst-size>65536</burst-size>
+      <burst-size>1048576</burst-size>
     </mount>
   '';
 

@@ -61,7 +61,9 @@
           builtins.mapAttrs (
             name: _:
             let
-              base = builtins.head (builtins.split "\\." name);
+              base = builtins.replaceStrings [ " " ] [ "-" ] (
+                builtins.head (builtins.split "\\." name)
+              );
             in
             {
               id = base;

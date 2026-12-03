@@ -167,7 +167,7 @@
         {
           features.streamdeck.enable = true;
 
-          environment.systemPackages = [ pkgs.cinny-desktop ];
+          environment.systemPackages = [ pkgs.element-desktop ];
 
           modules.features.nix-gc = {
             retention = {

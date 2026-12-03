@@ -2,7 +2,8 @@
   config,
   lib,
   ...
-}: {
+}:
+{
   imports = [
     ./hardware-configuration.nix
     ./disko-config.nix
@@ -20,7 +21,7 @@
     ../../modules/features/minecraft-fabric.nix
   ];
 
-  boot.kernelParams = ["zfs.zfs_arc_max=6871947636"];
+  boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
 
   networking.hostId = "d2083fdc"; # Required for ZFS
 
@@ -91,28 +92,28 @@
 
     jobs.peertube-media = {
       repository = "/var/lib/restic-backup/repo";
-      paths = ["/var/lib/peertube/storage"];
+      paths = [ "/var/lib/peertube/storage" ];
       schedule = "*-*-* 02:00:00";
       randomizedDelay = "15m";
     };
 
     jobs.matrix-media = {
       repository = "/var/lib/restic-backup/repo";
-      paths = ["/var/lib/matrix-synapse"];
+      paths = [ "/var/lib/matrix-synapse" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
 
     jobs.vaultwarden-data = {
       repository = "/var/lib/restic-backup/repo";
-      paths = ["/var/lib/vaultwarden"];
+      paths = [ "/var/lib/vaultwarden" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
 
     jobs.minecraft-fabric = {
       repository = "/var/lib/restic-backup/repo";
-      paths = ["/var/lib/minecraft/fabric"];
+      paths = [ "/var/lib/minecraft/fabric" ];
       schedule = "*-*-* 03:00:00";
       randomizedDelay = "15m";
     };
@@ -129,31 +130,31 @@
     enable = true;
 
     devices = [
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
-      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
     ];
   };
 }

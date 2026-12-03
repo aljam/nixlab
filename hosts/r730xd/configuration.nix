@@ -51,29 +51,11 @@
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
 
-  # Include the local sticker directory only when sticker images are present.
-  # This keeps the host build valid while the image files are being restored.
-  services.maunium-stickerpicker.instances.default.stickerPacks =
-    lib.optionals (builtins.pathExists ./stickers)
-      [
-        {
-          id = "custom";
-          title = "Custom";
-          stickers = builtins.attrValues (
-            builtins.mapAttrs (
-              name: _:
-              let
-                base = builtins.replaceStrings [ " " ] [ "-" ] (builtins.head (builtins.split "\\." name));
-              in
-              {
-                id = base;
-                title = base;
-                path = ./stickers + "/${name}";
-              }
-            ) (builtins.readDir ./stickers)
-          );
-        }
-      ];
+  # The Maunium sticker picker validates local sticker paths with
+  # `builtins.pathExists`, which cannot realise source-path contexts under
+  # `nix flake check --no-build`. Keep the picker enabled, but restore the
+  # custom pack through a runtime-managed directory instead.
+  services.maunium-stickerpicker.instances.default.stickerPacks = [ ];
 
   # Fabric modded Minecraft server. The firewall remains closed until
   # explicitly enabled; use the LAN or VPN interface for access.

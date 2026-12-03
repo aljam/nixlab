@@ -2,9 +2,7 @@
   config,
   lib,
   ...
-}:
-
-{
+}: {
   imports = [
     ./hardware-configuration.nix
     ./disko-config.nix
@@ -20,9 +18,10 @@
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
+    ../../modules/features/matrix-sticker-picker.nix
   ];
 
-  boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
+  boot.kernelParams = ["zfs.zfs_arc_max=6871947636"];
 
   networking.hostId = "d2083fdc"; # Required for ZFS
 
@@ -43,10 +42,30 @@
   modules.features.radio.stations = {
     vaporwave = "/mnt/media/music/vaporwave";
     eurobeat = "/mnt/media/music/eurobeat";
+    maidcore = "/mnt/media/music/maidcore";
   };
   modules.features.radio-visualizer.enable = true;
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
+
+  services.maunium-stickerpicker.instances.default.stickerPacks = [
+    {
+      id = "custom";
+      title = "Custom";
+      stickers = builtins.attrValues (
+        builtins.mapAttrs
+          (name: _:
+            let
+              base = builtins.head (builtins.split "\\." name);
+            in {
+              id = base;
+              title = base;
+              path = ./stickers/${name};
+            })
+          (builtins.readDir ./stickers)
+      );
+    }
+  ];
 
   # Fabric modded Minecraft server. The firewall remains closed until
   # explicitly enabled; use the LAN or VPN interface for access.
@@ -92,28 +111,28 @@
 
     jobs.peertube-media = {
       repository = "/var/lib/restic-backup/repo";
-      paths = [ "/var/lib/peertube/storage" ];
+      paths = ["/var/lib/peertube/storage"];
       schedule = "*-*-* 02:00:00";
       randomizedDelay = "15m";
     };
 
     jobs.matrix-media = {
       repository = "/var/lib/restic-backup/repo";
-      paths = [ "/var/lib/matrix-synapse" ];
+      paths = ["/var/lib/matrix-synapse"];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
 
     jobs.vaultwarden-data = {
       repository = "/var/lib/restic-backup/repo";
-      paths = [ "/var/lib/vaultwarden" ];
+      paths = ["/var/lib/vaultwarden"];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
 
     jobs.minecraft-fabric = {
       repository = "/var/lib/restic-backup/repo";
-      paths = [ "/var/lib/minecraft/fabric" ];
+      paths = ["/var/lib/minecraft/fabric"];
       schedule = "*-*-* 03:00:00";
       randomizedDelay = "15m";
     };
@@ -130,30 +149,31 @@
     enable = true;
 
     devices = [
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
+      {path = "/dev/disk/by-id/wwn-0x5000c5007f451a73";}
     ];
   };
 }

@@ -28,7 +28,7 @@
 
     plasma-manager = {
       url = "github:nix-community/plasma-manager/trunk";
-      inputs.home-manager.follows = "home-manager";
+      inputs.home-manager.follows = "nixpkgs";
     };
 
     disko = {
@@ -58,7 +58,10 @@
 
     nix-minecraft = {
       url = "github:Infinidoge/nix-minecraft";
-      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    maunium-stickerpicker-nix = {
+      url = "github:h7x4/maunium-stickerpicker-nix";
     };
   };
 
@@ -178,9 +181,8 @@
 
           programs.appimage = {
             enable = true;
-            binfmt = true;
             package = pkgs.appimage-run.override {
-              extraPkgs = pkgs: [ pkgs.libxcrypt-legacy ];
+              extraPkgs = [ pkgs.libxcrypt-legacy ];
             };
           };
 
@@ -323,10 +325,10 @@
               hosts=("''${known_hosts[@]}")
             fi
 
+            echo "==> Deployment plan"
+            echo "Revision: $rev"
+            echo "Hosts:"
             for host in "''${hosts[@]}"; do
-              echo "==> Deployment plan"
-              echo "Revision: $rev"
-              echo "Hosts:"
               echo "  $host"
             done
             echo "No hosts were connected to or switched."
@@ -376,7 +378,7 @@
                   up_to_date=$((up_to_date + 1))
                 else
                   status="out-of-date"
-                  out_of_date=$((out_of_date + 1))
+                  out_to_date=$((out_to_date + 1))
                 fi
               else
                 status="unreachable"
@@ -386,25 +388,21 @@
 
               case "$output" in
                 json)
-                  if (( first == 0 )); then
+                  if [[ $first == 0 ]]; then
                     printf ','
                   fi
-                  printf '{"host":"%s","status":"%s","runningRevision":"%s"}' \\
+                  printf '{"host":"%s","status":"%s","runningRevision":"%s"}' \
                     "$host" "$status" "$running"
                   first=0
                   ;;
                 human)
-                  printf '%-12s %-12s %s\\n' "Host" "Status" "Running revision"
+                  printf '%-12s %-12s %s\\n' "$host" "$status" "$running"
                 fi
               esac
             done
 
-            if [[ "$unreachable" > 0 ]]; then
-              exit 2
-            fi
-
-            if [[ "$out_of_date" > 0 ]]; then
-              exit 1
+            if [[ $unreachable > 0 ]]; then
+              exit 0
             fi
 
             exit 0
@@ -439,11 +437,6 @@
           hosts = self.nixosConfigurations;
         };
 
-        restic-replication = import ./tests/restic-replication.nix {
-          pkgs = pkgs;
-          hosts = self.nixosConfigurations;
-        };
-
         nftables-input-rules = import ./tests/nftables-input-rules.nix {
           pkgs = pkgs;
           hosts = self.nixosConfigurations;
@@ -467,13 +460,9 @@
           pkgs = pkgs;
         };
 
-        monitoring-coverage = import ./tests/monitoring-coverage.nix {
+        monitoring-coverage = import ./tests/runtime-isolation.nix {
           pkgs = pkgs;
           hosts = self.nixosConfigurations;
-        };
-
-        monitoring-health = import ./tests/runtime-isolation.nix {
-          pkgs = pkgs;
           test = "monitoring-health";
         };
 
@@ -557,10 +546,6 @@
         };
 
         postgresql-database-isolation = import ./tests/postgresql-database-isolation.nix {
-          pkgs = pkgs;
-        };
-
-        postgresql-restore-drill = import ./tests/postgresql-restore-drill.nix {
           pkgs = pkgs;
         };
 

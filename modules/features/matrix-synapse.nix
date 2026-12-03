@@ -71,6 +71,9 @@ in
         config.sops.secrets.matrix-synapse-db-config.path
       ];
 
+      registration_shared_secret_path =
+        config.sops.secrets.matrix-synapse-registration-shared-secret.path;
+
       settings = {
         server_name = matrixDomain;
         public_baseurl = "https://${matrixDomain}";
@@ -128,8 +131,6 @@ in
         enable_registration_captcha = true;
         recaptcha_public_key_path = config.sops.secrets.matrix-recaptcha-site-key.path;
         recaptcha_private_key_path = config.sops.secrets.matrix-recaptcha-secret-key.path;
-        registration_shared_secret_path =
-          config.sops.secrets.matrix-synapse-registration-shared-secret.path;
 
         rc_registration = {
           per_second = 0.1;

@@ -185,9 +185,19 @@
       };
     }
 
+    function updatePlayButton() {
+      const playing = !audio.paused;
+      playButton.classList.toggle("playing", playing);
+      playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
+    }
+
     function scheduleReconnect() {
+      if (audio.paused) return;
+
       clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(() => {
+        if (audio.paused) return;
+
         audio.load();
         audio.play().catch(() => scheduleReconnect());
       }, 2000);
@@ -327,15 +337,11 @@
       await audioContext.resume();
       await audio.play();
       status.textContent = "Playing";
-      playButton.classList.add("playing");
-      playButton.setAttribute("aria-label", "Pause");
     }
 
     function stop() {
       audio.pause();
       status.textContent = "Paused";
-      playButton.classList.remove("playing");
-      playButton.setAttribute("aria-label", "Play");
     }
 
     playButton.addEventListener("click", () => {
@@ -359,8 +365,15 @@
       scanlines.classList.toggle("hidden", !scanlinesToggle.checked);
     });
 
+    audio.addEventListener("play", () => {
+      updatePlayButton();
+      status.textContent = "Playing";
+    });
+    audio.addEventListener("pause", () => {
+      updatePlayButton();
+      status.textContent = "Paused";
+    });
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));
-    audio.addEventListener("playing", () => (status.textContent = "Playing"));
     audio.addEventListener("error", () => {
       status.textContent = "Stream error; reconnecting";
       scheduleReconnect();

@@ -18,7 +18,7 @@ let
       {
         id = id;
         title = id;
-        path = ./stickers/${name};
+        url = "https://stickers.derezzed.info/derezzed/${name}";
       }
     ) stickerFiles
   );
@@ -53,7 +53,6 @@ in
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
-    ../../modules/features/matrix-sticker-picker.nix
   ];
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
@@ -81,21 +80,13 @@ in
 
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {
-      alias = lib.mkForce "${derezzedPack}/";
+      alias = "${derezzedPack}/";
     };
 
     "/derezzed/" = {
       alias = "${derezzedPack}/";
     };
   };
-
-  services.maunium-stickerpicker.instances.default.stickerPacks = [
-    {
-      id = "derezzed";
-      title = "Derezzed";
-      stickers = stickerEntries;
-    }
-  ];
 
   modules.features.minecraft-fabric = {
     enable = true;

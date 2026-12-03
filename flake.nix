@@ -60,6 +60,10 @@
       url = "github:Infinidoge/nix-minecraft";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    maunium-stickerpicker-nix = {
+      url = "github:h7x4/maunium-stickerpicker-nix";
+    };
   };
 
   outputs =
@@ -162,8 +166,6 @@
 
         {
           features.streamdeck.enable = true;
-
-          environment.systemPackages = [ pkgs.cinny-desktop ];
 
           modules.features.nix-gc = {
             retention = {
@@ -325,12 +327,10 @@
               hosts=("''${known_hosts[@]}")
             fi
 
-            echo "==> Deployment plan"
-            echo "Revision: $rev"
-            echo "Hosts:"
-            echo "  $host"
+            for host in "''${hosts[@]}"; do
+              echo "==> Deploying ''${host} @ ''${rev}"
+              ssh -i "$deployKey" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "deploy-rebuild switch ''${rev}"
             done
-            echo "No hosts were connected to or switched."
           ''}";
         };
 

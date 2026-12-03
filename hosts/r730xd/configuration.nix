@@ -18,7 +18,7 @@ let
       {
         id = id;
         title = id;
-        url = "mxc://stickers.derezzed.info/${name}";
+        url = "https://stickers.derezzed.info/derezzed/${name}";
       }
     ) stickerFiles
   );
@@ -53,7 +53,6 @@ in
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
-    ../../modules/features/matrix-sticker-picker.nix
   ];
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
@@ -63,12 +62,6 @@ in
   security.acme.acceptTerms = true;
 
   services.resolved.enable = true;
-
-  # Re-enable after the PostgreSQL server certificate on r820 is issued by
-  # the CA trusted through `postgresCaFile`. The module currently generates a
-  # self-signed certificate, which cannot validate against the pfSense root CA.
-  # modules.features.prometheus-server.postgresCaFile =
-  #   config.sops.secrets.pfsense-root-ca-prometheus.path;
 
   modules.features.prometheus-server.haproxyScrapeTarget = "192.168.1.1:8404";
 
@@ -85,13 +78,9 @@ in
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
 
-  # Serve the Derezzed sticker pack from a declarative Nix derivation. The
-  # Maunium module cannot realise local sticker paths under
-  # `nix flake check --no-build`, so the pack is built by Nix and served
-  # directly by nginx instead.
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {
-      alias = lib.mkForce "${derezzedPack}/";
+      alias = "${derezzedPack}/";
     };
 
     "/derezzed/" = {
@@ -99,38 +88,18 @@ in
     };
   };
 
-  # Keep the Maunium module's Nix-managed pack list empty. The Derezzed pack
-  # is built and served directly from the derivation above.
-  services.maunium-stickerpicker.instances.default.stickerPacks = [ ];
-
-  # Fabric modded Minecraft server. The firewall remains closed until
-  # explicitly enabled; use the LAN or VPN interface for access.
   modules.features.minecraft-fabric = {
     enable = true;
     openFirewall = false;
     maximumMemory = "6144M";
   };
 
-  # Tesla P40 hardware encoding for Jellyfin (NVENC/NVDEC).
   services.jellyfin.hardwareAcceleration = {
     enable = true;
     type = "nvenc";
     device = "/dev/dri/renderD128";
   };
 
-  # GPU device access for the media services. Group membership is declared on
-  # the groups so this host never redefines users owned by upstream modules.
-  users.groups.video.members = [
-    "jellyfin"
-    "peertube"
-  ];
-  users.groups.render.members = [
-    "jellyfin"
-    "peertube"
-  ];
-
-  # PeerTube runs as a hardened service; allow it to reach the NVIDIA device
-  # nodes so ffmpeg can use NVENC.
   systemd.services.peertube.serviceConfig = {
     PrivateDevices = lib.mkForce false;
     DeviceAllow = [

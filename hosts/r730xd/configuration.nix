@@ -1,8 +1,42 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
+let
+  stickerFiles = lib.filterAttrs (
+    name: type: type == "regular" && name != "index.json" && !lib.hasPrefix "." name
+  ) (builtins.readDir ./stickers);
+
+  stickerEntries = builtins.attrValues (
+    builtins.mapAttrs (
+      name: _:
+      let
+        id = builtins.head (builtins.split "\\." name);
+      in
+      {
+        id = id;
+        title = id;
+        url = "mxc://stickers.derezzed.info/${name}";
+      }
+    ) stickerFiles
+  );
+
+  indexJson = pkgs.writeText "derezzed-index.json" (
+    builtins.toJSON {
+      title = "Derezzed";
+      id = "derezzed";
+      stickers = stickerEntries;
+    }
+  );
+
+  derezzedPack = pkgs.runCommand "derezzed-sticker-pack" { } ''
+    mkdir -p $out
+    cp -r ${./stickers}/. $out/
+    cp ${indexJson} $out/index.json
+  '';
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -19,11 +53,14 @@
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
+    ../../modules/features/matrix-sticker-picker.nix
   ];
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
 
   networking.hostId = "d2083fdc"; # Required for ZFS
+
+  security.acme.acceptTerms = true;
 
   services.resolved.enable = true;
 
@@ -47,6 +84,24 @@
   modules.features.radio-visualizer.enable = true;
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
+
+  # Serve the Derezzed sticker pack from a declarative Nix derivation. The
+  # Maunium module cannot realise local sticker paths under
+  # `nix flake check --no-build`, so the pack is built by Nix and served
+  # directly by nginx instead.
+  services.nginx.virtualHosts."stickers.derezzed.info".locations = {
+    "/_matrix/media/r0/download/stickers.derezzed.info/" = {
+      alias = lib.mkForce "${derezzedPack}/";
+    };
+
+    "/derezzed/" = {
+      alias = "${derezzedPack}/";
+    };
+  };
+
+  # Keep the Maunium module's Nix-managed pack list empty. The Derezzed pack
+  # is built and served directly from the derivation above.
+  services.maunium-stickerpicker.instances.default.stickerPacks = [ ];
 
   # Fabric modded Minecraft server. The firewall remains closed until
   # explicitly enabled; use the LAN or VPN interface for access.

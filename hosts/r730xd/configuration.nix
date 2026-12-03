@@ -64,15 +64,11 @@
               name: _:
               let
                 base = builtins.replaceStrings [ " " ] [ "-" ] (builtins.head (builtins.split "\\." name));
-                storeName = builtins.replaceStrings [ " " ] [ "-" ] name;
               in
               {
                 id = base;
                 title = base;
-                path = builtins.path {
-                  name = storeName;
-                  path = ./stickers + "/${name}";
-                };
+                path = ./stickers/${name};
               }
             ) (builtins.readDir ./stickers)
           );

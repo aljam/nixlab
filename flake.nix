@@ -166,6 +166,8 @@
         {
           features.streamdeck.enable = true;
 
+          environment.systemPackages = [pkgs.cinny-desktop];
+
           modules.features.nix-gc = {
             retention = {
               generations = lib.mkForce 8;

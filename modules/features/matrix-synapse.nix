@@ -113,6 +113,7 @@ in
                 names = [
                   "client"
                   "federation"
+                  "admin"
                 ];
                 compress = false;
               }

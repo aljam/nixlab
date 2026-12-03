@@ -20,12 +20,16 @@ let
   stationPlaylists = lib.mapAttrs (
     name: _:
     pkgs.writeText "${name}.m3u" ''
+      #EXTM3U
+      #EXTINF:-1,Derezzed Radio — ${name}
       https://radio.${config.networking.myDomain}/${name}
     ''
   ) radioStations;
 
   # The combined-library playlist points at the legacy /stream mount.
   allMusicPlaylist = pkgs.writeText "all-music.m3u" ''
+    #EXTM3U
+    #EXTINF:-1,Derezzed Radio — All Music
     https://radio.${config.networking.myDomain}/stream
   '';
 

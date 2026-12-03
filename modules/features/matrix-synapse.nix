@@ -174,7 +174,7 @@ in
         CapabilityBoundingSet = [ ];
       };
 
-      preStart = writeRegistrationSecret;
+      preStart = "${writeRegistrationSecret}";
     };
 
     assertions = [

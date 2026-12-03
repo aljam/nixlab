@@ -5,33 +5,33 @@
   ...
 }:
 let
-  stickerFiles = lib.filterAttrs (name: type:
-    type == "regular"
-    && name != "index.json"
-    && !lib.hasPrefix "." name
+  stickerFiles = lib.filterAttrs (
+    name: type: type == "regular" && name != "index.json" && !lib.hasPrefix "." name
   ) (builtins.readDir ./stickers);
 
   stickerEntries = builtins.attrValues (
-    builtins.mapAttrs
-      (name: _:
-        let
-          id = builtins.head (builtins.split "\\." name);
-        in
-        {
-          id = id;
-          title = id;
-          url = "mxc://stickers.derezzed.info/${name}";
-        })
-      stickerFiles
+    builtins.mapAttrs (
+      name: _:
+      let
+        id = builtins.head (builtins.split "\\." name);
+      in
+      {
+        id = id;
+        title = id;
+        url = "mxc://stickers.derezzed.info/${name}";
+      }
+    ) stickerFiles
   );
 
-  indexJson = pkgs.writeText "derezzed-index.json" (builtins.toJSON {
-    title = "Derezzed";
-    id = "derezzed";
-    stickers = stickerEntries;
-  });
+  indexJson = pkgs.writeText "derezzed-index.json" (
+    builtins.toJSON {
+      title = "Derezzed";
+      id = "derezzed";
+      stickers = stickerEntries;
+    }
+  );
 
-  derezzedPack = pkgs.runCommand "derezzed-sticker-pack" {} ''
+  derezzedPack = pkgs.runCommand "derezzed-sticker-pack" { } ''
     mkdir -p $out
     cp -r ${./stickers}/. $out/
     cp ${indexJson} $out/index.json

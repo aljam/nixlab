@@ -68,7 +68,10 @@
               {
                 id = base;
                 title = base;
-                path = ./stickers/${name};
+                path = builtins.path {
+                  inherit name;
+                  path = ./stickers + "/${name}";
+                };
               }
             ) (builtins.readDir ./stickers)
           );

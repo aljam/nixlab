@@ -53,6 +53,7 @@ in
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
+    ../../modules/features/matrix-sticker-picker.nix
   ];
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
@@ -105,7 +106,9 @@ in
     DeviceAllow = [
       "char-nvidia rw"
       "char-nvidiactl rw"
+      "char-nvidiactl rw"
       "char-nvidia-uvm rw"
+      "char-nvidia-caps rw"
       "char-nvidia-caps rw"
       "char-drm rw"
     ];
@@ -154,6 +157,7 @@ in
     enable = true;
 
     devices = [
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }

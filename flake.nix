@@ -59,10 +59,6 @@
     nix-minecraft = {
       url = "github:Infinidoge/nix-minecraft";
     };
-
-    maunium-stickerpicker-nix = {
-      url = "github:h7x4/maunium-stickerpicker-nix";
-    };
   };
 
   outputs =

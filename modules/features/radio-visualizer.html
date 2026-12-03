@@ -119,6 +119,7 @@
     let presetKeys = Object.keys(presets);
     let presetIndex = Math.floor(Math.random() * presetKeys.length);
     let currentStation = "all-music";
+    let reconnectTimer;
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -158,6 +159,14 @@
       };
     }
 
+    function scheduleReconnect() {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        audio.load();
+        audio.play().catch(() => scheduleReconnect());
+      }, 2000);
+    }
+
     function setStation(station) {
       const isAllMusic = station === "all-music";
       currentStation = station;
@@ -167,8 +176,7 @@
       refreshMetadata();
 
       if (!audio.paused) {
-        audio.load();
-        audio.play();
+        audio.play().catch(() => scheduleReconnect());
       }
     }
 
@@ -255,6 +263,12 @@
         sourceNode.connect(analyser);
         analyser.connect(audioContext.destination);
 
+        audioContext.addEventListener("statechange", () => {
+          if (audioContext.state === "suspended" && !audio.paused) {
+            audioContext.resume().catch(() => {});
+          }
+        });
+
         resize();
         // Buffer size is already final, so pixelRatio stays 1.
         visualizer = butterchurn.createVisualizer(audioContext, canvas, {
@@ -319,7 +333,20 @@
 
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));
     audio.addEventListener("playing", () => (status.textContent = "Playing"));
-    audio.addEventListener("error", () => (status.textContent = "Stream error"));
+    audio.addEventListener("error", () => {
+      status.textContent = "Stream error; reconnecting";
+      scheduleReconnect();
+    });
+    audio.addEventListener("ended", () => {
+      status.textContent = "Stream ended; reconnecting";
+      scheduleReconnect();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && audioContext?.state === "suspended" && !audio.paused) {
+        audioContext.resume().catch(() => {});
+      }
+    });
 
     loadStations();
     refreshMetadata();

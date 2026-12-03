@@ -27,14 +27,14 @@ in
       StateDirectory = "matrix-sticker-picker";
       ExecStart = pkgs.writeShellScript "sticker-picker-backfill" ''
         set -euo pipefail
-        SECRET="$(cat ${secretPath})"
+        SECRET="$(tr -d '\r\n' < ${secretPath})"
         TOKEN_FILE="${stateDir}/bot-token"
 
         # Provision bot user idempotently via registration shared secret
         if [ ! -s "$TOKEN_FILE" ]; then
-          NONCE=$(curl -sf "${synapseHost}/_synapse/admin/v1/register" | jq -r .nonce)
+          NONCE=$(curl -sS --fail-with-body "${synapseHost}/_synapse/admin/v1/register" | jq -r .nonce)
           MAC=$(printf '%s' "\x00$NONCE" | openssl dgst -sha1 -hmac "$SECRET" -r | cut -d' ' -f1)
-          RESP=$(curl -sf -X POST "${synapseHost}/_synapse/admin/v1/register" \
+          RESP=$(curl -sS --fail-with-body -X POST "${synapseHost}/_synapse/admin/v1/register" \
             -H "Content-Type: application/json" \
             -d "{\"nonce\":\"$NONCE\",\"username\":\"sticker-picker-bot\",\"password\":\"$(openssl rand -hex 32)\",\"admin\":true,\"mac\":\"$MAC\"}")
           echo "$RESP" | jq -r .access_token > "$TOKEN_FILE"
@@ -43,10 +43,10 @@ in
         TOKEN=$(cat "$TOKEN_FILE")
 
         # Backfill m.widgets for all users
-        USERS=$(curl -sf -H "Authorization: Bearer $TOKEN" \
+        USERS=$(curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" \
           "${synapseHost}/_synapse/admin/v3/users?from=0&limit=1000" | jq -r '.users[].name')
         for USER in $USERS; do
-          curl -sf -X PUT \
+          curl -sS --fail-with-body -X PUT \
             -H "Authorization: Bearer $TOKEN" \
             -H "Content-Type: application/json" \
             -d "{\"stickerpicker\":{\"content\":{\"type\":\"m.stickerpicker\",\"url\":\"${stickerPickerUrl}\",\"name\":\"Stickerpicker\",\"creatorUserId\":\"$USER\",\"data\":{}},\"sender\":\"$USER\",\"state_key\":\"stickerpicker\",\"type\":\"m.widget\",\"id\":\"stickerpicker\"}}" \

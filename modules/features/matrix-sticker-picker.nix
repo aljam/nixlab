@@ -3,8 +3,9 @@
   lib,
   inputs,
   ...
-}: {
-  imports = [inputs.maunium-stickerpicker-nix.nixosModules.default];
+}:
+{
+  imports = [ inputs.maunium-stickerpicker-nix.nixosModules.default ];
 
   config = {
     services.maunium-stickerpicker = {

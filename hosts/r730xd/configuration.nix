@@ -52,22 +52,23 @@
   # Include the local sticker directory only when sticker images are present.
   # This keeps the host build valid while the image files are being restored.
   services.maunium-stickerpicker.instances.default.stickerPacks =
-    lib.optionals (builtins.pathExists ./stickers) [
+    lib.optionals (builtins.pathExists ./stickers)
+    [
       {
         id = "custom";
         title = "Custom";
         stickers = builtins.attrValues (
-          builtins.mapAttrs
-            (name: _:
-              let
-                base = builtins.head (builtins.split "\\." name);
-              in
-              {
-                id = base;
-                title = base;
-                path = ./stickers/${name};
-              })
-            (builtins.readDir ./stickers)
+          builtins.mapAttrs (
+            name: _:
+            let
+              base = builtins.head (builtins.split "\\." name);
+            in
+            {
+              id = base;
+              title = base;
+              path = ./stickers/${name};
+            }
+          ) (builtins.readDir ./stickers)
         );
       }
     ];

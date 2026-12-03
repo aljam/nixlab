@@ -60,9 +60,9 @@
             in {
               id = base;
               title = base;
-              path = ./stickers/${name};
+              path = ./emotes-and-stickers/stickers/${name};
             })
-          (builtins.readDir ./stickers)
+          (builtins.readDir ./emotes-and-stickers/stickers)
       );
     }
   ];

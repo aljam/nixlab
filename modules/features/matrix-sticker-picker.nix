@@ -9,6 +9,7 @@ let
   synapseHost = "http://${config.networking.servicesBindAddress}:8008";
   botUser = "@sticker-picker-bot:${config.networking.myDomain}";
   stateDir = "/var/lib/matrix-sticker-picker";
+  secretPath = config.sops.secrets.matrix-synapse-registration-shared-secret.path;
 in
 {
   systemd.services.matrix-sticker-picker-backfill = {
@@ -19,10 +20,9 @@ in
     serviceConfig = {
       Type = "oneshot";
       StateDirectory = "matrix-sticker-picker";
-      EnvironmentFile = config.sops.secrets.matrix-synapse-registration-shared-secret.path;
       ExecStart = pkgs.writeShellScript "sticker-picker-backfill" ''
         set -euo pipefail
-        SECRET="$MATRIX_SYNAPSE_REGISTRATION_SHARED_SECRET"
+        SECRET="$(cat ${secretPath})"
         TOKEN_FILE="${stateDir}/bot-token"
 
         # Provision bot user idempotently via registration shared secret

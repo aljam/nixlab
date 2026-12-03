@@ -9,17 +9,20 @@ let
   cachyosKernelPackages = pkgs.cachyosKernels."linuxPackages-cachyos-latest";
 
   # NixOS's VirtualBox host module calls:
-  #   kernelPackages.virtualbox.override { inherit virtualbox; }
+  #   kernelPackages.virtualbox.override { virtualboxHardened = virtualbox; }
   #
   # The CachyOS kernel package already builds its VirtualBox modules against
-  # its own kernel, but its override does not accept NixOS's `virtualbox`
-  # argument. Add the compatibility wrapper through `extend` so it remains
-  # part of the kernel package set after NixOS applies its own extensions.
+  # its own kernel, but its override does not accept NixOS's renamed
+  # `virtualboxHardened` argument. Add the compatibility wrapper through
+  # `extend` so it remains part of the kernel package set after NixOS applies
+  # its own extensions.
   kernelPackages = cachyosKernelPackages.extend (
     final: prev: {
       virtualbox = lib.makeOverridable (
         {
           virtualbox ? null,
+          virtualboxHardened ? null,
+          ...
         }:
         prev.virtualbox
       ) { };

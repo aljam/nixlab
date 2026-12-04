@@ -37,17 +37,17 @@ Ordered by severity and priority. "PR" is the draft pull request that addresses 
 
 | ID | Category | Severity | Summary | PR |
 | --- | --- | --- | --- | --- |
-| R-S1 | security | MEDIUM | `flake.lock` lacks the `pulsemeeter` input; third-party input unpinned and FlakeHub publish fails | #917 closed by the owner; lock refreshed in #916 (see R-S1) |
+| R-S1 | security | MEDIUM | `flake.lock` lacks the `pulsemeeter` input; third-party input unpinned and FlakeHub publish fails | #917 closed by the owner; lock refreshed in #916; owner is investigating (see R-S1) |
 | R-S2 | security | MEDIUM | `extraInputRules` are ignored on the iptables desktops | #931 |
-| R-S3 | security | MEDIUM (latent) | `host-baseline` control is not deployed and its script is broken | #927 (fix), #928 (enable on servers) |
-| R-S4 | security | LOW | `updates.yml` cannot open its pull request; lock refresh is manual | none (repository setting, owner) |
+| R-S3 | security | MEDIUM (latent) | `host-baseline` control is not deployed and its script is broken | #927 (fix), #928 (enable on servers), #939 (journal threshold), #940 (register the VM test) |
+| R-S4 | security | LOW | `updates.yml` cannot open its pull request; lock refresh is manual | none (repository setting, owner is changing it) |
 | R-S5 | security | LOW (latent) | Invalid `\\` line continuations, invalid metric format and `*min` delays in `restic-replication.nix` | #929 |
 | R-S6 | security | LOW | Inkling inference service does not use the shared systemd baseline | #925 |
 | R-S7 | security | INFO | Unpinned third-party tooling in disabled OpenCode and Qwen configuration | #921, #922 (Qwen removed) |
 | R-D1 | DRY | LOW | The deploy guard is repeated in three apps | #918 |
 | R-D2 | DRY | LOW | `opencode-secret.nix` repeats one secret block three times and bypasses `mkSecret` | #919 |
-| R-K1 | KISS | INFO | Unreferenced modules and tests | none (audit below, owner decides) |
-| R-K2 | KISS | LOW | `deploy-status` is dead and broken | #926 |
+| R-K1 | KISS | INFO | Unreferenced modules and tests | #933, #934, #935, #936, #937, #938 (owner decisions below) |
+| R-K2 | KISS | LOW | `deploy-status` is dead and broken | #926 (removes the app) |
 | R-D3 | DRY | LOW | Six identical host blocks in `ssh-agent.nix` | #923 |
 | R-D4 | DRY | INFO | 19 restore-drill tests share scaffolding | none (do not abstract) |
 | R-D5 | DRY | INFO | Repeated restic `repository` and `randomizedDelay` values | none (not worth an option) |
@@ -59,7 +59,7 @@ Ordered by severity and priority. "PR" is the draft pull request that addresses 
 - Proposed change: add only the missing lock nodes (`nix flake lock`; 55 insertions, 0 deletions). This is an exception to the `AGENTS.md` rule against touching lock files and needs explicit approval.
 - Risk and rollback: low; revert the commit. The pin equals the current upstream `HEAD` (`ae23c79`).
 - Validation: `nix flake metadata --no-update-lock-file`; `nix flake check --no-build --no-update-lock-file`; compare `nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath` for `navi`, `oryx`, `r730xd`.
-- Outcome: the owner merged #916 (manual lock refresh) and closed #917. #916 was branched before #892 and does not contain the `pulsemeeter` nodes, so `main`'s `flake.lock` still has none (`git show origin/main:flake.lock | grep -c pulsemeeter` prints 0) and every `nix` command without `--no-update-lock-file` adds them back. The finding is still open.
+- Outcome: the owner merged #916 (manual lock refresh) and closed #917. #916 was branched before #892 and does not contain the `pulsemeeter` nodes, so `main`'s `flake.lock` still has none (`git show origin/main:flake.lock | grep -c pulsemeeter` prints 0) and every `nix` command without `--no-update-lock-file` adds them back. The owner will look into it. The finding is still open.
 
 ### R-S2: `extraInputRules` are ignored on the desktops (MEDIUM), pull request #931
 
@@ -71,15 +71,18 @@ Ordered by severity and priority. "PR" is the draft pull request that addresses 
 
 ### R-S3: `host-baseline` is not deployed and its script is broken (MEDIUM, latent), pull requests #927 and #928
 
-- Files: `modules/features/host-baseline.nix`; `modules/features/prometheus/rules/host-baseline-rules.yml`; `docs/HOSTS.md` ("Active observability control"); `tests/host-baseline.nix` is not registered in `flake.nix` and needs KVM.
+- Files: `modules/features/host-baseline.nix`; `modules/features/prometheus/rules/host-baseline-rules.yml`; `docs/HOSTS.md` ("Active observability control"); `tests/host-baseline.nix` was not registered in `flake.nix` and did not evaluate.
 - Behavior: no host imported the module, so the alerts built on its metrics could never fire. The script had these defects: `\\` line continuations that make `bash -n` fail; `journalctl --disk-usage` output used as a number; `systemctl --user --failed` run as a service user without a user manager; the audit directory `/var/lib/audit` instead of `/var/log/audit`; and a service user that cannot run `ausearch` or `sshd -T`.
 - Change: #927 fixes the script, runs it as root with the existing sandbox, and drops the failed-user-units metric and its alert; #928 (stacked on #927) imports the module in `modules/roles/server-core.nix` and enables it on r730, r730xd and r820.
-- Expected follow-up after enabling: `JournalUsageHigh` alerts at 1 GiB while journald allows 2G, so pick one value; no audit rules exist, so the privileged and identity event metrics will be 0.
+- Found by running the VM test: newer OpenSSH prints `sshd -T` keywords in mixed case (`PermitRootLogin no`), so the case-sensitive match in the script reported `ssh_hardening_ok 0` on a hardened host and `SshHardeningRegression` would have fired permanently. #927 now matches case-insensitively (second commit).
+- Alert noise: `JournalUsageHigh` alerted at 1 GiB while journald allows 2G. The owner chose 2 GiB; #939 (stacked on #927) sets the `journalUsageLimitBytes` default to 2 GiB and makes the rule use the existing `journal_usage_exceeded` metric, so the threshold lives in one place.
+- Sanity check: the owner asked for `tests/host-baseline.nix` to be wired up. #940 (stacked on #927) imports the missing `systemd-hardening.nix` option module, starts the oneshot explicitly (the timer first fires two minutes after boot), asserts the ssh metric, and registers `checks.<system>.host-baseline`. It passed in a local VM run with software emulation. `security.yml` runs a full flake check on every pull request, so the runner now builds this VM test and needs KVM.
+- No audit rules exist, so the privileged and identity event metrics will be 0.
 
 ### R-S4: weekly lock update cannot open its pull request (LOW)
 
 - File: `.github/workflows/updates.yml`. The workflow already declares `permissions: contents: write, pull-requests: write`.
-- Behavior: the five most recent scheduled runs (2026-11-02, 11-09, 11-16, 11-23, 11-30) all failed. The logs of the 11-02, 11-16 and 11-30 runs end with "GitHub Actions is not permitted to create or approve pull requests (createPullRequest)". The repository setting read through the API shows `can_approve_pull_request_reviews: false` and `default_workflow_permissions: read`. The fleet therefore only gets lock refreshes manually (#916).
+- Behavior: the five most recent scheduled runs (2026-11-02, 11-09, 11-16, 11-23, 11-30) all failed. The logs of the 11-02, 11-16 and 11-30 runs end with "GitHub Actions is not permitted to create or approve pull requests (createPullRequest)". The repository setting read through the API shows `can_approve_pull_request_reviews: false` and `default_workflow_permissions: read`. The fleet therefore only gets lock refreshes manually (#916). The owner will change the setting and asked where it is; the path is in the next bullet.
 - Fix (owner, repository settings): Settings, Actions, General, Workflow permissions, tick "Allow GitHub Actions to create and approve pull requests". The workflow-level `permissions` block already grants what the job needs, so the read default can stay. Alternative: give the workflow a PAT or GitHub App token. Note that pull requests opened with `GITHUB_TOKEN` do not start other workflows, so CI will not run on the update pull request until it is closed and reopened or a PAT/App token is used.
 - Validation: `gh run list --workflow=updates.yml` after the next scheduled run, or run the workflow once by hand.
 
@@ -87,6 +90,7 @@ Ordered by severity and priority. "PR" is the draft pull request that addresses 
 
 - File: `modules/features/restic-replication.nix`. The module is not imported by any host.
 - Behavior: `\\` continuations (the rendered script fails the build-time shellcheck, SC2215); metric values written in quotes (rejected by `promtool check metrics`); the copy job and the restore test wrote the same metric names with the same `job` label into two files; `awk` missing from `runtimeInputs`; `*min` timer delays (security review F9).
+- Owner decision: there is no destination server yet, so replication stays a to-do and the module stays disabled; #929 only fixes the script text.
 - Change: fix the five items and give the restore test its own metric prefix, as `restic-backup.nix` does. Verified with real restic 0.20.0 repositories in a sandbox. The module stays disabled; enabling it needs an approved destination repository and credentials, which are not in the repository.
 - Also noted: `tests/restic-replication.nix` builds a `runCommand` that never evaluates its `checks` list, so it enforces nothing.
 - `deploy-status` is covered by R-K2.
@@ -118,40 +122,30 @@ Ordered by severity and priority. "PR" is the draft pull request that addresses 
 
 Method: starting from `flake.nix` and every `hosts/*/configuration.nix`, follow each relative path that appears in a non-comment line of a `.nix` file; list the `.nix` files that are never reached. 182 files, 20 not reached. A check that the tests are not registered in `flake.nix`, CI, scripts or docs was run for each test. Nothing was deleted. Deprecated or forgotten is the owner's call; the evidence for each is below.
 
-Likely deprecated or stale:
+Owner decisions and pull requests (all drafts, each branched from `main`):
 
-- `modules/roles/mail-node.nix` (last changed 2026-11-14): uses `mailserver.*` options from the nixos-mailserver module, but `flake.nix` and `flake.lock` have no such input, so the role cannot evaluate if re-enabled. It also names SOPS secrets `smtp_relay_password` and `mail_password_aljam` and the units `postfix` and `dovecot2`. Its only references are a commented import in `hosts/r820/configuration.nix:15` (which also has a commented import of `modules/features/mail-server.nix`, a file that does not exist) and `docs/HOSTS.md` and `docs/ARCHITECTURE.md`, which call it "intentionally disabled; retained for future re-enablement".
-- `modules/roles/ai-node.nix` (2026-11-06): a TODO placeholder for a future role; `docs/HOSTS.md` calls it an intentional TODO.
-- `modules/features/reboot-required.nix` (2026-11-24): four lines, declares an `enable` option and nothing else. Its only user is `tests/reboot-required.nix`, which just runs `test -f` on the module.
-- `modules/features/desktop-sync-monitoring.nix` (2026-11-26, Syncthing): no references anywhere. Uses the option namespace `nixlab.desktopSyncMonitoring`, unlike the `modules.features.*` convention.
-- `modules/features/nix-hygiene.nix` (2026-11-24): no references anywhere. It sets `nix.gc` and writes GC and store-size metrics, which `modules/features/nix-gc/` (imported, with `prometheus/rules/nix-gc-rules.yml`) now does; both would set `nix.gc` if imported together.
-- `modules/features/pgadmin.nix` (2026-11-15): no references anywhere.
-- `users/aljam/modules/desktop/fish.nix` and `users/aljam/modules/desktop/hyprland-rice.nix` (2026-11-29): no references anywhere; the flake does import `./modules/features/hyprland.nix`, which is a different file.
+| Item | Owner decision | PR |
+| --- | --- | --- |
+| `modules/roles/mail-node.nix` | Deprecated: the ISP does not allow SMTP. The role also used `mailserver.*` options from a flake input that does not exist. | #933 |
+| `modules/roles/ai-node.nix` | Deprecated: that behavior now lives in the Inkling inference modules on r730. | #933 |
+| `modules/features/nix-builder.nix` | Not needed, safe to remove. | #934 |
+| `modules/features/pgadmin.nix` | Not needed: public access is disabled and it is not used locally. | #935 |
+| `desktop-sync-monitoring.nix`, `nix-hygiene.nix`, `pawtunes.nix`, `reboot-required.nix`, `tests/reboot-required.nix` | Not needed or deprecated. `nix-hygiene.nix` duplicated `modules/features/nix-gc/` and both set `nix.gc`. | #936 |
+| `modules/features/grafana/haproxy.nix`, `assets/haproxy.json`, `tests/haproxy-observability.nix` | HAProxy runs on pfSense, so the unprovisioned dashboard module is safe to remove. | #937 |
+| `tests/loki-firewall.nix`, `tests/postgres-dump-verification-script.nix` | Superseded by the regression check in #915 and a duplicate, respectively. | #938 (merge after #915) |
+| `tests/host-baseline.nix` | Wire it up as a sanity check. | #940 |
+| `tests/postgres-dump-verification.nix` | Could be wired up, but needs testing. Not wired: it only runs `test -f modules/features/postgres.nix`, which would give false assurance. Real coverage is the registered `postgresql-restore-drill`; the backup service's `pg_dump` flow in `postgres.nix` has no test. Open question: wire as is, remove, or write a real VM test. | none |
 
-Possibly forgotten wiring rather than deprecated:
+Left alone and not mentioned by the owner: `modules/features/restic-replication.nix` (to-do, see R-S5), `tests/audit-runtime-validation.nix` (VM test of the audit module, unregistered), `users/aljam/modules/desktop/fish.nix` and `users/aljam/modules/desktop/hyprland-rice.nix` (unreferenced).
 
-- `modules/features/grafana/haproxy.nix` (2026-11-24): provisions the dashboard `assets/haproxy.json`, but `grafana/default.nix` does not import it, so the HAProxy dashboard is never provisioned. `grafana/backup-assurance.nix`, its sibling, is imported. `tests/haproxy-observability.nix` checks the dashboard file but is not registered.
-- `modules/features/pawtunes.nix` (2026-12-01, PawTunes web radio player): no references; it is the most recent of the group and may be unfinished work.
-- `modules/features/nix-builder.nix` (2026-11-15): not imported, but `docs/HOSTS.md` and `docs/security/ssh-key-audit.md` describe it as conditional infrastructure; keep unless the remote builder is retired.
+Not removed on purpose, owner decision needed: the Prometheus scrape job `haproxy` (192.168.1.1:8404, set in `hosts/r730xd`) and `modules/features/prometheus/rules/haproxy-rules.yml` (5 alerts) are live monitoring of pfSense's HAProxy and are unrelated to the dashboard module removed in #937. `docs/NETWORKING.md` still has a "remote builder" line after #934.
 
-Intentionally disabled by this review's pull requests (not for deletion here): `modules/features/host-baseline.nix` (#927 and #928) and `modules/features/restic-replication.nix` (#929, stays disabled). `modules/features/qwen-inference.nix` is covered by #921.
-
-Tests not registered in `flake.nix`, CI, scripts or docs:
-
-- `tests/audit-runtime-validation.nix` (VM test of the audit module; needs KVM).
-- `tests/haproxy-observability.nix` (checks the HAProxy dashboard asset).
-- `tests/loki-firewall.nix` (VM test; #915 adds a separate eval-only regression check).
-- `tests/postgres-dump-verification.nix` and `tests/postgres-dump-verification-script.nix`: smoke tests that only run `test -f` on `postgres.nix` and `pg_restore --version`.
-- `tests/reboot-required.nix`: smoke test for the stub above.
-- `tests/host-baseline.nix`: not registered; its documentation refers to a flake check that does not exist (see #927).
-
-Proposed change: for each name, either wire it in or remove it in its own pull request. The three smoke tests add no assurance and are the safest to remove.
+Follow-ups for the owner after merging (secrets are not touched by any pull request): remove `smtp_relay_password` and `mail_password_aljam` (#933) and `pgadmin_password` in `secrets/database.yaml` (#935) with `sops`, update `docs/SECRETS.md`, `docs/runbooks/sops-secret-compromise.md` and the comment at `.sops.yaml:30`, and delete leftover state such as `/var/lib/pawtunes` and Syncthing state on the desktops.
 
 ### R-K2: `deploy-status` is dead and broken (LOW), pull request #926
 
 - File: `flake.nix`. The script did not build (`syntax error near unexpected token fi`), read unset variables, compared numbers with `>` inside `[[ ]]`, and used `\\`. This is F6 of the security review.
-- Change (#926, stacked on #918): rewrite the loop so it builds, prints a table, reports `up-to-date`, `out-of-date` or `unknown`, and exits 0, 1 or 2 accordingly. Verified with stubbed `git`, `nix` and `ssh`.
-- Limitation, not changed: the deploy key's forced command (`deploy-rebuild-ssh`) only allows `deploy-rebuild switch <40-hex>`, so against real hosts every host reports `unknown`. Widening the forced command contradicts `scripts/check-security-invariants.py` and `docs/security/deploy-authorization.md`. Options for the owner: leave as is, remove the app and its docs (the Grafana drift and freshness panels already show revision status), or allow one fixed read-only query in the forced command together with the invariant script and docs.
+- Owner decision: remove it. #926 (stacked on #918, retitled) first rewrote the loop so it built, then removes the app from `flake.nix` and from `README.md`, `docs/DEPLOYMENT.md` and `docs/FLAKE.md`. The deploy key's forced command (`deploy-rebuild-ssh`) only allows `deploy-rebuild switch <40-hex>`, so the app could never report status against real hosts; the Grafana drift and freshness panels already show revision status. `nix eval .#apps` now lists `deploy` and `deploy-plan`, and the flake has 58 checks instead of 59.
 
 ### R-D3: repeated host blocks in `ssh-agent.nix` (LOW), pull request #923
 
@@ -183,24 +177,34 @@ All are drafts. None are merged. The original run limit of five pull requests wa
 | #928 | `security/host-baseline-enable` | R-S3, enable on servers (stacked on #927) |
 | #929 | `security/restic-replication-fix` | R-S5 |
 | #931 | `security/desktop-firewall` | R-S2 |
+| #933 | `simplify/remove-mail-node` | R-K1, mail-node and ai-node roles |
+| #934 | `simplify/remove-nix-builder` | R-K1, nix-builder |
+| #935 | `simplify/remove-pgadmin` | R-K1, pgAdmin |
+| #936 | `simplify/remove-unused-features` | R-K1, four unreferenced feature modules |
+| #937 | `simplify/remove-haproxy-dashboard` | R-K1, unprovisioned HAProxy dashboard module |
+| #938 | `simplify/remove-redundant-tests` | R-K1, two redundant tests |
+| #939 | `simplify/journal-alert-threshold` | R-S3, 2 GiB threshold (stacked on #927) |
+| #940 | `simplify/host-baseline-vm-check` | R-S3, register the VM test (stacked on #927) |
 
 #917 (R-S1) was closed by the owner, and #924 was closed because of a wrong branch prefix.
 
 ## Decisions from the owner
 
-- R-S2: desktops stay on the iptables backend; nftables is not wanted there.
-- R-S3: fix the module and import it (done in #927 and #928).
+- R-S1: the owner will look into the lock file.
+- R-S2: desktops stay on the iptables backend; nftables is not wanted there. The optional iptables rule for the Prometheus scrape was not added: 192.168.1.2 (r730xd, Prometheus) is on a different subnet from the desktops (192.168.2.252 and 192.168.2.253), and the scrape arrives over Tailscale on `tailscale0`, which tailscaled accepts itself, so a `-s 192.168.1.2` rule could never match. It can be added if the owner names the source address.
+- R-S3: fix the module and import it (#927, #928); wire the VM test as a sanity check (#940); use 2 GiB for the journal alert (#939).
 - R-S4: the owner will change the repository permission.
-- R-S5: fix the bug (done in #929). Enabling replication needs an approved destination and credentials, which are still to be provided.
+- R-S5: fix the bug (#929). There is no destination server yet; replication stays a to-do and the module stays disabled.
 - R-S6: add the systemd hardening (#925).
 - R-S7: remove Qwen; Inkling is the inference model in use (#921, #922).
 - R-D1, R-D2, R-D3: implement (#918, #919, #923).
-- R-K1: audit and report names only (above).
-- R-K2: fix it (#926); status reporting against real hosts still needs the forced-command decision.
+- R-K1: remove the deprecated roles, modules and tests (#933 to #938), wire the host-baseline test (#940), and decide on the postgres dump test (open).
+- R-K2: remove `deploy-status` (#926).
 
 ## Assumptions to confirm
 
 1. `flake.lock` on `main` still needs the `pulsemeeter` nodes (R-S1).
 2. The `node` scrape of `navi` and `oryx` over Tailscale works today and stays on `tailscale0` (R-S2).
 3. Running `nixlab-host-baseline` as root on the three servers is acceptable (R-S3).
-4. The names in the R-K1 audit marked as likely deprecated can be removed once the owner agrees.
+4. The live Prometheus job and alert rules for HAProxy on pfSense stay in place unless the owner says otherwise (#937).
+5. The Inkling service still starts on r730 with the shared systemd baseline (R-S6; GPU start-up is unvalidated).

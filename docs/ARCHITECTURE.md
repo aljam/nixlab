@@ -109,7 +109,6 @@ Roles are composable host profiles in `modules/roles/`:
 - `server-core.nix`: Core server services and monitoring integration.
 - `media-node.nix`: Media-server role.
 - `storage-node.nix`: ZFS and storage-oriented configuration.
-- `mail-node.nix`: Mail-server role.
 - `ai-node.nix`: Reserved AI/ML workstation role.
 
 A host may import multiple roles. Role modules should describe a machine

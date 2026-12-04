@@ -17,7 +17,6 @@
 - [`HOST-ONBOARDING.md`](./HOST-ONBOARDING.md) — host onboarding
 - [`CODE_REVIEW.md`](./CODE_REVIEW.md) — code review process
 - [`DISK-HEALTH.md`](./DISK-HEALTH.md) — disk health monitoring
-- [`MAIL.md`](./MAIL.md) — mail configuration
 - [`MONITORING.md`](./MONITORING.md) — monitoring configuration
 - [`RUNBOOK.md`](./RUNBOOK.md) — operational runbook
 - [`SECURITY-REVIEW.md`](./SECURITY-REVIEW.md) — security review process

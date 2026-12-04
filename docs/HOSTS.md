@@ -31,7 +31,6 @@ a navigation aid and should be updated when host composition changes.
 | `media-node.nix` | Media and application service composition: homepage, Autobrr, Recyclarr, Vaultwarden, Grafana, Servarr, Matrix, static site, radio, and PeerTube. | Active on `r730xd`. |
 | `storage-node.nix` | ZFS baseline and Sanoid snapshot policy. | Active on `r730` and `r730xd`. |
 | `ai-node.nix` | Reserved future role for P40 GPU workloads. | Intentional TODO; not currently imported. |
-| `mail-node.nix` | Implemented mail-server role using Postfix, Dovecot, ACME, and SendGrid relay. | Intentionally disabled on `r820`; retained for future re-enablement. |
 
 ## Infrastructure modules
 
@@ -63,7 +62,6 @@ a navigation aid and should be updated when host composition changes.
 ## Intentional exceptions
 
 - `ai-node.nix` is reserved for future P40 GPU workloads.
-- `mail-node.nix` is implemented but intentionally disabled on `r820`.
 - `storage-node.nix` is a valid minimal composition role for ZFS and Sanoid.
 - `nix-builder.nix` only grants Nix daemon trust when distributed builds are
   explicitly enabled.

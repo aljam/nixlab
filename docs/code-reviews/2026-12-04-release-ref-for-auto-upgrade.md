@@ -34,24 +34,29 @@ the merge. Nothing connects a passing build to what the hosts pull.
 ## F2. LOW: Protect the new ref
 
 - Evidence: the ruleset `Protect main` covers `refs/heads/main` only.
-- Impact: without a ruleset on `release`, anyone with write access, including the flake bot App token,
-  could push to it directly and skip CI and the pull request. Today only the pull request path reaches
-  hosts.
-- Action (owner, needs admin): create the `Protect release` ruleset from
-  [Updates](../UPDATES.md#how-a-merge-reaches-hosts). It blocks creation, update, deletion and force
-  pushes, with the GitHub Actions app as the only bypass actor. Adding that actor was not tested.
+- Impact: this is a single-maintainer repository, so the risk is an accidental force push or deletion of
+  `release`, and a credential that can push to it (owner, flake bot App token, `promote`'s `GITHUB_TOKEN`)
+  skipping CI. A deleted `release` makes every nightly pull fail until the next promote; hosts stay on
+  their current generation.
+- Action (optional, owner, needs admin): create the `Protect release` ruleset from
+  [Updates](../UPDATES.md#how-a-merge-reaches-hosts). It blocks deletion and force pushes only, with no
+  bypass actors. `promote` fast-forwards, which the ruleset allows.
+- Residual risk: anyone with Contents write access can still fast-forward `release`. Closing that needs a
+  required status check or a bypass-only identity. Both add moving parts (a required check on `release`
+  races with the push that creates it; the Actions app is not accepted as a bypass actor on a personal
+  repository). Not recommended for a single-maintainer homelab.
 
 ## F3. INFO: Rollback
 
 - Reverting this PR removes the `promote` job from `ci.yml`, so the revert commit is never promoted and
   hosts that already follow `release` stay on it. After reverting, move `release` by hand
-  (`git push origin <revert-sha>:release`, with admin and the ruleset bypassed or disabled), or deploy the
+  (`git push origin <revert-sha>:release`; a fast-forward is allowed by the ruleset, a rewind needs the ruleset disabled first), or deploy the
   reverted revision with `nix run .#deploy`.
 
 ## Rollout
 
 1. Merge. CI builds the merge commit on `main`; when it passes, `promote` creates `release`.
-2. Create the `Protect release` ruleset.
+2. Optional: create the `Protect release` ruleset.
 3. No manual host deploy is needed. The first nightly run still pulls `main` and activates the new
    configuration; later runs pull `release`. If `release` does not exist yet, the pull fails and the host
    stays on its generation.

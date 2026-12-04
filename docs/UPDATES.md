@@ -117,7 +117,7 @@ Two paths exist; both are described in [Deployment](DEPLOYMENT.md#two-delivery-p
 
 `release` is a branch that only the `promote` job in `ci.yml` moves. After a push to `main`, once `summary` passes (format, evaluation, and `build-hosts` for the affected hosts), the job fast-forwards `release` to that commit. Every push to `main` builds all five hosts, so a promoted commit has been built for every host. If CI fails or is cancelled, `release` stays where it was. Operator pushes (`nix run .#deploy`) still take the tip of `main`.
 
-Protect `release` in GitHub, or anyone with write access can push to it and skip CI. Owner action, run once with admin rights (the Actions app id 15368 is the one the `Protect main` status check uses; adding it as a bypass actor is untested):
+Optional: protect `release` against accidental deletion and force pushes. This is a single-maintainer repository, so the ruleset guards against mistakes, not against other contributors. It does not stop a compromised owner token or the flake bot App token from fast-forwarding `release`. Owner action, run once with admin rights. It needs no bypass actor, because `promote` only fast-forwards and fast-forwards are allowed. (The GitHub Actions app cannot be a bypass actor on a personal repository, so do not add one.)
 
 ```console
 gh api repos/aljam/nixlab/rulesets -X POST --input - <<'JSON'
@@ -126,8 +126,8 @@ gh api repos/aljam/nixlab/rulesets -X POST --input - <<'JSON'
   "target": "branch",
   "enforcement": "active",
   "conditions": { "ref_name": { "include": ["refs/heads/release"], "exclude": [] } },
-  "bypass_actors": [{ "actor_id": 15368, "actor_type": "Integration", "bypass_mode": "always" }],
-  "rules": [{ "type": "creation" }, { "type": "update" }, { "type": "deletion" }, { "type": "non_fast_forward" }]
+  "bypass_actors": [],
+  "rules": [{ "type": "deletion" }, { "type": "non_fast_forward" }]
 }
 JSON
 ```

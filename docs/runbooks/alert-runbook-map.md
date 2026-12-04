@@ -21,7 +21,6 @@ An alert is a detection signal, not a diagnosis. Confirm the affected host, serv
 | `FilesystemFull` | critical | Protect data, identify growth, free capacity or expand storage, and verify service health. |
 | `SystemdUnitFailed` | warning | Identify the failed unit and follow its service-specific recovery procedure. |
 | `FailedSystemUnits` | warning | Identify failed system units and follow their service-specific recovery procedures. |
-| `FailedUserUnits` | warning | Identify failed user units and follow the relevant user-service recovery procedure. |
 | `HostMemoryPressure` | warning | Identify memory consumers, check for leaks or unexpected processes, and plan capacity or service changes. |
 
 ## Backups

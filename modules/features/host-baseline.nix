@@ -16,7 +16,6 @@ let
   cfg = config.modules.features.host-baseline;
 
   systemctl = lib.getExe' pkgs.systemd "systemctl";
-  journalctl = lib.getExe' pkgs.systemd "journalctl";
   ausearch = lib.getExe' pkgs.audit "ausearch";
   sshd = lib.getExe' pkgs.openssh "sshd";
   awk = lib.getExe' pkgs.gawk "awk";
@@ -31,20 +30,24 @@ let
     tmp="$output.tmp"
 
     failed_system_units="$(${systemctl} --failed --no-legend | wc -l)"
-    failed_user_units="$(${systemctl} --user --failed --no-legend | wc -l)"
-    journal_usage_bytes="$(${journalctl} --disk-usage | ${awk} '{print $1}')"
+    # `journalctl --disk-usage` prints only a human-readable size, so sum the
+    # journal file sizes instead. Missing directories are not an error.
+    journal_usage_bytes="$(
+      { ${find} /var/log/journal /run/log/journal -type f -printf '%s\n' 2>/dev/null || true; } \
+        | ${awk} '{ total += $1 } END { print total + 0 }'
+    )"
 
     root_usage_percent="$(${df} --output=pcent / | tail -n 1 | tr -d ' %')"
 
     audit_records_recent=1
-    if [ ! -d /var/lib/audit ] || [ -z "$(${find} /var/lib/audit -type f -mmin -1440 -print -quit)" ]; then
+    if [ ! -d /var/log/audit ] || [ -z "$(${find} /var/log/audit -type f -mmin -1440 -print -quit)" ]; then
       audit_records_recent=0
     fi
 
     ssh_hardening_ok=1
     ssh_config="$(${sshd} -T 2>/dev/null || true)"
-    if ! ${grep} -q '^passwordauthentication no$' <<<"$ssh_config" \\
-      || ! ${grep} -q '^kbdinteractiveauthentication no$' <<<"$ssh_config" \\
+    if ! ${grep} -q '^passwordauthentication no$' <<<"$ssh_config" \
+      || ! ${grep} -q '^kbdinteractiveauthentication no$' <<<"$ssh_config" \
       || ! ${grep} -q '^permitrootlogin no$' <<<"$ssh_config"; then
       ssh_hardening_ok=0
     fi
@@ -66,10 +69,6 @@ let
     # HELP nixlab_host_baseline_failed_system_units Number of failed system units.
     # TYPE nixlab_host_baseline_failed_system_units gauge
     nixlab_host_baseline_failed_system_units $failed_system_units
-
-    # HELP nixlab_host_baseline_failed_user_units Number of failed user units.
-    # TYPE nixlab_host_baseline_failed_user_units gauge
-    nixlab_host_baseline_failed_user_units $failed_user_units
 
     # HELP nixlab_host_baseline_journal_usage_bytes Journal disk usage in bytes.
     # TYPE nixlab_host_baseline_journal_usage_bytes gauge
@@ -132,9 +131,10 @@ in
       serviceConfig = {
         Type = "oneshot";
         ExecStart = baselineScript;
-        User = "node-exporter";
-        Group = "node-exporter";
 
+        # Root is required to read the audit log and to run `sshd -T`; both are
+        # unreadable by the node-exporter account. The sandbox below limits
+        # the unit to writing the textfile directory.
         NoNewPrivileges = true;
         PrivateTmp = true;
         ProtectSystem = "strict";
@@ -148,6 +148,8 @@ in
           "AF_INET"
           "AF_INET6"
           "AF_NETLINK"
+          # systemctl reaches the system manager over its local socket.
+          "AF_UNIX"
         ];
         LockPersonality = true;
       };

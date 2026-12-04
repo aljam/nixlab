@@ -16,8 +16,8 @@ import os
 import sys
 import urllib.request
 
-# Admin API must hit Synapse's local listener directly, not the public proxy.
-ADMIN_API = "http://127.0.0.1:8008/_synapse/admin"
+# Synapse's local listener (LAN IP, not exposed via public proxy).
+ADMIN_API = "http://192.168.1.2:8008/_synapse/admin"
 WIDGET_URL = "https://stickers.derezzed.info/picker.html"
 WIDGET_ID = "stickerpicker"
 

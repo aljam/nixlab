@@ -2,7 +2,7 @@
 
 How the fleet uses binary caches, what CI pushes and when, and how to diagnose cache misses. The cache list and its rules are also summarised in [`docs/nix-cache.md`](docs/nix-cache.md). The hygiene report is in [`docs/cachix-hygiene.md`](docs/cachix-hygiene.md).
 
-State described: `main` at `ef21bcc`. Statements about the Cachix service itself (storage limits, retention, who holds the signing key) are not visible from the repository and are marked as open questions.
+State described: `main` at `abb49ec`. Statements about the Cachix service itself (storage limits, retention, who holds the signing key) are not visible from the repository and are marked as open questions.
 
 ## Contents
 

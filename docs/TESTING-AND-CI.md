@@ -2,7 +2,7 @@
 
 Every check, test and workflow that exists in the repository, how to run them, what each CI gate validates, and what nothing validates. The command to run before opening a pull request is in [Contributing](CONTRIBUTING.md#required-validation).
 
-State described: `main` at `ef21bcc`, from static reading. Nix is not run in the documentation environment, so pass or fail results are not claimed. Pending changes are in [Pending changes](PENDING-CHANGES.md).
+State described: `main` at `abb49ec`, from static reading. Nix is not run in the documentation environment, so pass or fail results are not claimed. Pending changes are in [Pending changes](PENDING-CHANGES.md).
 
 ## Contents
 
@@ -23,7 +23,7 @@ State described: `main` at `ef21bcc`, from static reading. Nix is not run in the
 |---|---|---|---|
 | Format | `nix fmt` (`nixfmt-tree`) | `ci.yml` job `format` | Nix files are formatted |
 | Evaluation | `nix flake check --no-build`, host `drvPath` evaluation | `ci.yml` job `nix-check` | The flake and every host configuration evaluate, including all NixOS assertions |
-| Checks | `checks.x86_64-linux.*`, 49 derivations | `nix flake check` in `security.yml` and in `deploy`/`deploy-plan` | Policy, exposure, monitoring wiring, restore drills, VM behaviour |
+| Checks | `checks.x86_64-linux.*`, 50 derivations | `nix flake check` in `security.yml` and in `deploy`/`deploy-plan` | Policy, exposure, monitoring wiring, restore drills, VM behaviour |
 | Host builds | `nixosConfigurations.<host>.config.system.build.toplevel` | `ci.yml` job `build-hosts` on push to `main` and manual runs | All five hosts build and their closures reach the cache |
 | Nightly VM tests | Three attributes | `vm-tests.yml` | Firewall isolation, admin isolation, monitoring health |
 | Repository security | Python scripts, Gitleaks, Trivy, OSV | `security.yml` and others | SOPS policy, pinned actions, secrets in history, image and dependency vulnerabilities |
@@ -40,7 +40,7 @@ nix fmt
 # Fast evaluation only: no checks are built
 nix flake check --no-build --print-build-logs
 
-# Everything, exactly like the security workflow. Builds all 49 checks including VM tests
+# Everything, exactly like the security workflow. Builds all 50 checks including VM tests
 nix flake check --show-trace
 
 # One check, with the build log
@@ -112,6 +112,7 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 | `deployment-freshness` | VM | The drift metrics timer writes freshness data |
 | `drift-detection` | VM | The drift collector notices a stopped service |
 | `nix-gc-policy`, `nix-gc-observability` | VM | Garbage-collection retention policy and metrics |
+| `host-baseline` | VM | The `nixlab-host-baseline` collector runs inside its sandbox, reports a hardened `sshd` as healthy, writes the baseline metrics, and node exporter serves them. It asserts that the audit and failed-unit metrics are present, not their values (the VM has no audit module). Registered by [#940](https://github.com/aljam/nixlab/pull/940) |
 | `tailscale-health` | VM | The Tailscale health units exist |
 | `tailscale-observability-vm` | VM | The health service writes `tailscaled_*` metrics |
 | `tailscale-observability` | Eval | Required Tailscale alert, metric and dashboard names exist |
@@ -144,11 +145,10 @@ Procedures: [Backups](BACKUPS.md), [`runbooks/restic-restore-drill.md`](runbooks
 
 ## Test files that are not registered
 
-These exist under `tests/` but `flake.nix` does not reference them, so no CI job builds them on `main`. `tests/README.md` previously listed `host-baseline` as a VM test.
+These exist under `tests/` but `flake.nix` does not reference them, so no CI job builds them on `main`. 
 
 | File | Note |
 |---|---|
-| `host-baseline.nix` | Pending [#940](https://github.com/aljam/nixlab/pull/940) registers and repairs it. The module it tests is not imported by any host on `main`; pending [#928](https://github.com/aljam/nixlab/pull/928) enables it on servers |
 | `audit-runtime-validation.nix` | Header says it is an initial regression test that intentionally does not repair the module. No pending PR touches it |
 
 Five other unregistered files existed at the earlier baseline and were removed by merged pull requests: `loki-firewall.nix` and the two `postgres-dump-verification` files ([#938](https://github.com/aljam/nixlab/pull/938)), `haproxy-observability.nix` ([#937](https://github.com/aljam/nixlab/pull/937)) and `reboot-required.nix` ([#936](https://github.com/aljam/nixlab/pull/936)). Run `git log --diff-filter=D --name-only -- tests` to see them.
@@ -203,8 +203,8 @@ What no workflow validates, so reviewers have to:
 | Pull requests never build a host | A PR can evaluate cleanly and still fail to build, for example a package that does not compile. `build-hosts` runs only after merge, and the nightly upgrade then tries the same revision on every host |
 | Nothing deploys to a real host | Activation, service start order, secret decryption with real keys and hardware interaction (GPUs, IPMI fans, ZFS) are untested. VM tests approximate service logic only |
 | Several checks pass vacuously | `restic-replication` runs against a module enabled nowhere. Other checks only inspect hosts that enable a feature ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
-| Two test files are unregistered | See [above](#test-files-that-are-not-registered) |
-| Modules that no host imports | `pgadmin`, `restic-replication` and `host-baseline` ([KG-29](KNOWN-GAPS.md#kg-29-orphan-modules-and-unregistered-tests)). Merged pull requests already removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring` and `reboot-required` |
+| One test file is unregistered (`audit-runtime-validation.nix`) | See [above](#test-files-that-are-not-registered) |
+| Modules that no host imports | `pgadmin` and `restic-replication` ([KG-29](KNOWN-GAPS.md#kg-29-orphan-modules-and-unregistered-tests)). Merged pull requests already removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring` and `reboot-required` |
 | Alert rules are checked for syntax and wiring, not for real metrics | The upstream DNS and DHCP alerts reference metrics nothing produces ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)). `NixOSRevisionDrift` cannot fire because `expectedRevision` is empty |
 | `docs/` links and anchors are not checked | No workflow validates Markdown links. See [`audits/documentation-links.md`](audits/documentation-links.md) |
 | Public-endpoint expectations and Prometheus differ | The inventory allows 401 and 302 while the blackbox module accepts only 200 ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) |

@@ -2,7 +2,7 @@
 
 How a change on `main` becomes the running configuration on a host, how to trigger it by hand, how to verify it, and how to undo it. The security boundary around the deploy credential is in [Security](SECURITY.md#deployment-access) and [`security/deploy-authorization.md`](security/deploy-authorization.md). Update cadence and lock-file handling are in [Updates](UPDATES.md).
 
-State described: `main` at `ef21bcc`. Pending changes are in [Pending changes](PENDING-CHANGES.md).
+State described: `main` at `abb49ec`. Pending changes are in [Pending changes](PENDING-CHANGES.md).
 
 ## Contents
 

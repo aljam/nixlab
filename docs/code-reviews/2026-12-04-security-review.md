@@ -84,7 +84,7 @@ Review order follows `AGENTS.md`: security first, then KISS, then DRY. Each fix 
 
 ## F8. LOW: Wrong SOPS assertion messages
 
-- File: `modules/features/sops.nix:184` and `:191` (both say "SOPS secrets must use owner-only mode 0400." for different conditions) and `:210`/`:218` (the group assertion message prints `secret.owner` from `undeclaredSecretOwners`).
+- File: `modules/features/sops.nix:184` (the "group must not be null" assertion reports "SOPS secrets must use owner-only mode 0400.", the message for the mode check at `:191`) and `:216-218` (the undeclared-group assertion says "owners" and prints `undeclaredSecretOwners` instead of `undeclaredSecretGroups`).
 - Impact: misleading diagnostics when the assertion fires.
 - Status: manual action (message-only change, no behavior change).
 

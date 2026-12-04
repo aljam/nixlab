@@ -76,7 +76,7 @@ Before closing the incident, verify:
 - Drift monitoring is running and can detect configuration or service changes.
 - Critical workloads are healthy using direct checks as well as monitoring data.
 
-Run the controlled alert-delivery validation after restoring Alertmanager and ntfy:
+Run the controlled alert-delivery validation after restoring Alertmanager and ntfy. The helper commands are not installed on any host on `main`; see the note in [Runbook](../RUNBOOK.md#alert-delivery-test) before relying on them:
 
 ```console
 nixlab-alert-test --severity warning

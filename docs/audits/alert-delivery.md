@@ -2,7 +2,14 @@
 
 ## Status
 
-Implemented.
+Implemented as a VM test only.
+
+> **Correction at `main` `0ee55aa`.** `modules/features/alert-test.nix` is
+> enabled only inside the `alert-delivery` VM test. No host installs
+> `nixlab-alert-test` or `nixlab-alert-resolve`, so the manual production test
+> below is not available as written. The helpers also ignore `--severity`.
+> See the note in [Runbook](../RUNBOOK.md#alert-delivery-test) and
+> [KG-20](../KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire).
 
 ## Controls
 

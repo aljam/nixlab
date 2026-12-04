@@ -133,7 +133,7 @@ flowchart TD
   E --> H[Operator runs nix run .#deploy for servers]
 ```
 
-The branch ruleset on `main` is configured in GitHub, not in this repository. Read from the GitHub API on 2026-12-04 (not stored in the repository, so it can change without a commit): ruleset `Protect main` is active on `refs/heads/main` with no bypass actors. It blocks deletion and non-fast-forward updates, requires a pull request with 0 approving reviews (stale approvals are dismissed on push), requires the status check `Evaluate Nix checks` from GitHub Actions without requiring the branch to be up to date, and requires linear history. The repository setting Allow auto-merge is off. Actions workflow permissions default to read and Actions cannot approve pull requests. Pending PR [#932](https://github.com/aljam/nixlab/pull/932) describes the same ruleset but says branches must be up to date; the API reading says otherwise (see [Flake update automation](FLAKE-UPDATE-AUTOMATION.md)).
+The branch ruleset on `main` is configured in GitHub, not in this repository. Read from the GitHub API on 2026-12-04 (not stored in the repository, so it can change without a commit): ruleset `Protect main` is active on `refs/heads/main` with no bypass actors. It blocks deletion and non-fast-forward updates, requires a pull request with 0 approving reviews (stale approvals are dismissed on push), requires the status check `Evaluate Nix checks` from GitHub Actions without requiring the branch to be up to date, and requires linear history. The repository setting Allow auto-merge is off. Actions workflow permissions default to read and Actions cannot approve pull requests. [Flake update automation](FLAKE-UPDATE-AUTOMATION.md) records the same ruleset.
 
 ## Trust boundaries
 

@@ -27,7 +27,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 | Rank | ID | Gap | Impact | Likelihood | Effort | Pending PR |
 |---|---|---|---|---|---|---|
-| 1 | [KG-26](#kg-26-github-compromise-equals-fleet-root) | Write access to `main` is root on every host within a day | High | Possible | L | [#932](https://github.com/aljam/nixlab/pull/932) adds auto-merge |
+| 1 | [KG-26](#kg-26-github-compromise-equals-fleet-root) | Write access to `main` is root on every host within a day | High | Possible | L | Merged [#932](https://github.com/aljam/nixlab/pull/932) adds auto-merge of lock updates |
 | 2 | [KG-04](#kg-04-all-restic-repositories-are-local-to-the-host-they-protect) | Every Restic repository sits on the host it protects | High | Certain | M | none open. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired the disabled replication scripts only |
 | 3 | [KG-02](#kg-02-cachix-hygienesh-runs-nix-store-gc) | The "report-only" script runs `nix store gc` | High | Certain | S | none |
 | 4 | [KG-01](#kg-01-flakelock-is-missing-the-pulsemeeter-pin) | `flake.lock` lacks one declared input | Medium | Certain | S | [#917](https://github.com/aljam/nixlab/pull/917) closed, not merged |
@@ -46,7 +46,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 12 | [KG-05](#kg-05-postgresql-tls-certificate-has-two-writers) | Two mechanisms write the PostgreSQL certificate | Medium | Unverified | M | none |
 | 13 | [KG-32](#kg-32-ci-gates-are-partly-advisory) | The format job is advisory and PRs never build a host | Medium | Certain | S | none |
 | 14 | [KG-27](#kg-27-deploy-tooling-gaps) | Deploy host arguments are unvalidated and first installation is undocumented | Medium | Certain | S | none open. Merged [#918](https://github.com/aljam/nixlab/pull/918) and [#926](https://github.com/aljam/nixlab/pull/926) share the preflight and remove the broken `deploy-status` app |
-| 15 | [KG-31](#kg-31-update-automation-is-split-across-three-tools) | Three uncoordinated update mechanisms | Medium | Certain | M | [#932](https://github.com/aljam/nixlab/pull/932) |
+| 15 | [KG-31](#kg-31-update-automation-is-split-across-three-tools) | Three uncoordinated update mechanisms | Medium | Certain | M | Merged [#932](https://github.com/aljam/nixlab/pull/932) changes one of the three |
 | 16 | [KG-08](#kg-08-no-secret-rotation-schedule-or-inventory-of-record) | No rotation schedule or inventory | Medium | Certain | M | none |
 | 17 | [KG-19](#kg-19-unproven-direct-exposure-of-livekit) | LiveKit 7881/tcp is published on all addresses | Medium | Unverified | S | none |
 | 18 | [KG-06](#kg-06-two-fan-controllers-write-the-same-ipmi-register-on-r730) | Two fan controllers on `r730` | Medium | Unverified | S | none |
@@ -243,7 +243,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 ### KG-26 GitHub compromise equals fleet root
 
 - Evidence: every host runs `system.autoUpgrade` against `github:Aljam/nixlab` nightly. The `deploy` identity can rebuild hosts from `main`. Nothing verifies a commit signature or re-validates content between the repository and activation ([Security](SECURITY.md#trust-model)). The ruleset on `main` is not in the repository. Read from GitHub on 2026-12-04, it requires one status check (`Evaluate Nix checks`), no reviews and linear history, with no bypass actors ([Architecture](ARCHITECTURE.md#change-lifecycle)).
-- Impact: anyone able to push to `main`, or who steals a maintainer's GitHub session or token, controls root on all hosts within about a day. Pending [#932](https://github.com/aljam/nixlab/pull/932) adds auto-merge for the weekly lock update, which widens this if the required checks are weak.
+- Impact: anyone able to push to `main`, or who steals a maintainer's GitHub session or token, controls root on all hosts within about a day. Merged [#932](https://github.com/aljam/nixlab/pull/932) adds auto-merge for the weekly lock update once the owner configures its credentials, which widens this if the required checks are weak.
 - Recommendation: require reviews and the `Evaluate Nix checks` status on `main`, restrict who can merge, require signed commits and hardware-backed authentication on the owner account, and keep the update bot's token narrowly scoped. These are GitHub settings and are not representable in the repository.
 
 ### KG-27 Deploy tooling gaps
@@ -276,7 +276,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 - Evidence: `updates.yml`, `renovate.json` and `.github/dependabot.yml` all update dependencies. Renovate's `lockFileMaintenance` automerges. Whether the Renovate app is installed is not visible. The earlier [`UPDATES.md`](UPDATES.md) contradicted the code on several points. `GITHUB_TOKEN` pull requests do not start CI.
 - Impact: duplicate pull requests, unreviewed merges if Renovate is active, and a weekly PR that arrives without check results.
-- Pending: [#932](https://github.com/aljam/nixlab/pull/932) switches `updates.yml` to an App token or PAT with auto-merge. It needs the owner to create credentials.
+- Merged [#932](https://github.com/aljam/nixlab/pull/932) switches `updates.yml` to an App token or PAT with auto-merge. It does nothing useful until the owner creates the credentials and turns on Allow auto-merge ([Pending changes](PENDING-CHANGES.md#owner-actions)).
 - Recommendation: choose one tool for the lock file and one for Actions, and delete the other configuration.
 
 ### KG-32 CI gates are partly advisory

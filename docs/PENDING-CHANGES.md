@@ -26,7 +26,6 @@ All nine are drafts by `aljam`. Details are taken from the pull request descript
 | [#927](https://github.com/aljam/nixlab/pull/927) | `main` | Repairs the `host-baseline` collector (line continuations, journal size computation, audit directory, runs as root, case-insensitive `sshd -T` match) and removes the `failed_user_units` metric and `FailedUserUnits` alert. Module stays imported by no host | `r730xd` toplevel changes through the Prometheus rule file | Merge first in the host-baseline stack |
 | [#928](https://github.com/aljam/nixlab/pull/928) | `security/host-baseline-fix` (#927) | Imports `host-baseline.nix` in `modules/roles/server-core.nix` and sets `modules.features.host-baseline.enable = true` | r730, r730xd, r820 | Deploy one host first. Metrics and alerts become live on all three servers. See [Monitoring](MONITORING.md) |
 | [#930](https://github.com/aljam/nixlab/pull/930) | `main` | New option `modules.features.radio.crossfadeDuration` (default `3.0` seconds, `0.0` disables) wrapping every Liquidsoap playlist in `crossfade()` | r730xd | Rebuild r730xd, check `journalctl -u liquidsoap-radio`, listen across a track change |
-| [#932](https://github.com/aljam/nixlab/pull/932) | `main` | Rewrites `.github/workflows/updates.yml` to open `flake.lock` pull requests with a GitHub App or PAT token and enable auto-merge. Adds `docs/FLAKE-UPDATE-AUTOMATION.md` (already copied into this documentation set with a pending banner) and a review under `docs/code-reviews/`; edits `docs/UPDATES.md` and `docs/README.md` | None | [Owner actions](#owner-actions) first, or the workflow fails with its guard message |
 | [#935](https://github.com/aljam/nixlab/pull/935) | `main` | Deletes `modules/features/pgadmin.nix` and removes pgAdmin rows and the recovery section from `docs/runbooks/service-recovery-matrix.md`, `docs/audits/sops-secret-consumers.md` and `docs/audits/service-enable-flags.md`. Per its description the toplevel derivations of all five hosts are unchanged | None at build level | [Stale encrypted secrets](#stale-encrypted-secrets) |
 | [#939](https://github.com/aljam/nixlab/pull/939) | `security/host-baseline-fix` (#927) | Raises the `journalUsageLimitBytes` default from 1 GiB to 2 GiB to match `SystemMaxUse = "2G"`, and makes `JournalUsageHigh` use `nixlab_host_baseline_journal_usage_exceeded == 1` | r730xd (rule file) | Only meaningful once #928 enables the collector |
 | [#940](https://github.com/aljam/nixlab/pull/940) | `security/host-baseline-fix` (#927) | Registers `checks.<system>.host-baseline` in `flake.nix` and repairs `tests/host-baseline.nix` | None | The check builds a VM, so `security.yml` needs KVM on the runner to finish within its time limit. Check count rises from 49 to 50 |
@@ -47,7 +46,7 @@ flowchart LR
 ```
 
 - #928, #939 and #940 are based on the branch of #927. Merge #927 first. GitHub then retargets the others to `main`.
-- #922, #925, #930, #932 and #935 are independent of each other and of the host-baseline stack.
+- #922, #925, #930 and #935 are independent of each other and of the host-baseline stack.
 - #927, #928, #939 and #940 all touch the host-baseline module, its rule file or its audit page. If any of them is rebased independently, expect conflicts in `modules/features/host-baseline.nix`, `modules/features/prometheus/rules/host-baseline-rules.yml` and `docs/audits/host-baseline.md`.
 - Recommendation (not a repository fact): merge #928 after #927 and #940. Enabling the collector on three servers before the VM test exists removes the only automated evidence that it works.
 
@@ -57,9 +56,9 @@ These are things no pull request does and no documentation can do.
 
 | Pull request | Action | Where |
 |---|---|---|
-| #932 | Turn on repository setting Allow auto-merge | GitHub repository settings, General |
-| #932 | Create a GitHub App and add repository variable `FLAKE_BOT_CLIENT_ID` and secret `FLAKE_BOT_PRIVATE_KEY`, or add secret `FLAKE_UPDATE_PAT` | GitHub repository settings. Steps are in `docs/FLAKE-UPDATE-AUTOMATION.md` once merged |
-| #932 | Run `gh workflow run updates.yml -f auto_merge=false` once and inspect the result | Local shell |
+| merged #932 | Turn on repository setting Allow auto-merge | GitHub repository settings, General |
+| merged #932 | Create a GitHub App and add repository variable `FLAKE_BOT_CLIENT_ID` and secret `FLAKE_BOT_PRIVATE_KEY`, or add secret `FLAKE_UPDATE_PAT` | GitHub repository settings. Steps are in [`FLAKE-UPDATE-AUTOMATION.md`](FLAKE-UPDATE-AUTOMATION.md) |
+| merged #932 | Run `gh workflow run updates.yml -f auto_merge=false` once and inspect the result | Local shell |
 | #928 | Deploy to one server first and run `systemctl start nixlab-host-baseline.service`, then check its status | Target host |
 | #925 | Verify GPU inference after deploy | r730 |
 | #922, #935, merged #921 and #933 | Remove stale entries from encrypted files | See next section |
@@ -87,7 +86,6 @@ Documentation can not confirm any of this, because reading the encrypted files i
 | #927 | [Modules](MODULES.md) `host-baseline` row, [Hosts](HOSTS.md), [Known gaps](KNOWN-GAPS.md) KG-29 and KG-20 |
 | #928 | [Hosts](HOSTS.md), every host page under [`hosts/`](hosts/), [Monitoring](MONITORING.md), [Known gaps](KNOWN-GAPS.md) KG-29 |
 | #930 | [`hosts/r730xd.md`](hosts/r730xd.md) radio section |
-| #932 | [Updates](UPDATES.md), [Architecture](ARCHITECTURE.md), [Security](SECURITY.md), [Known gaps](KNOWN-GAPS.md) |
 | #935 | [Modules](MODULES.md) orphan row, [Secrets](SECRETS.md) pgAdmin row, [Known gaps](KNOWN-GAPS.md) KG-29 |
 | #939 | [Known gaps](KNOWN-GAPS.md) |
 | #940 | [Testing and CI](TESTING-AND-CI.md) (check count and unregistered list), [`../tests/README.md`](../tests/README.md), [Modules](MODULES.md), [Known gaps](KNOWN-GAPS.md) |
@@ -100,11 +98,12 @@ rg -n "Pending PR|Pending PRs|pending PR|Pending \[#" README.md CACHIX.md tests/
 
 ## Merged since the baseline
 
-These fourteen pull requests merged after the documentation work started and are already reflected in the pages.
+These fifteen pull requests merged after the documentation work started and are already reflected in the pages.
 
 | PR | Effect on `main` |
 |---|---|
 | [#920](https://github.com/aljam/nixlab/pull/920) | Adds `docs/code-reviews/2026-12-04-kiss-dry-review.md`, a review written at an older commit. Finding R-S2 (inert desktop firewall rules) is resolved by #931, and its pull requests #918 and #919 merged, while #917 was closed |
+| [#932](https://github.com/aljam/nixlab/pull/932) | `updates.yml` opens the `flake.lock` pull request with a GitHub App or PAT token and enables squash auto-merge. Adds `docs/FLAKE-UPDATE-AUTOMATION.md` and a review under `docs/code-reviews/`. Needs the owner actions below before the first run |
 | [#918](https://github.com/aljam/nixlab/pull/918) | `flake.nix` shares one `deployPreflight` guard between the `deploy` and `deploy-plan` apps |
 | [#919](https://github.com/aljam/nixlab/pull/919) | `modules/features/opencode-secret.nix` declares its three secrets through `mkSecret` (same owner and mode) |
 | [#921](https://github.com/aljam/nixlab/pull/921) | Removes the disabled `qwen-inference` module and its import in `hosts/r730/configuration.nix` |
@@ -129,11 +128,4 @@ Pull requests #911 to #914 and #916 were already in the baseline.
 
 ## Merge conflicts with this documentation set
 
-Trial merges of every open pull request into this branch (made before merging this branch) found one conflicting pull request:
-
-| Pull request | Files in common | Resolution |
-|---|---|---|
-| #932 | `docs/README.md`, `docs/UPDATES.md`, `docs/FLAKE-UPDATE-AUTOMATION.md` (added by both) | This documentation set adds a copy of `docs/FLAKE-UPDATE-AUTOMATION.md` with a pending banner, and keeps its own `docs/README.md` and `docs/UPDATES.md`. When #932 is brought up to date with `main`, keep `main`'s `docs/README.md` and `docs/UPDATES.md`, drop the stale `MAIL.md` line that #932 still carries, and take #932's version of `docs/FLAKE-UPDATE-AUTOMATION.md` without the banner |
-| #927, #928, #935 | `docs/audits/*`, `docs/runbooks/*` | This documentation set does not rewrite those files. No conflict |
-
-After #932 merges, delete the pending banners in `docs/FLAKE-UPDATE-AUTOMATION.md`, `docs/UPDATES.md` and the `Pending PR` notes in [Architecture](ARCHITECTURE.md#change-lifecycle) and [Known gaps](KNOWN-GAPS.md).
+The documentation set merged in #941. #932 was brought up to date with `main` before merging and no other open pull request edits the documents it rewrote. #922, #925, #930 and #935 touch no documentation other than the audit and runbook pages that #935 edits.

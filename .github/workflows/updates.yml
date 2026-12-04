@@ -1,58 +1,152 @@
 name: Updates
 
+# Weekly `nix flake update`, delivered as a pull request that auto-merges
+# (squash) once the required status check passes. Merging does not deploy.
+# Setup, token scopes and troubleshooting: docs/FLAKE-UPDATE-AUTOMATION.md
+
 on:
   schedule:
     # Mondays at 09:00 UTC.
     - cron: "0 9 * * 1"
   workflow_dispatch:
+    inputs:
+      auto_merge:
+        description: "Enable auto-merge on the update pull request"
+        type: boolean
+        default: true
 
+# GITHUB_TOKEN is read-only here. It cannot be used to push or open the pull
+# request: events created with it do not start other workflows, so the required
+# "Evaluate Nix checks" status would never be reported and the PR would never
+# merge. A GitHub App token (preferred) or a fine-grained PAT is used instead.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
+env:
+  BRANCH: chore/flake-update
+
 jobs:
   update-flake-lock:
+    name: Update flake.lock
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Update flake lock
-        run: nix flake update
-
-      - name: Create update pull request
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Update flake inputs
         run: |
+          set -euo pipefail
+          nix flake update 2>&1 | tee "$RUNNER_TEMP/flake-update.log"
+
+      - name: Detect changes
+        id: diff
+        run: |
+          if git diff --quiet -- flake.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "flake.lock is already up to date; no pull request needed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Preferred: short-lived GitHub App installation token limited to the two
+      # permissions this job needs. Skipped when FLAKE_BOT_CLIENT_ID is unset,
+      # in which case the FLAKE_UPDATE_PAT secret is used instead.
+      - name: Create GitHub App token
+        id: app-token
+        if: steps.diff.outputs.changed == 'true' && vars.FLAKE_BOT_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FLAKE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.FLAKE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Require a push token
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          PUSH_TOKEN: ${{ steps.app-token.outputs.token || secrets.FLAKE_UPDATE_PAT }}
+        run: |
+          if [ -z "$PUSH_TOKEN" ]; then
+            echo "::error::No token available. Set the FLAKE_BOT_CLIENT_ID variable and FLAKE_BOT_PRIVATE_KEY secret (GitHub App), or the FLAKE_UPDATE_PAT secret. See docs/FLAKE-UPDATE-AUTOMATION.md."
+            exit 1
+          fi
+
+      - name: Commit and push update branch
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.FLAKE_UPDATE_PAT }}
+        run: |
+          set -euo pipefail
+
+          # Let git read the token from GH_TOKEN at push time. Nothing is
+          # written to disk or passed on a command line.
+          gh auth setup-git --hostname github.com --force
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          branch="chore/flake-update"
-          git checkout -b "$branch"
-
-          if git diff --quiet; then
-            echo "No flake.lock changes; skipping pull request."
-            exit 0
-          fi
-
+          git switch -c "$BRANCH"
           git add flake.lock
-          git commit -m "chore: update flake lock"
-          git push --force origin "$branch"
+          git commit -m "chore: update flake.lock"
 
-          existing=$(gh pr list --head "$branch" --state open --json number --jq 'length')
-          if [ "$existing" -eq 0 ]; then
-            gh pr create \
-              --base main \
-              --head "$branch" \
-              --title "chore: update flake lock" \
-              --body "Automated weekly nix flake update. Review the changed inputs, run nix flake check, and build the affected hosts before merging."
+          # The branch belongs to this workflow and is rebuilt from main on
+          # every run, so a force push is expected.
+          git push --force origin "$BRANCH"
+
+      - name: Open or update pull request
+        id: pr
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.FLAKE_UPDATE_PAT }}
+          TITLE: "chore: update flake.lock"
+        run: |
+          set -euo pipefail
+
+          {
+            echo "Automated weekly \`nix flake update\`."
+            echo
+            echo "Auto-merge (squash) is enabled and waits for the required status check. Merging does not deploy; hosts are deployed manually. See docs/UPDATES.md."
+            echo
+            echo "<details><summary>Updated inputs</summary>"
+            echo
+            echo '```'
+            head -c 50000 "$RUNNER_TEMP/flake-update.log"
+            echo '```'
+            echo
+            echo "</details>"
+          } > "$RUNNER_TEMP/pr-body.md"
+
+          pr="$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$pr" ]; then
+            url="$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/pr-body.md")"
+            pr="${url##*/}"
+          else
+            gh pr edit "$pr" --title "$TITLE" --body-file "$RUNNER_TEMP/pr-body.md"
           fi
+
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+          echo "Pull request: #$pr" >> "$GITHUB_STEP_SUMMARY"
+
+      # Squash is required: the "Protect main" ruleset enforces linear history.
+      # Equivalent to peter-evans/enable-pull-request-automerge with
+      # merge-method: squash, without adding a third-party action.
+      - name: Enable auto-merge
+        if: >
+          steps.diff.outputs.changed == 'true' &&
+          (github.event_name == 'schedule' || inputs.auto_merge)
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.FLAKE_UPDATE_PAT }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: gh pr merge "$PR_NUMBER" --auto --squash

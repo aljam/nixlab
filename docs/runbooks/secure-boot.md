@@ -119,7 +119,7 @@ Goal: remove the factory Platform Key so the firmware accepts new keys ("Setup M
 
 | Vendor | Where to look |
 |---|---|
-| ASUS | Boot (or Advanced, Boot) > Secure Boot. Set Secure Boot Mode to Custom if offered, then Key Management > Clear Secure Boot keys, or Reset to Setup Mode ([ASUS FAQ](https://www.asus.com/ca-en/support/faq/1049829/), [ASUS FAQ](https://www.asus.com/us/support/faq/1057025/)) |
+| ASUS | Boot > Secure Boot (some boards: Security > Secure Boot). Set OS Type to Windows UEFI mode first: Secure Boot Mode (Standard or Custom) only appears then, and Key Management only appears with Custom ([ASUS boot features](https://dlcdnet.asus.com/pub/ASUS/mb/LGA1155/MAXIMUS_V_EXTREME/DE119_ASUS_Exclusive_Boot_Features_ROG.pdf)). Then Key Management > Clear Secure Boot Keys, or Reset To Setup Mode, and confirm. Do all of it in one firmware session, without saving in between: with OS Type on Windows UEFI mode and the factory keys still present the board enforces Secure Boot. State then reads Setup ([ASUS FAQ](https://www.asus.com/ca-en/support/faq/1049829/), [ASUS FAQ](https://www.asus.com/us/support/faq/1057025/), [sbctl ASUS example](https://github.com/Foxboron/sbctl/blob/master/docs/workflow-example.md)). If neither option exists, delete the Platform Key under PK Management ([Lanzaboote docs](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/getting-started/enable-secure-boot.md)) |
 | MSI | Settings > Security > Secure Boot. Set Secure Boot Mode to Custom, disable "Provision Factory Default keys", then "Delete all Secure Boot variables" ([Lanzaboote issue 481](https://github.com/nix-community/lanzaboote/issues/481)). Also check the Image Execution Policy ([sbctl issue 181](https://github.com/Foxboron/sbctl/issues/181)) |
 | Gigabyte | Boot > Secure Boot > Secure Boot Mode: Custom > Key Management > Reset to Setup Mode. Not verified for desktop boards |
 | ASRock | Security > Secure Boot, Custom mode, Key Management. Not verified |
@@ -145,7 +145,7 @@ sudo sbctl enroll-keys --microsoft
 
 ## Step 7: Verify
 
-Reboot into the firmware setup again (`systemctl reboot --firmware-setup`) and make sure Secure Boot is enabled. On ASUS boards that usually means OS Type "Windows UEFI Mode" ([Lanzaboote docs](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/getting-started/enable-secure-boot.md)). Save and exit, then:
+Reboot into the firmware setup again (`systemctl reboot --firmware-setup`) and make sure Secure Boot is enabled. On ASUS boards OS Type is already "Windows UEFI mode" from Step 5, so enrolling the keys in Step 6 turns enforcement on at the next boot ([Lanzaboote docs](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/getting-started/enable-secure-boot.md)). On ASUS use `--microsoft` alone and skip `--firmware-builtin`: one [user report](https://discuss.cachyos.org/t/limine-and-secure-boot-step-by-step-instructions/32468) says it creates duplicate entries and a Secure Boot violation, which is not verified here. Save and exit, then:
 
 ```bash
 sudo bootctl status | grep -i 'secure boot'   # want: enabled (user)

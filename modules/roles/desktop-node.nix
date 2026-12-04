@@ -39,6 +39,11 @@
 
   networking.networkmanager.enable = true;
 
+  # A desktop app can rewrite ~/.gtkrc-2.0 as a regular file. Home Manager then
+  # backs it up on the next activation and fails when the old `.hm-backup` copy
+  # still exists, which leaves the whole user environment unapplied.
+  home-manager.overwriteBackup = true;
+
   services.scx-loader = {
     enable = true;
     config = {

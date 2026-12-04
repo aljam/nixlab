@@ -21,7 +21,7 @@ let
       name: _:
       let
         id = builtins.head (builtins.split "\\." name);
-        mxc = mxcMap.${name} or null;
+        mxc = (mxcMap.${name} or { }).mxc or null;
       in
       {
         id = id;

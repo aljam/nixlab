@@ -33,7 +33,7 @@ Each `.m3u` had one `#EXTINF` line with the em dash and no playlist name. The pe
 
 ## Changes
 
-### Stream metadata (restarts Icecast and Liquidsoap) — #PR1
+### Stream metadata (restarts Icecast and Liquidsoap) — #949
 
 `modules/features/radio.nix` only.
 
@@ -43,7 +43,7 @@ Each `.m3u` had one `#EXTINF` line with the em dash and no playlist name. The pe
 
 The rendered Icecast and Liquidsoap templates differ from before only by the new names and four `<charset>` lines.
 
-### Playlists and media session (static, no service restart) — #PR2
+### Playlists and media session (static, no service restart) — #950
 
 - `mkPlaylist` in `radio-visualizer.nix` builds every `.m3u` from one template: `#EXTM3U`, `#PLAYLIST:<name>`, `#EXTINF:-1,<name>`, then the stream URL. The title is ASCII and identical to the Icecast name. [VLC splits an `Artist - Title` entry at the hyphen](https://github.com/videolan/vlc/blob/master/modules/demux/playlist/m3u.c), so it shows artist `Derezzed Radio` and title `vaporwave` until the stream's own title arrives. VLC also reads `#PLAYLIST`. Other directives such as `#EXTGENRE` are not read by VLC, so they are left out.
 - The page sets `MediaMetadata` from the same now-playing JSON it already polls: title is the track, artist is the artist, album is `Derezzed Radio - <station>`. It falls back to the station name when a field is empty and only updates when the values change, so the 5 s poll does not refresh the OS notification.

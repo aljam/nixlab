@@ -151,11 +151,34 @@ Reboot into the firmware setup again (`systemctl reboot --firmware-setup`) and m
 sudo bootctl status | grep -i 'secure boot'   # want: enabled (user)
 sudo sbctl status                        # Installed, Setup Mode disabled, Secure Boot enabled
 cat /sys/kernel/security/lockdown        # still [none]?
-ls -l /sys/firmware/efi/efivars/dbx-*    # size well above a few dozen bytes
+ls -l /sys/firmware/efi/efivars/dbx-*    # must exist; about 14 KB after a current Microsoft update
 fwupdmgr security                        # fwupd is enabled on desktops; HSI summary
 ```
 
-If `dbx` is tiny, the firmware dropped the revocation list. In that case use `fwupdmgr get-devices` and `fwupdmgr update` to look for a UEFI dbx update, or restore factory keys in the firmware and repeat Step 5.
+If `dbx` is missing or tiny, the firmware dropped the revocation list. This happened on navi: ASUS "Clear Secure Boot Keys" removes dbx, and `sbctl enroll-keys` writes only PK, KEK and db, so nothing puts it back. Secure Boot still works without it, but revoked Microsoft-signed bootloaders would still be trusted. Repair it:
+
+1. Try fwupd first. Releases from 2.1.9 on should offer a dbx update when the variable is absent ([fwupd issue 11057](https://github.com/fwupd/fwupd/issues/11057), [fix](https://github.com/fwupd/fwupd/pull/11063)):
+
+   ```bash
+   sudo fwupdmgr refresh --force
+   sudo fwupdmgr get-devices | grep -A12 'UEFI dbx'
+   sudo fwupdmgr update
+   ```
+
+2. If fwupd offers nothing, write Microsoft's update, which is signed with the Microsoft KEK that `--microsoft` enrolled. Pin a commit and check the hash:
+
+   ```bash
+   cd "$(mktemp -d)"
+   curl -sLO https://raw.githubusercontent.com/microsoft/secureboot_objects/f75f97f6da5ca70ac23c7daf12cac069131601aa/PostSignedObjects/DBX/amd64/DBXUpdate.bin
+   sha256sum DBXUpdate.bin   # 2089e3125e611376cb44326b5765674255443b2484f88de97251939d18055f68
+   sudo nix run nixpkgs#efitools -- efi-updatevar -a -f DBXUpdate.bin dbx
+   ```
+
+   The method comes from a [community post](https://www.reddit.com/r/archlinux/comments/1wykfgj/psa_if_you_enrolled_your_own_secure_boot_keys/). A write the firmware rejects changes nothing.
+
+3. Recheck `ls -l /sys/firmware/efi/efivars/dbx-*`.
+
+Writing dbx changes PCR 7, which matters only if a TPM is sealed to it.
 
 Lanzaboote signs the fwupd EFI application with the same key, so firmware updates through fwupd continue to work ([Lanzaboote module](https://github.com/nix-community/lanzaboote/blob/v1.2.0/nix/modules/lanzaboote.nix)). The first firmware update after enabling Secure Boot is not tested here. Run one while you are at the machine.
 

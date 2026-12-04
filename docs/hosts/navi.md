@@ -56,7 +56,7 @@ Tailscale runs with `useRoutingFeatures = "both"` and `--accept-routes=true`. `b
 | NAS mount | `/mnt/share` as CIFS from the NAS through `nas-mount.nix`, using the `nas-credentials` secret, `noperm` and no explicit SMB version |
 | OpenCode | Configured by `users/aljam/modules/core/opencode.nix`. Reads API keys from `/run/secrets` at launch so they never enter the Nix store. Providers: Perplexity Agent API, a local Qwen endpoint (removed by [#922](https://github.com/aljam/nixlab/pull/922)) and `inkling-local`, which uses plain HTTP to the r730 address on port 8002 ([r730](r730.md#network-exposure)) |
 | Deploy key | `deploy-keychain.nix` starts `keychain` for `~/.ssh/nixlab_deploy` in interactive fish shells. It is used to reach the servers with `nix run .#deploy` |
-| Auto-upgrade | Daily from `github:Aljam/nixlab`, no reboot ([Updates](../UPDATES.md)) |
+| Auto-upgrade | Daily from `github:Aljam/nixlab/release`, no reboot ([Updates](../UPDATES.md)) |
 
 ## Secrets
 

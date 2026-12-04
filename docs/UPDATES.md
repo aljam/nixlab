@@ -19,11 +19,11 @@ State described: `main` at `abb49ec`, from static reading. Changes proposed by o
 
 ## Principle
 
-Updates are reviewed through pull requests. Merging to `main` is also a deployment: every host runs `system.autoUpgrade` against `github:Aljam/nixlab` every night ([Security](SECURITY.md#automatic-upgrades)). The earlier statement in this file that unattended upgrades must not be enabled was wrong. `modules/features/automatic-updates.nix` asserts that auto-upgrade is enabled and that `allowReboot` is false.
+Updates are reviewed through pull requests. Merging to `main` is also a deployment: every host runs `system.autoUpgrade` against `github:Aljam/nixlab/release` every night ([Security](SECURITY.md#automatic-upgrades)). The earlier statement in this file that unattended upgrades must not be enabled was wrong. `modules/features/automatic-updates.nix` asserts that auto-upgrade is enabled and that `allowReboot` is false.
 
 Consequences for update practice:
 
-- A lock-file pull request that merges at 09:00 UTC reaches every host at about 04:00 the next night unless someone stops it. Review before merging, not after.
+- A lock-file pull request that merges at 09:00 UTC reaches every host at about 04:00 the next night, provided CI passes on the merge commit. A commit whose CI run fails is not promoted and hosts stay on the previous `release`. Review before merging, not after.
 - There is no staged rollout. All five hosts follow `main` on the same schedule.
 - The kernel and some services need a manual reboot or restart after an upgrade because `allowReboot = false`.
 
@@ -112,8 +112,25 @@ Two paths exist; both are described in [Deployment](DEPLOYMENT.md#two-delivery-p
 
 | Path | When | Notes |
 |---|---|---|
-| Nightly `nixos-upgrade.service` | 04:00 plus up to 30 minutes, every host | Automatic. A build failure leaves the host on its current generation. Check `journalctl -u nixos-upgrade.service` |
+| Nightly `nixos-upgrade.service` | 04:00 plus up to 30 minutes, every host | Automatic, from the `release` branch. A build failure leaves the host on its current generation. Check `journalctl -u nixos-upgrade.service` |
 | `nix run .#deploy -- <rev> <host>...` | On demand, from a checkout of `main`, for `r820`, `r730` and `r730xd` | Runs preflight, then asks the host to rebuild at that revision ([Deployment](DEPLOYMENT.md#deploy)) |
+
+`release` is a branch that only the `promote` job in `ci.yml` moves. After a push to `main`, once `summary` passes (format, evaluation, and `build-hosts` for the affected hosts), the job fast-forwards `release` to that commit. Every push to `main` builds all five hosts, so a promoted commit has been built for every host. If CI fails or is cancelled, `release` stays where it was. Operator pushes (`nix run .#deploy`) still take the tip of `main`.
+
+Protect `release` in GitHub, or anyone with write access can push to it and skip CI. Owner action, run once with admin rights (the Actions app id 15368 is the one the `Protect main` status check uses; adding it as a bypass actor is untested):
+
+```console
+gh api repos/aljam/nixlab/rulesets -X POST --input - <<'JSON'
+{
+  "name": "Protect release",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["refs/heads/release"], "exclude": [] } },
+  "bypass_actors": [{ "actor_id": 15368, "actor_type": "Integration", "bypass_mode": "always" }],
+  "rules": [{ "type": "creation" }, { "type": "update" }, { "type": "deletion" }, { "type": "non_fast_forward" }]
+}
+JSON
+```
 
 After either path, check `systemctl --failed` and the host-specific health checks in [`hosts/`](HOSTS.md#roles). Deploy to a desktop only when you can sit at it.
 

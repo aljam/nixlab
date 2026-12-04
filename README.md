@@ -9,7 +9,7 @@
 
 Nixlab is a single Nix flake that defines five NixOS machines: two desktops and three rack servers. It also defines the secrets policy, monitoring, tests and CI that keep them consistent. The repository is the source of truth for the fleet. `main` is the production branch.
 
-> **Read this before merging to `main`.** Every host runs `system.autoUpgrade` against `github:Aljam/nixlab` daily at 04:00 (30 minute random delay, no automatic reboot). A merge to `main` therefore reaches the whole fleet within about a day even if nobody runs the `deploy` app. See [Deployment](docs/DEPLOYMENT.md#two-delivery-paths).
+> **Read this before merging to `main`.** Every host runs `system.autoUpgrade` against `github:Aljam/nixlab/release` daily at 04:00 (30 minute random delay, no automatic reboot). CI moves `release` to a `main` commit once that commit's run passes, so a merge to `main` reaches the whole fleet within about a day even if nobody runs the `deploy` app. See [Deployment](docs/DEPLOYMENT.md#two-delivery-paths).
 
 ## Hosts
 

@@ -129,7 +129,8 @@ flowchart TD
   C --> D
   D -->|merge| E[main]
   E --> F[ci.yml build-hosts: build 5 hosts, push closures to Cachix]
-  E --> G[Daily 04:00 system.autoUpgrade on every host]
+  F --> P[promote: fast-forward release when CI passes]
+  P --> G[Daily 04:00 system.autoUpgrade on every host, from release]
   E --> H[Operator runs nix run .#deploy for servers]
 ```
 

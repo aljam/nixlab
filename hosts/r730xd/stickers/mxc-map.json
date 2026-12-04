@@ -1,0 +1,746 @@
+{
+  "BumOfHate.png": {
+    "mxc": "mxc://matrix.derezzed.info/seCaWZHlVyFnnybpDlJcZnrf",
+    "sha256": "ac1b8e700ee82f818afd91ec4c1ab4238158836bf85b81e11b2bef286454a056"
+  },
+  "DSBeetus.png": {
+    "mxc": "mxc://matrix.derezzed.info/PUyOHFntsGcVfRTEbgollZiP",
+    "sha256": "b651e4c175124ffb2b96d472cfefedcf909e2d71a42d352905c0aa0b0433c97f"
+  },
+  "DSP-joyless-hat.png": {
+    "mxc": "mxc://matrix.derezzed.info/aUynVVDAMRECjZeVRPNCudVO",
+    "sha256": "4263911d3aa32158c9a405e1478ad5bdc171170e33f775c42299b3937de722b8"
+  },
+  "DSP-platinum.png": {
+    "mxc": "mxc://matrix.derezzed.info/dVhDoiMlSEmmlzDMAYCXrUVm",
+    "sha256": "19d599c0cdbdfe65c1a43fdad2db0bed839094322cdbd68aa41e903ceace4d8f"
+  },
+  "DSP-pray.png": {
+    "mxc": "mxc://matrix.derezzed.info/pHiRUvHnnxVqPypTvbcfyicY",
+    "sha256": "d7ed0e55360e5fbc12246bf7b0e3675fb43419df041b687820f711e758c6426d"
+  },
+  "DSPanic.png": {
+    "mxc": "mxc://matrix.derezzed.info/lFHklHFkdrvozXmaFXTAvaZY",
+    "sha256": "cac855604031a51ee48c14d1dcf187fbc99a5c694005bdb922d916bef260e366"
+  },
+  "DSParanoid.png": {
+    "mxc": "mxc://matrix.derezzed.info/BTmRUKBLBqcNOCTfaPFyOxWK",
+    "sha256": "8db55f2bff5ed3181a994f78c4f75d22deaf505c81675a1963760dcfeff2c4d5"
+  },
+  "DSPenis.png": {
+    "mxc": "mxc://matrix.derezzed.info/HndqchrxDxpnPZQyYVLvmXLR",
+    "sha256": "d8191a66cb86879aaa7abdee308f4fe6a7d3e84179fa928303b1d4b1f55082f3"
+  },
+  "DSPray.png": {
+    "mxc": "mxc://matrix.derezzed.info/UNaBxJBQHGAMueYNiYyFeDuF",
+    "sha256": "bea43b97c537fdedf40e88d208ca782282799f2d1db4bc49157e8aa7d10ffb57"
+  },
+  "DbugE.png": {
+    "mxc": "mxc://matrix.derezzed.info/RuSohETZRjQLBqFdBLwWFBfJ",
+    "sha256": "9dd4e08d3bc9cac9aff85be5295200e7efb117a72851e2633c18a51dccfb5288"
+  },
+  "Dthumb.png": {
+    "mxc": "mxc://matrix.derezzed.info/eYBKYEGQWqoXFzglxrPLsDPO",
+    "sha256": "10a958bca1d70288301dfdfe9397f1c7a231aaa9235ff038a0ab4f897614d3f8"
+  },
+  "FeelsDSPman.png": {
+    "mxc": "mxc://matrix.derezzed.info/nfPfntWmwQbCvApCWemNVVPq",
+    "sha256": "cdedbbd19260fb1294d0c7abe722d9e9291dac472e448a51c573a6c88bbed1b3"
+  },
+  "KEK.png": {
+    "mxc": "mxc://matrix.derezzed.info/ExtpyhallJlpHdKEwHagVpLZ",
+    "sha256": "b6429436bbf28479f036b2d47b7948047a3a585d26b8a1947738324811c38d23"
+  },
+  "KEKW.png": {
+    "mxc": "mxc://matrix.derezzed.info/QiWmcJFgxwfXkqijpkhzSjui",
+    "sha256": "bba45f957a4a0a72a64003fa5819bea23640e930b7b7588226449c6cd79b6931"
+  },
+  "LUL.png": {
+    "mxc": "mxc://matrix.derezzed.info/AzKwIyJhbQvtOIuxtHpajdsz",
+    "sha256": "7ff5320c41fa25747e526f2895b762fbe7311debdf2f4caa94af869bc8df4fcc"
+  },
+  "Mutahar.png": {
+    "mxc": "mxc://matrix.derezzed.info/dkIZBtYrRdkBAWPCEZTjcAyB",
+    "sha256": "04345634b80ac5a1b91db55cee0c121d97ec731da127f1d010a304fe0d018c6a"
+  },
+  "NS_DrunkMoney.gif": {
+    "mxc": "mxc://matrix.derezzed.info/kHVRIiTAUoEbtiZDaDEtdZJU",
+    "sha256": "6cce83d2e74217996afd4afa9af626e949a42fb4d24879dfafdb2e74b0d2876f"
+  },
+  "NS_MoneyDab.gif": {
+    "mxc": "mxc://matrix.derezzed.info/QGxayhPcOwugFlizIMoTEbCj",
+    "sha256": "adf6ae6f57e5b749f53b7eb9ee1d51f5b04823e7298dfa3df14d4713e2226641"
+  },
+  "NS_MoneyFinger.gif": {
+    "mxc": "mxc://matrix.derezzed.info/OABuEYNhZFXEggXZSiQSXJgE",
+    "sha256": "a0aa8d9ec95d60e255a6af456c067e6b2aa9b91e9590077e97cd273b43861f24"
+  },
+  "NS_MoneyPoint.gif": {
+    "mxc": "mxc://matrix.derezzed.info/LiDUhmisTCpNccdCOVJczsZU",
+    "sha256": "58afabf2992afd9895f1f743428ecb2b539c790104c08d7504889ed6878fbbef"
+  },
+  "NS_MoneyShake.gif": {
+    "mxc": "mxc://matrix.derezzed.info/MaPPhzsOpGGyvkjFNMKeRQOi",
+    "sha256": "c4561bfa1f7b3c17904d5b4e34147c9e4e5c8a48c55e1d35ad8f20acaf42d87f"
+  },
+  "NS_MoneySmug.gif": {
+    "mxc": "mxc://matrix.derezzed.info/eHZUHrRIwoeGOcdnXgBDHctU",
+    "sha256": "d42d1bdeb6f11737786e0c3310998b9e816b45659f54108db10fe7c499900ea2"
+  },
+  "NS_NotLikeMoney.gif": {
+    "mxc": "mxc://matrix.derezzed.info/fthZhXNQPRyvJfyXigXOcyjo",
+    "sha256": "8e18012cb93e92f55facf76519cc0b9e4557e8bb16c7904ca33679c99bebb911"
+  },
+  "NS_NotLikeThis.png": {
+    "mxc": "mxc://matrix.derezzed.info/EepgAdplwdOveDbPQDqQDsrf",
+    "sha256": "945156bdf27bfecc101f1834737fcd870409bd24121f0d0040757cfa64847b45"
+  },
+  "NS_TheoRee.gif": {
+    "mxc": "mxc://matrix.derezzed.info/hpawyvlCfnMAILRjlzoFyztF",
+    "sha256": "292a6968b2d09be5a7d2a9c3f70e7dcb6dbd73a79cf9badcb803f350dd87a448"
+  },
+  "NS_TheoThink.gif": {
+    "mxc": "mxc://matrix.derezzed.info/svLNtVBNAAwwyYkKJOiDqAsS",
+    "sha256": "10d8a05ac4d9275b5c8f5c231e005e8e28e09073254b9e0326de03d5b67c13c0"
+  },
+  "PigChamp.png": {
+    "mxc": "mxc://matrix.derezzed.info/JUAYGWoKhwwLLVCUQCHpxEvt",
+    "sha256": "a38b8d62f2d85a4daabed720d895e9b0249b7f807da3a834f05edf6850969d8e"
+  },
+  "PigChamp2.png": {
+    "mxc": "mxc://matrix.derezzed.info/fGdkgqSmnCpbDpqEhYgVZgIt",
+    "sha256": "b0311fe913775a606c315f1e00d21976a51f226d681ee31dda554255dbfb7f2d"
+  },
+  "Powder-That-Makes-You-Say-Real.png": {
+    "mxc": "mxc://matrix.derezzed.info/kTQkfvmDyQrZWuaXgNpFAqOS",
+    "sha256": "5ff29ead315749d03ce4ae59aed77b279dfcd2bfd41191681861cb66a470bf3c"
+  },
+  "REEEEEEEEE.png": {
+    "mxc": "mxc://matrix.derezzed.info/QDfePUoGcvoSASVsixHttMuH",
+    "sha256": "0824309e89792324a1f2d55246d6d77e316b88b016e227d6910728e1fcd65518"
+  },
+  "RedemptionPog.png": {
+    "mxc": "mxc://matrix.derezzed.info/VsWPGyGokASlNifdCrNmEQGO",
+    "sha256": "dffa95043a7f1e078709fdbdf83193bd9a3960f6a1cc0969c7d6e0805bdb265c"
+  },
+  "SalvagnoThumb.png": {
+    "mxc": "mxc://matrix.derezzed.info/gZGYvcgkPGkowhVkbVjlGZoq",
+    "sha256": "05aaaf350dd5593ace674bf6533d732374da746385d74dc83d328e09fa0a1358"
+  },
+  "Stroke-Pig.png": {
+    "mxc": "mxc://matrix.derezzed.info/LByptcLvofDlwXVIlaDqGVUx",
+    "sha256": "96897b6782d49d5ab3f5e671468c37db93a3fcc15d40c23e7e38997feeeaa508"
+  },
+  "UwU.png": {
+    "mxc": "mxc://matrix.derezzed.info/FjXGpPwKvfETMciLAfXdCjyb",
+    "sha256": "db3d44f83d5376c4f13d57c7123528b1d57541a4b66c5c73d44504e863913c3c"
+  },
+  "WCEGTDATW.png": {
+    "mxc": "mxc://matrix.derezzed.info/bdBsTyOSGvgjNeRtVfczAACK",
+    "sha256": "68b3f241f75af0479ab532657078221291b10d5a4fac4db60bd24a6e1dfb6897"
+  },
+  "Where-Are-You-Going-With-This.jpg": {
+    "mxc": "mxc://matrix.derezzed.info/KMAnoZKUEgfVQTYLPsKIImWJ",
+    "sha256": "10e2d29e0c51dfcedc9c58a8477327cfd8d6b25c3cdba60fe2051a6e0fa306d5"
+  },
+  "adam-doubt.png": {
+    "mxc": "mxc://matrix.derezzed.info/IydwnBFGbaBqkMzGQSkOKuBQ",
+    "sha256": "56cea9be45198270b7ffe276bb4de1b08f1cecc4abd60401ec4ea5de8e50160e"
+  },
+  "adam.png": {
+    "mxc": "mxc://matrix.derezzed.info/HrqYePwSMqUeqfCGCgZdmOAQ",
+    "sha256": "0450cff2d2dc663d7056f772c3b27ec75bc30a8b680a9c7e116093a6455d93b4"
+  },
+  "alien.png": {
+    "mxc": "mxc://matrix.derezzed.info/oZlMYQtUXUfShnuGwDkWXxza",
+    "sha256": "5bf933aac2762eeb53e775a041955cb04f83f5f8d2bc397c967f40929471dfec"
+  },
+  "angryJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/EVxrywkleByzGHeCXNrmVRgD",
+    "sha256": "c205eb1a4bf6c1a0b50c5fb820cf9dfa064ed1a9fc723805389e877b791f6449"
+  },
+  "ayyylmao.gif": {
+    "mxc": "mxc://matrix.derezzed.info/ATBYUiesGuSoNNKfNbxkuADg",
+    "sha256": "b45e48df03511334ce55b52ec5d1276cc30ca014dfef7aa9c1e7be1e86641708"
+  },
+  "baby-bottle.png": {
+    "mxc": "mxc://matrix.derezzed.info/cpcnUGrXpGeQkViKzhrDjeAj",
+    "sha256": "ebaedbc91164ba6e089550151470c7714026f18de33dfdeb23da64b1f9202f69"
+  },
+  "blackJasper.png": {
+    "mxc": "mxc://matrix.derezzed.info/ZQRkUUZTXcjhULPbKJUcRrFf",
+    "sha256": "bb80605c5fd0dec0a9641d1934b20924816f4104af7892158b8a2ef3f4b62a38"
+  },
+  "blackdood.png": {
+    "mxc": "mxc://matrix.derezzed.info/LglzPYvfhaGFVOgDprnSxGxo",
+    "sha256": "850c8b4cc5a7af9af81e2b135e3abd12cd89ac02893aa6d939cde07cf8ea1148"
+  },
+  "boogie.png": {
+    "mxc": "mxc://matrix.derezzed.info/kFJuupHqGWBWyeedpvXZbLFd",
+    "sha256": "28ef18434ccc541a05b072b945f32f8ab79762384a63a954a843daabe9cd271d"
+  },
+  "burgerking.png": {
+    "mxc": "mxc://matrix.derezzed.info/DHcsLuweujnQZyEUQoQkjkpq",
+    "sha256": "0fdc24df0d6935c8ef625c49014eef9dfe8411cbc916d3252fe33f0e94a68d13"
+  },
+  "ccp.png": {
+    "mxc": "mxc://matrix.derezzed.info/hbMmUAnVDrhYpzIIqokxUtRL",
+    "sha256": "f3a52b587e40429b9824f55ce9e23dc119bc05184c8d77e9f3978e230bf07a39"
+  },
+  "cheer.png": {
+    "mxc": "mxc://matrix.derezzed.info/OUrmJFvBoehLXpRQRGRsTncD",
+    "sha256": "339fe813d9a30b1dc46e2de7fd9a7ecd0e5300dbc94969da56d80da7ce08d730"
+  },
+  "chillary.png": {
+    "mxc": "mxc://matrix.derezzed.info/jNOgzkdyOnYxryfWyIJgoYnb",
+    "sha256": "364b1e9e2ad92088bb7fb6ef4c1ffbfa5e3ea71a15e3440b85915888980e5c4e"
+  },
+  "chungus-smirk.png": {
+    "mxc": "mxc://matrix.derezzed.info/NuZAYIEONLXIPMZEBzwxgRcJ",
+    "sha256": "8fef2a40d80cb80d05e822e146fbe78dc40b340be9c6d87c0d62d9c62b0d313b"
+  },
+  "cirno_dance.gif": {
+    "mxc": "mxc://matrix.derezzed.info/AMZgcUBeGHBqlReriJQFydra",
+    "sha256": "6d85c24c798eb289f6947972c8faca68e2ee9fd91e7a624f0dbcda9aee429a22"
+  },
+  "comedygold.png": {
+    "mxc": "mxc://matrix.derezzed.info/DOQfJSiDmsUpdJMfzBKvvOPL",
+    "sha256": "34ae70b562266735842b19feca6a922bf4fe7ae175c782eb0ae32520ce228022"
+  },
+  "crackhead.png": {
+    "mxc": "mxc://matrix.derezzed.info/qXcbQPTIjyiTadSlCpThLegQ",
+    "sha256": "6cae66d7ad9fe087565b74ff2d24cb2c16d8d92bc1d69e0ba285ad206d4588d2"
+  },
+  "cuteJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/AOnlKVciDTDfUOZWlwuQfCYt",
+    "sha256": "ba352aeb5147c70c1164f3f3b903a85fb8b245f71a49e754f15f760bebbb1c01"
+  },
+  "deEsRee.png": {
+    "mxc": "mxc://matrix.derezzed.info/XCEKJkdnryXfrJXiGcyfkCrM",
+    "sha256": "8126f04a08505dfa3d42f1f32aa06e73db6eed8619cac1945e0a69e23b145f07"
+  },
+  "deletethis.png": {
+    "mxc": "mxc://matrix.derezzed.info/nSEJDMELshsmWIgynNpFgvzT",
+    "sha256": "e95025ee73b16100386b66785c247004485acc97419a3adf12fba9a30f4f3fd2"
+  },
+  "depressed.png": {
+    "mxc": "mxc://matrix.derezzed.info/ByyZguJVsbRFfrlxjmVgkNQP",
+    "sha256": "37ce0ef5f2385e46152b6752c2d8ebd65c3a57697fa51e70fe9a8a8677ef4ca7"
+  },
+  "derich.png": {
+    "mxc": "mxc://matrix.derezzed.info/kmDiJHTbSWbPZKiSvbTbQrOL",
+    "sha256": "10679606bf012c377fa9375ed3ca6f13f69cbbd6f94775814f0ebc808493a5da"
+  },
+  "derich_grab.png": {
+    "mxc": "mxc://matrix.derezzed.info/VfjWouuWfUKoGzcChDEGjlxg",
+    "sha256": "c8bc8da817117ff8aba9cb53d6b21b584c2fc9fe1aa512e026966c7192675ceb"
+  },
+  "derp.png": {
+    "mxc": "mxc://matrix.derezzed.info/lqnDTMpJyYedEzDfpMyrnXwi",
+    "sha256": "5c3878dbf225d146a50807f0d87c06c5742a79b156bfd9f266b62d2f9f6d1d7a"
+  },
+  "derpJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/eCFbVpbknPJAAIrbqaGABEnJ",
+    "sha256": "fa9ceceba2f4651413387237dcbfbdbde22da0d3cef55b86ee5f9d71fbd8ec17"
+  },
+  "derpTaki.png": {
+    "mxc": "mxc://matrix.derezzed.info/ZSsXtiaUbsIeYewAxFQXuRJC",
+    "sha256": "be8b19633c58558c8008918173c6d397efe1a8c114d126d8e8ec917f0e94bb8f"
+  },
+  "doot.gif": {
+    "mxc": "mxc://matrix.derezzed.info/sjTxnDlTJsPgIxKuFPXRWkOw",
+    "sha256": "51386db8efe6dc30cded08ba9a896c1779e92082da332dcbde615485b6e32734"
+  },
+  "downdoot.png": {
+    "mxc": "mxc://matrix.derezzed.info/IncrYmYQmWpfDwdexMSLWYrw",
+    "sha256": "3b3921a7fc3b35a1980f4aa4041237877f9379406f3291537c38d294497089c2"
+  },
+  "dsp2.png": {
+    "mxc": "mxc://matrix.derezzed.info/KFjUdBZVRVOfCtKoHwNWOguq",
+    "sha256": "c362f7d6cad6da9859bde846df0143e349de2c65dc4675d63a151d24c12f0a6c"
+  },
+  "dspClownFace1.png": {
+    "mxc": "mxc://matrix.derezzed.info/lBNQLwWGgPRZVhkjpsXHDeFC",
+    "sha256": "3fcd025baf96b60acac15c10bece705c94fe8d3ab0fed1afd90ea6a1f618e7f6"
+  },
+  "dspCowboyFrog2.png": {
+    "mxc": "mxc://matrix.derezzed.info/MEHXjZPyiIMWZfzAVjfsfeOI",
+    "sha256": "c5190363bf585e77f14f60d1212988aca64502477a79dbcb1b1aca685aa02720"
+  },
+  "dspCowboyFrog3.png": {
+    "mxc": "mxc://matrix.derezzed.info/iftKXwvmZfRnXWGxIGuypefY",
+    "sha256": "09b16e1fe42cd825c5c0458fe605a447c17893de1b3de9baa803774647adff85"
+  },
+  "dspDSPFrog2.png": {
+    "mxc": "mxc://matrix.derezzed.info/WeYVBoEgGZgzHOivKRjeRkdX",
+    "sha256": "2c4b75c747107aca90e82964f552ff1647b275ccae9cb670324b4357404338d0"
+  },
+  "dspFlex.png": {
+    "mxc": "mxc://matrix.derezzed.info/LnBgnNiEBZBqgPZChGhNZNPR",
+    "sha256": "86579b6bafd2d9c1a58873ff85ef4168be7aac14414b7ee436554ef84406c6e5"
+  },
+  "dspFrogpose.png": {
+    "mxc": "mxc://matrix.derezzed.info/bPcxZfXaDMieqvdewpuXLIli",
+    "sha256": "724a03c5fb4eba53ae2560b6088aef7fa2fd360205f33d92f09ccfa5ec156284"
+  },
+  "dspFunDSP.png": {
+    "mxc": "mxc://matrix.derezzed.info/BcLykkSzrfotbYRhtfhXrEXy",
+    "sha256": "79c35507fb57b99f1ceae661e3605aed77542e9e3c684150b6bf17431db3c316"
+  },
+  "dspHuhDSP.png": {
+    "mxc": "mxc://matrix.derezzed.info/liXzjEUVzNeJxhWDiVUgmhEu",
+    "sha256": "c60465dfc195fb3dc31f27cccfb0d6075ac9134191bf1afe0582db8e84c2fb6c"
+  },
+  "dspLean2.png": {
+    "mxc": "mxc://matrix.derezzed.info/OJRwpbskbAmjlDujZFtUCXUf",
+    "sha256": "aaa9dd6c809cdfc713e9b48b9721b39d3b18dbe3b543fe486fb7ff3a166f4db8"
+  },
+  "dspLove.png": {
+    "mxc": "mxc://matrix.derezzed.info/URkgOtDScNUeOXCGhbPBqgoo",
+    "sha256": "fc138da0e04b7dbbf7e6a8c2053121173de852473a38bad12c31d5cf1a0ca6af"
+  },
+  "dspMuppet.png": {
+    "mxc": "mxc://matrix.derezzed.info/psOByUYRxMmYMIcmKKSdFdpQ",
+    "sha256": "cc688df678186abefee9861c2e3595e2b596e98be6803db3d3605593a80c9b74"
+  },
+  "dspNut.png": {
+    "mxc": "mxc://matrix.derezzed.info/cAVwVFbzRYsEYngBJcqYzinj",
+    "sha256": "586a065537da0fd67e4239f5de8ab29e605fe408d36c77e9c806cddc4be88f40"
+  },
+  "dspPog.png": {
+    "mxc": "mxc://matrix.derezzed.info/JrYJnLCrYBfKIjRcDDxiODuN",
+    "sha256": "9b8d8f878cd90952d366f13d154f0877cf5ec765f3f0d1ab43e21de588efc2bc"
+  },
+  "dspQuietRage.png": {
+    "mxc": "mxc://matrix.derezzed.info/CwlkhhuuecIpUpGINvrebjGh",
+    "sha256": "899badeb7c99e594eca3f24a459c001be225c2b33748daf4fbc1dd9dfb40eed4"
+  },
+  "dspRage1.png": {
+    "mxc": "mxc://matrix.derezzed.info/WRJMTqEUjTTThwphGoPlznqu",
+    "sha256": "dae3c81e875af7d2b5d4479b5a1460de65bc4d9d6c5e9666670a7d77327afa9a"
+  },
+  "dspRightDSP.png": {
+    "mxc": "mxc://matrix.derezzed.info/WhyLTsucxmyilrSqkZKTLUwJ",
+    "sha256": "3952c7547eb1c451c44ca745903d761a4e45b9b10a0dde3fb33d13953796943a"
+  },
+  "dspSoy.png": {
+    "mxc": "mxc://matrix.derezzed.info/AReLRFbJtOlWxbYlijhckgAO",
+    "sha256": "67970e1c2722c3aec43f8d588a1eb94f435e6601ca9ed9cd586bde1b4ca7066f"
+  },
+  "dspSusLeft.png": {
+    "mxc": "mxc://matrix.derezzed.info/oQhisZrzpJuPACknRgiBLXMd",
+    "sha256": "5287baf338b3951e15d9aabe85039e37db380f8345d5719645a9acf5f8500679"
+  },
+  "dspSusRight.png": {
+    "mxc": "mxc://matrix.derezzed.info/bLqnSZeoTtcmjRcNKazetziq",
+    "sha256": "d68b4b3a158402675bc051fc48d9b793436d01e07bc4c3c61cb95d9cd0cf558e"
+  },
+  "dspWRONG2.png": {
+    "mxc": "mxc://matrix.derezzed.info/ShuvgocvwhLAYuMMOUEwNMYQ",
+    "sha256": "352bdb3df678e92bcd6d205041bab5bffcbc15d1190e24a5ff266e099b3000eb"
+  },
+  "dspWrongDSP.png": {
+    "mxc": "mxc://matrix.derezzed.info/FszWIalLSfPZpJXzsWPZiTgG",
+    "sha256": "db3a8930a63782dbac303560b88ec9b534e93cdcffb23addafe050c1d312960e"
+  },
+  "dspYea.png": {
+    "mxc": "mxc://matrix.derezzed.info/DbAYIlAtxzOCpJAWeOdlEJQm",
+    "sha256": "402f9da17c80699bb12b8fefdae557c55dfe06f5e3cce728f22cdc9e0c04887b"
+  },
+  "dsp_chinese.png": {
+    "mxc": "mxc://matrix.derezzed.info/wSoqeyHlcwIxTRGiFzVjzeAA",
+    "sha256": "4be54eb5c2c46da7fccae964a3dfb54e6bd9e3fe2a4c3274c3fdc5744f6b4a1e"
+  },
+  "dsp_frogga.png": {
+    "mxc": "mxc://matrix.derezzed.info/aqRIUOsaXEySkaOtwWjFDIUo",
+    "sha256": "594ca25ce0c74a8e7413d93539dfbc5edbe36b53d9d9f6191e32518ec36a9060"
+  },
+  "dspeak.png": {
+    "mxc": "mxc://matrix.derezzed.info/GDhSEWPQSqcYJfELXyBDKnTO",
+    "sha256": "5f06939f394411ffcd45c97c56128e39ada1afe3f02112cc06878c814eff9e68"
+  },
+  "excitedJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/TWBWQnlDEzYaZOjiFAUDMIPZ",
+    "sha256": "27aeb20ea104c2026acf1060d5cbd595dc839a9fab00178fbeb9489d9226b9f5"
+  },
+  "facepalm.png": {
+    "mxc": "mxc://matrix.derezzed.info/oeBpQCCPHSSsuFhfUUNESaHU",
+    "sha256": "60bef3fe26c135f17287e1a752147048801c3087836e5cb2b642f4c075096f91"
+  },
+  "false.png": {
+    "mxc": "mxc://matrix.derezzed.info/nDbZyTbMCFiGLmIfvVfVzPwS",
+    "sha256": "90887eaed756a0c9c38a0c545d85729f318f12cb88ff632142993729a1a99323"
+  },
+  "fiddle.jpg": {
+    "mxc": "mxc://matrix.derezzed.info/YSYssUXUkTqQcABGLjewyuHC",
+    "sha256": "9934aaec5f441811a6b32e741704ca0c72d0f9532c201d750215006c80acc44f"
+  },
+  "gamerface.png": {
+    "mxc": "mxc://matrix.derezzed.info/lQiisUdWHKdKREGhDTlDpdDZ",
+    "sha256": "e84906098adb9f4eee24cf290abc5272e4ef5af5a73b24a82f560841733a6f53"
+  },
+  "garf.png": {
+    "mxc": "mxc://matrix.derezzed.info/IzxdZntYjAHhMYvrgrolFJwx",
+    "sha256": "bb0b80fab2e2a5863d5e5aba35ac7b910b50e02929a07a02ed5166bdf9a79596"
+  },
+  "garfSmug.png": {
+    "mxc": "mxc://matrix.derezzed.info/bckaLaOXAvVfonKkBdhqlaUQ",
+    "sha256": "47a786d8a5b30c771962cf7aafde18bc6ffc121a792940fe5f0eb49e55bc7758"
+  },
+  "gayass.png": {
+    "mxc": "mxc://matrix.derezzed.info/LtQjWINNvWackbXMJBNnljbW",
+    "sha256": "f220e4ab042a90d87e0d60cbbea52f5676682d98100cb786347842418d5bcef3"
+  },
+  "get-out-jew.jpg": {
+    "mxc": "mxc://matrix.derezzed.info/EQSQbypUmhJIbUPdYRfXqUld",
+    "sha256": "bd966daca5346dcf660fc98f09dd5dd32e2e49129a9fd8e0961cd5fb72d0b6f1"
+  },
+  "glow.png": {
+    "mxc": "mxc://matrix.derezzed.info/QwDvqVuNFVwJSATDrJhooHqR",
+    "sha256": "43577e9cec04cc461e19d474ba7070c9f5fb474b407712b6441608ce4b37ecdf"
+  },
+  "goober.png": {
+    "mxc": "mxc://matrix.derezzed.info/AzmdaMRrvmhEcjxHxeCCUmXP",
+    "sha256": "e0d60110cfd262c1ea570f6ff51b5b98c870098d6b6f21d41f126a9e20517f70"
+  },
+  "grrr.png": {
+    "mxc": "mxc://matrix.derezzed.info/rNZZooMDUPCdVcXftApzWQFU",
+    "sha256": "b61cf06c8e3baacdf1da58e939bc697eb17cf945ccb693d407cfd0f8d59b9458"
+  },
+  "grug.png": {
+    "mxc": "mxc://matrix.derezzed.info/WwdvaMiBJPInCMgwGIuYCWrZ",
+    "sha256": "876b1667d99116e47ac19af9e597bc4d4adabe8bf828378f93ca02c297c2994a"
+  },
+  "gun.png": {
+    "mxc": "mxc://matrix.derezzed.info/sxXkmeKfUmNkVYgBOjAULent",
+    "sha256": "47014a5ddefed5102cdbcee48bab213e395ceb71e6a0d78655a194eb81ae52cc"
+  },
+  "happyJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/AMnslNmflQINRIACbNsjZUEv",
+    "sha256": "74f1f43fff035cb7b0cf1b7c52e2680b79ec844c058561333cfc36fb859c08da"
+  },
+  "heh.png": {
+    "mxc": "mxc://matrix.derezzed.info/gthDAxMMiPejQCadAqtKhZnv",
+    "sha256": "fc3b9be9cf85ecbcf762e8f632eb8bac0c8e8d65d4d6094799a58ed171b478ea"
+  },
+  "heskillyourself.png": {
+    "mxc": "mxc://matrix.derezzed.info/gVqkNQLXLHvztsxEDVrFThyJ",
+    "sha256": "bd0225e4a659b0f12bbd1bacd3e34c5a246dab1a88cc82e73d55f4331be3dce2"
+  },
+  "hesrightyouknow.png": {
+    "mxc": "mxc://matrix.derezzed.info/btOqRYTKtxGUxvsHVQgwHGiq",
+    "sha256": "890e91651f05f958c30f805b0f4205f72ab70388c281272d21220fc454308a87"
+  },
+  "itTimeGo.png": {
+    "mxc": "mxc://matrix.derezzed.info/tMbTvDYmcltsKybbaCWnCsSc",
+    "sha256": "a7a96ce551e4259cec7ec595349650e96c6ddc717b0fb53ed2aba042ba1b7911"
+  },
+  "itsbeentough.png": {
+    "mxc": "mxc://matrix.derezzed.info/SGqOfXLLDKZemmzRIIMMpNXg",
+    "sha256": "00dddf386b0e6e04fc241e7d8749ee5845b18f75e8ac7b576ea014df18690bcc"
+  },
+  "jasperkitty.png": {
+    "mxc": "mxc://matrix.derezzed.info/COlmewrRtTApQksyEdQDbBqp",
+    "sha256": "38d2ccd713c994a7488d7872af378917c7f03a6eeaed71970271820c7f03d142"
+  },
+  "jayde-grin.png": {
+    "mxc": "mxc://matrix.derezzed.info/rxxuNVDysIRKuMHZLApufcTl",
+    "sha256": "be46195f4a52e57bffe6ce73bf927d54c3d7f2142a00106a927a08dfb6333a40"
+  },
+  "joecool.png": {
+    "mxc": "mxc://matrix.derezzed.info/RwJXowRJksDtABmuOnbaQaNr",
+    "sha256": "fc71a210f2adeaee0ddd8e73f8a367076a9b89435474716d8a36170cbec8717f"
+  },
+  "joiCringe.png": {
+    "mxc": "mxc://matrix.derezzed.info/dIDojHdYDOMxnJcyCQQROZCm",
+    "sha256": "155560c7f54452cc773c2fde75e7c9b0b59d8ed4859dc51b0e5102972ee30359"
+  },
+  "joiDisgust.png": {
+    "mxc": "mxc://matrix.derezzed.info/HhecZWDHjOMSYCtEroKEkqCt",
+    "sha256": "d78cf27e4322fc50a2d2e2d3ae0cbee8080a27f3bca7e0f87eb2965d5e687005"
+  },
+  "joiGamerFace.png": {
+    "mxc": "mxc://matrix.derezzed.info/ymnoXKFrTWnMxzRSuokriJZa",
+    "sha256": "2d070be0a4ff33e005efcd3beb6d0b3bb2d9f79a3443f4a744470bc1c1bf4825"
+  },
+  "joiLeanIn.png": {
+    "mxc": "mxc://matrix.derezzed.info/wSCwkwnQbEUeHFdLfIhGJSqe",
+    "sha256": "8a04630b2831197caddc15cc574e2b6243df9baaf82d5b2def73bcd2009ef2bd"
+  },
+  "joiOhYou.png": {
+    "mxc": "mxc://matrix.derezzed.info/IXobnUvUmWzbLvVbMtAstjtD",
+    "sha256": "0c4edf29a0e88fc68a7df00aa7f01f2e74fd81f5c3eecebcddb815d22b9634cb"
+  },
+  "joiSmile.png": {
+    "mxc": "mxc://matrix.derezzed.info/UHRXLVHUBJebSjIVmaVnpAJj",
+    "sha256": "e313cd7aaffc8466e47f14cb0809b442277505867bfaa624b2fdeeee7f64d9d7"
+  },
+  "joiWat.png": {
+    "mxc": "mxc://matrix.derezzed.info/jDWtEqGpCBDUlpwLYGMduMzh",
+    "sha256": "14d1c9188148589bf8d3e5f894eee4fe44a9f4cf936f23a95ed357299dc7bb50"
+  },
+  "just.png": {
+    "mxc": "mxc://matrix.derezzed.info/jUlWdGxeqCuUKOrhybBlGxVj",
+    "sha256": "d7f78732cc8b9d1d7e2f8b854c215caf034bfceb98bb0ed19eca2be140d42adb"
+  },
+  "kek_cheems.png": {
+    "mxc": "mxc://matrix.derezzed.info/qawEVOZDNjAOzVZPxdpTwMTa",
+    "sha256": "f29763e06e56ffab301fe843a8a4cd6cbf27324b6ce502d43e14b7758b671dab"
+  },
+  "kghaleon_twerk.gif": {
+    "mxc": "mxc://matrix.derezzed.info/BdoUJkEufsGwlqBVnbMHYjnm",
+    "sha256": "9ead3cf42d6ede311ad1af7f0f53c9e78fcb3639dcc347950158e9840fad9cc0"
+  },
+  "kirby_griffin.png": {
+    "mxc": "mxc://matrix.derezzed.info/CnQzrkmHoKeGyOUERtHNVAbZ",
+    "sha256": "8c40d40ef74e9b904b3a569d212a72bf0650f2e2769bc21890e3e69113383e99"
+  },
+  "lsb.png": {
+    "mxc": "mxc://matrix.derezzed.info/IXMfjMXGuBSLSEFdNZheeRJU",
+    "sha256": "d87a5dfecfba0e3f06550378fcdb8c20288184b33c94b026fd996c493b2e2b5c"
+  },
+  "make_a_man_kek.png": {
+    "mxc": "mxc://matrix.derezzed.info/KIfFXQcLkIJUtFyvuGXRSuQC",
+    "sha256": "3d133e74793fb635bf37b3e62944c3f81687d7d8f964a609df14977ddf69bce4"
+  },
+  "maybe.png": {
+    "mxc": "mxc://matrix.derezzed.info/IBQBQFPuAcvFQkABbONnzgjo",
+    "sha256": "cbebdaf50642de596b89c13c0e027c56409e3ec7759f10a88534b2b1dfc123f1"
+  },
+  "miyazaki.png": {
+    "mxc": "mxc://matrix.derezzed.info/PmzArVmMMOCjLWOsJwGwJjQa",
+    "sha256": "f1ab0393d8799107b0e4f04fc2d73e95c9abce5ab00f384fdf2f73212db24e17"
+  },
+  "monkagun.png": {
+    "mxc": "mxc://matrix.derezzed.info/rnPgYOnMlAyqsRAfeLOrtrOR",
+    "sha256": "945ac8136355be65278913e0b0c59b2fea29142c3f80ee1737a8e240b3745abf"
+  },
+  "nice.png": {
+    "mxc": "mxc://matrix.derezzed.info/vyxRaWjfZXQfyukfcRBmMlAn",
+    "sha256": "3cbee3e36e50862605ff2a25a85d39ff4bfed3d3c97840033b8915c9dfbc1cd4"
+  },
+  "no.png": {
+    "mxc": "mxc://matrix.derezzed.info/NWYoYKxaZRQCtqdnPUFeBunZ",
+    "sha256": "43c16625986ac13134e02896a15455d59e85ea0ff0e7d79c20d569a390144dc3"
+  },
+  "noooooo.png": {
+    "mxc": "mxc://matrix.derezzed.info/TRDycCiYMGgEPieekRsYjyna",
+    "sha256": "e518fa4bc22c3a0101bd6922c1592358807a286b4c996b5ea1efebac537a72fd"
+  },
+  "pain.png": {
+    "mxc": "mxc://matrix.derezzed.info/idorEyKFhqOVARdndPkcjJwX",
+    "sha256": "7186d089f69fa0a559821d889b7ae4a0e496ae712a61d0c183cd756786896977"
+  },
+  "panda_sleepy.png": {
+    "mxc": "mxc://matrix.derezzed.info/niQzNLlBvezanrlvYPTCRzkQ",
+    "sha256": "807b234be62b400d4222799ee112a2a8d898c11b45280fd1f48372bc2eccd03a"
+  },
+  "peeg.png": {
+    "mxc": "mxc://matrix.derezzed.info/vuLsZtirpOlsiWHTGBJYAeyc",
+    "sha256": "e443f7a5ca61794301948270ee6817d7828ffac2ee478417d899186ef16c2f61"
+  },
+  "perry-noooooo.png": {
+    "mxc": "mxc://matrix.derezzed.info/NnXJGpyoEUCMgFneOTgwnzRD",
+    "sha256": "3a40544618c3fe9e118ffdd59f08728534741a53557039e5d713e28ce53241a8"
+  },
+  "peter_dead.png": {
+    "mxc": "mxc://matrix.derezzed.info/LpBLgvWpKvywNSbKdBBWKUqf",
+    "sha256": "407857f9090efe74db5306fe9b9e2faad05f24e7e2526ce8e4ac605a163f2c63"
+  },
+  "peter_griffin.png": {
+    "mxc": "mxc://matrix.derezzed.info/izPSHOZUPauGiVNajnUJxrqf",
+    "sha256": "616c992c1f985d6f3eff631ed9b1551573cb99848f0ef8280e830c6dd80eb925"
+  },
+  "phil_kk.png": {
+    "mxc": "mxc://matrix.derezzed.info/HkinTWyytZyDvRFHDVnnhNce",
+    "sha256": "9608624772e2aec5361869b1a760fcb788dd5028858a3ba571aa299c1e4ff70c"
+  },
+  "picardy-ok.gif": {
+    "mxc": "mxc://matrix.derezzed.info/cSwWgPFhjjhKnizeJRxfAYtx",
+    "sha256": "7058ee7ceaeebcc0a9024ae968bf6b591d371f85e9e59596ff29f8e2a3a9f87d"
+  },
+  "picardy2.gif": {
+    "mxc": "mxc://matrix.derezzed.info/SRrNiRhqZhjBzHEulnAXJzPv",
+    "sha256": "7543d712316df4b43709a6ee4dccd9cf0b7438bef0c8e50bb97272bb98576182"
+  },
+  "pigHeil.png": {
+    "mxc": "mxc://matrix.derezzed.info/nTpRIGXcKvirjlGdCNeLDVXF",
+    "sha256": "95ba62aa3a11963b7d663b82776cf901f56e03b21d37fe81f2d123f3ef5187df"
+  },
+  "pignosis.png": {
+    "mxc": "mxc://matrix.derezzed.info/woaNRORnHfVKbZQwrjeFujrG",
+    "sha256": "0e0d76acc89d3256180291af2f5e8af40719f6ba779be38962f873424d54ebce"
+  },
+  "pink-dino.png": {
+    "mxc": "mxc://matrix.derezzed.info/zaXeSxsKccxwTTfMCjWDujUW",
+    "sha256": "90fba48abee848c4ec5582fb409fafea935fc9e9e33ee633e9a28e3dcd85cf2c"
+  },
+  "pippawash.png": {
+    "mxc": "mxc://matrix.derezzed.info/FKKzTVAgjpQWPDPyXufUjmWu",
+    "sha256": "34756b3cff71490723f8242ac0e47fc90e50112ac13663c206e9f5831f821f92"
+  },
+  "ques.png": {
+    "mxc": "mxc://matrix.derezzed.info/kCMEGxyJbMSziGMeqHMuicMw",
+    "sha256": "19f29099c3a34c1b480ea18978d68d162ff3266ab9269c860a933b36a7b69497"
+  },
+  "r-slur.jpg": {
+    "mxc": "mxc://matrix.derezzed.info/elCpkdwAXmvwdlbXKkNxsYaG",
+    "sha256": "a827563d29737a4606190669df884ae4f1a241eb04af1c23fa8a269a03dc6068"
+  },
+  "real.png": {
+    "mxc": "mxc://matrix.derezzed.info/kHPJPMKwFlXdaAHawPSMXOJK",
+    "sha256": "88b7070034b60b2ead9c17b7eea7d586cec17f29c1b53ad587b323a2648f7535"
+  },
+  "sadJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/vAcnDrpPIKxlPGAFDGQbHWpE",
+    "sha256": "585f1165804ae3c61c74d67ccc9deafa5bb58f4bd9c4fcd6e9ba8ad9d95f2a4b"
+  },
+  "sadpiggy.png": {
+    "mxc": "mxc://matrix.derezzed.info/VGDOgOGgUsXTlJzEurlQtSYM",
+    "sha256": "017bfa1a58f81d2d166c7a1e29c84507db6b86244fbb1497d620c2dcf9cc1f0c"
+  },
+  "same.png": {
+    "mxc": "mxc://matrix.derezzed.info/sypYQgqfjypvZVSgPWLQQkZY",
+    "sha256": "fc2850e9be84bb86c97717a7aaa9fc22ebfdd828c3ddef30747e774888867533"
+  },
+  "scrd.png": {
+    "mxc": "mxc://matrix.derezzed.info/COUAJubNTzSNKNBvMgmCSpcs",
+    "sha256": "a12c5cd617fd709e3ef685fcd8c6f1dbf9991a97741c9b867aabee558fce5850"
+  },
+  "smirk.png": {
+    "mxc": "mxc://matrix.derezzed.info/cysMyCfYqwEFuRmCWdxncBrw",
+    "sha256": "6bf53ad016e4289c0bb537703dbfa1fcde4d31567baa6068e578a5da50ed03be"
+  },
+  "smoke.png": {
+    "mxc": "mxc://matrix.derezzed.info/EXavUOjOhHstvwWzVVNLbAzU",
+    "sha256": "c6185f6d342d783826ddd51eabfa9a7588db788ebe0367ad220980785cb1e601"
+  },
+  "smug.png": {
+    "mxc": "mxc://matrix.derezzed.info/bmViuuqOktGgCmOAvLaojxZO",
+    "sha256": "e34718b7195f6b2f73286c593b64efc9e4dad514977165e08706a66d63ccf961"
+  },
+  "smugJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/eAvMCZzLlUHMAiLzYjoVByYv",
+    "sha256": "cbf6246eadbc474c204a989d18f02cbfd233f3e893df916641d79941c977c154"
+  },
+  "snapJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/qmXukSpimvoGjfGoNQdxbYjQ",
+    "sha256": "84d11ef951a109053d15496b459a43ebd28972b7a844937e5c9140ba54cbd6e1"
+  },
+  "snort1.png": {
+    "mxc": "mxc://matrix.derezzed.info/KjKmXtosDmyLSMHtOfHMetNk",
+    "sha256": "6ae0f83720b57f35f3afe397ab6a4c56e974af4fbf636e08a1c3fccc5b27e220"
+  },
+  "stopit.png": {
+    "mxc": "mxc://matrix.derezzed.info/RVYpZixhxgksiQQodTDFAISL",
+    "sha256": "625a765ac9e61d634f81b3e3578a729e8cad93bbe093e161581d7d69529ec3c4"
+  },
+  "sus.png": {
+    "mxc": "mxc://matrix.derezzed.info/vplwsQKozTMztSxVMCnyuPdF",
+    "sha256": "ed396c6ae4ea75102f1582697a4540b96f8189a64812a464310885e0f4c6369a"
+  },
+  "tellmemoreJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/wCUuyBDTMHXGXGCqNTuLPeLa",
+    "sha256": "32c8445ad09484418fca6c555a0875c15e7ab44529f3b4f263de358f7c6bf809"
+  },
+  "terry_dance.gif": {
+    "mxc": "mxc://matrix.derezzed.info/qGNUVRKxIBIwXwtWUrbCkYLE",
+    "sha256": "b5c0e56af1da5be1e6af22541d205aa6c5713204d89231a57d644f81043ab29d"
+  },
+  "the-dunce.png": {
+    "mxc": "mxc://matrix.derezzed.info/QuzWKvOsFJPwRwznpJqyqUAI",
+    "sha256": "1e16d1c1e1dbc5f8deea4818ba101e448ea764f4636c4a40344fc8c0747a8705"
+  },
+  "thedrip.png": {
+    "mxc": "mxc://matrix.derezzed.info/nvhFepRoBAEzsuipcdIdvAdD",
+    "sha256": "a72934c21595209193d0491509de99749d76be07da9a1f74ca89ad2509ac6c78"
+  },
+  "thinkJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/qGAfMKlFiKgfDcwpkkxQFspU",
+    "sha256": "b6fdb28108d67afcc71ce0c135a706a2cd8babbc639cfe248688299998709636"
+  },
+  "thinksuicide.png": {
+    "mxc": "mxc://matrix.derezzed.info/ODPLxdCDfqxvTgUSQTtJYBok",
+    "sha256": "0afd5460ec656f1f1120763db59c7a6ae257c22143e37cebb0339e85c288f61e"
+  },
+  "this.png": {
+    "mxc": "mxc://matrix.derezzed.info/hvtdPxAFryHGeNlXDALDvJeR",
+    "sha256": "be70195a387e4d8142ac22d82b7a7b54d327219b139e06c5dbbd8cd54bf04842"
+  },
+  "thisJoi.png": {
+    "mxc": "mxc://matrix.derezzed.info/jincUrzzGfhfpyjYjKnVShAk",
+    "sha256": "b462539af97afb606e8af5702c51ae64361ed975580a4b728d01834c25950fc8"
+  },
+  "thisguy.png": {
+    "mxc": "mxc://matrix.derezzed.info/CFwHGAbEfPybtZAIgaaYXVtI",
+    "sha256": "74b5dc3a72566dc50dbc5c717264c1fe16eca4e68eb34225589b049d3ac168c8"
+  },
+  "thissucks.png": {
+    "mxc": "mxc://matrix.derezzed.info/ohwjKAaRWwhKAylHFXFlhoFe",
+    "sha256": "da070c1d3c3e220ce0b28c129a0c7897a497209ca6d7d1e02af41c0bd66bd8c3"
+  },
+  "thonk.png": {
+    "mxc": "mxc://matrix.derezzed.info/nLJCpPhSLINEvBbszPvRgjCX",
+    "sha256": "44ffefc2657e439e6d313178447408e8dbe8236bc6d52d7acda2628cfd8b911d"
+  },
+  "tired.png": {
+    "mxc": "mxc://matrix.derezzed.info/peGqpOKIBQYTCLNdQEwjBGsh",
+    "sha256": "0ffac96513fe5f878fc3e76ce4c8ab8cfcb5c29b63b6dbdbb7629878e094459d"
+  },
+  "tom.png": {
+    "mxc": "mxc://matrix.derezzed.info/qVxsaFdbfieYWRjYVGqlJVoh",
+    "sha256": "de5ceb6db29d09ed443ebc9f828349518c0a3ae5d4699c938746f3b438783004"
+  },
+  "troll.png": {
+    "mxc": "mxc://matrix.derezzed.info/abzCbJSjCLpXWUFbIvwNOgCT",
+    "sha256": "7a89bcffbeffa06bbba1f6aeb05ea75c61411269b58e5c60de76cbda711e36ba"
+  },
+  "true.png": {
+    "mxc": "mxc://matrix.derezzed.info/CGGjUCzmqDlYxhOwWqCzrQfV",
+    "sha256": "b1e9ce6b627e1ab41b8b0dd0c45a561819e37900334e623c673ba51d17ee6bf3"
+  },
+  "ugly-grin.png": {
+    "mxc": "mxc://matrix.derezzed.info/ArUWUNLIkBzclMtzPkwpSdkm",
+    "sha256": "d9629ba7ef64994c20282a3599cbc9ac62a880bee0c273dd6bbd371e780248d1"
+  },
+  "ultrafocusedLSB.png": {
+    "mxc": "mxc://matrix.derezzed.info/HVbReggiRGvynypYPOKNDyWW",
+    "sha256": "f76e85796a373fcb43bb224359f3029f9fac950642b5b905a5b24767bace9e01"
+  },
+  "unattendedchild.png": {
+    "mxc": "mxc://matrix.derezzed.info/uloQaKynnQqYqsBIpbeRTHwt",
+    "sha256": "1ec36ba88ed5744a3a55dac5ce273c0a040d790bf7c590ac283188ab46c7bc2a"
+  },
+  "updoot.png": {
+    "mxc": "mxc://matrix.derezzed.info/ktjXJHmGGXgRWZAbQIohpQSz",
+    "sha256": "034fc7526ca6fb6eb2cd736f0e9e2986a034050cee863c29c16fcc45c519049b"
+  },
+  "vest.png": {
+    "mxc": "mxc://matrix.derezzed.info/mSqMZRotpprCtCBiSdtnOeMc",
+    "sha256": "0bf40713f4b13d0afad1e0aa776287b7d34cb5c62c9b6ff114a8167514507f37"
+  },
+  "waaa.png": {
+    "mxc": "mxc://matrix.derezzed.info/uNXNuQdSHFMfwfDoUtVrCMQk",
+    "sha256": "89c5eced1908acabca53c603b4976cb81bd4f502bf330bd95fb2e4678a0bcb07"
+  },
+  "whatdafuq.png": {
+    "mxc": "mxc://matrix.derezzed.info/MtZsvvAnSGXiinHZgcOzmiFM",
+    "sha256": "7b8016f5411e0676096fd33855009b3861ad0bbc236c47a9bdb20d79d717aeb4"
+  },
+  "why.png": {
+    "mxc": "mxc://matrix.derezzed.info/kRhzWDCDgCvdeEsaqdrnVrcz",
+    "sha256": "050d2a763cda544f566ddb498939ca7cde05475bac37ba2af90374654a16e0bc"
+  },
+  "xToGout.png": {
+    "mxc": "mxc://matrix.derezzed.info/VZnCxlkHSfYxoUTgrnKpmoGJ",
+    "sha256": "f30d73270c23ccdcfdb18e4999db8a2e9593446cfac2495ca0d6b70776d9bfe7"
+  },
+  "yes.png": {
+    "mxc": "mxc://matrix.derezzed.info/kLlMhmvwIjKRKyFmlyJuFygV",
+    "sha256": "d164d828a6fc3f8caf6e04c6980bf6fe3315bf467e5b6a0bc91bbb7d33fadf38"
+  },
+  "yikes.png": {
+    "mxc": "mxc://matrix.derezzed.info/yIySPEfcZiVulmSvCuZmiLet",
+    "sha256": "93f12e6c351334dc738543a45ef669e2b43b36920af7b9f73b54ccc48ea9fb25"
+  }
+}

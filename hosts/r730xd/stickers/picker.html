@@ -1,21 +1,86 @@
 <!DOCTYPE html>
 <html>
-<head><title>Derezzed Stickers</title></head>
+<head>
+<title>Derezzed Stickers</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #1a1a1a; color: #fff; margin: 0; padding: 1rem; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: .5rem; }
+  #grid img { width: 100%; height: auto; cursor: pointer; border-radius: .25rem; }
+  #grid img:hover { outline: 2px solid #7c7cff; }
+  #hint { font-size: .8rem; opacity: .7; margin-bottom: .75rem; }
+</style>
+</head>
 <body>
-  <div id="grid"></div>
-  <script>
-    fetch("index.json")
-      .then(r => r.json())
-      .then(pack => {
-        const grid = document.getElementById("grid");
-        for (const s of pack.stickers) {
-          const img = document.createElement("img");
-          img.src = s.url;
-          img.width = 64;
-          img.title = s.title;
-          grid.appendChild(img);
-        }
-      });
-  </script>
+<div id="hint">Click a sticker to send it to the current room.</div>
+<div id="grid"></div>
+<script>
+  let widgetId = null;
+
+  window.onmessage = event => {
+    if (!window.parent || !event.data) return;
+    const request = event.data;
+    if (!request.requestId || !request.widgetId || !request.action || request.api !== "toWidget") return;
+    if (widgetId && widgetId !== request.widgetId) return;
+    widgetId = request.widgetId;
+
+    let response;
+    if (request.action === "visibility") {
+      response = {};
+    } else if (request.action === "capabilities") {
+      response = { capabilities: ["m.sticker"] };
+    } else {
+      response = { error: { message: "Action not supported" } };
+    }
+
+    window.parent.postMessage({ ...request, response }, event.origin);
+  };
+
+  function sendSticker(content) {
+    const data = {
+      content: { ...content },
+      name: content.body,
+    };
+    delete data.content.id;
+
+    const widgetData = {
+      ...data,
+      description: content.body,
+      file: content.filename ?? `${content.id}.png`,
+    };
+    delete widgetData.content.filename;
+
+    window.parent.postMessage({
+      api: "fromWidget",
+      action: "m.sticker",
+      requestId: `sticker-${Date.now()}`,
+      widgetId,
+      data,
+      widgetData,
+    }, "*");
+  }
+
+  fetch("index.json")
+    .then(r => r.json())
+    .then(pack => {
+      const grid = document.getElementById("grid");
+      for (const s of pack.stickers) {
+        const img = document.createElement("img");
+        img.src = s.display || s.url;
+        img.width = 64;
+        img.title = s.title;
+        const ext = (s.display || s.url).split(".").pop().toLowerCase();
+        const mimetype = ext === "gif" ? "image/gif" : (ext === "jpg" || ext === "jpeg") ? "image/jpeg" : "image/png";
+        const filename = `${s.id}.${ext}`;
+        img.addEventListener("click", () => sendSticker({
+          url: s.url,
+          info: { mimetype },
+          body: s.title,
+          id: s.id,
+          filename,
+        }));
+        grid.appendChild(img);
+      }
+    });
+</script>
 </body>
 </html>

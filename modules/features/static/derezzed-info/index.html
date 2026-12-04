@@ -10,11 +10,13 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #050807;
-      --fg: #33ff66;
-      --muted: #1f8f3f;
-      --accent: #7dff9e;
-      --border: #1a3d24;
+      --bg: #0a0612;
+      --fg: #00f0ff;
+      --muted: #8b7bd8;
+      --accent: #ff2bd6;
+      --accent2: #ffe600;
+      --border: #2a1a4a;
+      --panel: rgba(14, 8, 28, 0.82);
     }
 
     * { box-sizing: border-box; }
@@ -24,7 +26,10 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: var(--bg);
+      background:
+        radial-gradient(ellipse 120% 60% at 50% 110%, rgba(255, 43, 214, 0.18), transparent 60%),
+        radial-gradient(ellipse 90% 50% at 50% -10%, rgba(0, 240, 255, 0.12), transparent 60%),
+        var(--bg);
       color: var(--fg);
       font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace;
       line-height: 1.6;
@@ -43,8 +48,8 @@
         to bottom,
         transparent 0px,
         transparent 2px,
-        rgba(0, 0, 0, 0.35) 3px,
-        rgba(0, 0, 0, 0.35) 4px
+        rgba(0, 0, 0, 0.32) 3px,
+        rgba(0, 0, 0, 0.32) 4px
       );
     }
 
@@ -54,7 +59,7 @@
       inset: 0;
       pointer-events: none;
       z-index: 11;
-      background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.6) 100%);
     }
 
     main {
@@ -62,11 +67,26 @@
       position: relative;
       z-index: 1;
       border: 1px solid var(--border);
-      background: rgba(5, 12, 7, 0.85);
-      box-shadow: 0 0 24px rgba(51, 255, 102, 0.12), inset 0 0 18px rgba(51, 255, 102, 0.05);
+      border-radius: 2px;
+      background: var(--panel);
+      box-shadow:
+        0 0 18px rgba(0, 240, 255, 0.28),
+        0 0 42px rgba(255, 43, 214, 0.18),
+        inset 0 0 22px rgba(0, 240, 255, 0.06);
       padding: 2rem;
       text-align: left;
-      text-shadow: 0 0 6px rgba(51, 255, 102, 0.55);
+      text-shadow: 0 0 6px rgba(0, 240, 255, 0.55);
+    }
+
+    main::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 8%;
+      right: 8%;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--fg), var(--accent), transparent);
+      box-shadow: 0 0 8px var(--fg);
     }
 
     .prompt {
@@ -76,13 +96,60 @@
       letter-spacing: 0.05em;
     }
 
-    .prompt .user { color: var(--accent); }
+    .prompt .user { color: var(--accent); text-shadow: 0 0 6px rgba(255, 43, 214, 0.7); }
 
     h1 {
       margin: 0 0 0.75rem;
       font-size: clamp(1.6rem, 5vw, 2.4rem);
       font-weight: 700;
       letter-spacing: 0.02em;
+      position: relative;
+      display: inline-block;
+    }
+
+    h1 .glitch {
+      position: relative;
+      display: inline-block;
+    }
+
+    h1 .glitch::before,
+    h1 .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    h1 .glitch::before {
+      color: var(--accent);
+      text-shadow: 0 0 6px rgba(255, 43, 214, 0.9);
+      clip-path: inset(0 0 55% 0);
+      animation: glitch-top 2.8s infinite steps(1);
+    }
+
+    h1 .glitch::after {
+      color: var(--accent2);
+      text-shadow: 0 0 6px rgba(255, 230, 0, 0.9);
+      clip-path: inset(58% 0 0 0);
+      animation: glitch-bottom 3.4s infinite steps(1);
+    }
+
+    @keyframes glitch-top {
+      0%, 88%, 100% { transform: translate(0, 0); opacity: 0.7; }
+      89% { transform: translate(-3px, -1px); opacity: 0.9; }
+      91% { transform: translate(2px, 1px); opacity: 0.6; }
+      93% { transform: translate(-2px, 0); opacity: 0.85; }
+      95% { transform: translate(0, 0); opacity: 0.7; }
+    }
+
+    @keyframes glitch-bottom {
+      0%, 78%, 100% { transform: translate(0, 0); opacity: 0.7; }
+      79% { transform: translate(3px, 1px); opacity: 0.9; }
+      82% { transform: translate(-2px, -1px); opacity: 0.6; }
+      84% { transform: translate(2px, 0); opacity: 0.85; }
+      86% { transform: translate(0, 0); opacity: 0.7; }
     }
 
     p {
@@ -96,11 +163,11 @@
       display: inline-block;
       width: 0.6em;
       height: 1.1em;
-      background: var(--fg);
+      background: var(--accent);
       vertical-align: text-bottom;
       margin-left: 0.25em;
       animation: blink 1s steps(1) infinite;
-      box-shadow: 0 0 8px rgba(51, 255, 102, 0.8);
+      box-shadow: 0 0 8px rgba(255, 43, 214, 0.9);
     }
 
     @keyframes blink {
@@ -124,8 +191,8 @@
       bottom: -5%;
       height: 75%;
       background:
-        repeating-linear-gradient(to right, rgba(51, 255, 102, 0.28) 0 1px, transparent 1px 72px),
-        repeating-linear-gradient(to bottom, rgba(51, 255, 102, 0.28) 0 1px, transparent 1px 36px);
+        repeating-linear-gradient(to right, rgba(0, 240, 255, 0.32) 0 1px, transparent 1px 72px),
+        repeating-linear-gradient(to bottom, rgba(255, 43, 214, 0.28) 0 1px, transparent 1px 36px);
       transform: perspective(420px) rotateX(62deg);
       transform-origin: bottom center;
       -webkit-mask-image: linear-gradient(to top, black 25%, transparent 92%);
@@ -141,14 +208,37 @@
         to bottom,
         transparent 0px,
         transparent 84px,
-        rgba(51, 255, 102, 0.07) 84px,
-        rgba(51, 255, 102, 0.07) 86px,
+        rgba(0, 240, 255, 0.07) 84px,
+        rgba(0, 240, 255, 0.07) 86px,
         transparent 86px,
         transparent 172px,
-        rgba(125, 255, 158, 0.05) 172px,
-        rgba(125, 255, 158, 0.05) 175px
+        rgba(255, 43, 214, 0.05) 172px,
+        rgba(255, 43, 214, 0.05) 175px
       );
       animation: wireframe-glitch 3.2s steps(1) infinite;
+    }
+
+    .sun {
+      position: fixed;
+      left: 50%;
+      bottom: 32%;
+      width: min(46vw, 340px);
+      height: min(46vw, 340px);
+      transform: translateX(-50%);
+      z-index: 0;
+      pointer-events: none;
+      border-radius: 50%;
+      background: linear-gradient(to bottom, var(--accent2) 0%, var(--accent) 55%, #ff2b6b 100%);
+      box-shadow: 0 0 40px rgba(255, 43, 214, 0.55), 0 0 90px rgba(255, 43, 214, 0.3);
+      -webkit-mask-image: repeating-linear-gradient(
+        to bottom,
+        black 0px, black 14px, transparent 14px, transparent 20px
+      );
+      mask-image: repeating-linear-gradient(
+        to bottom,
+        black 0px, black 14px, transparent 14px, transparent 20px
+      );
+      opacity: 0.85;
     }
 
     @keyframes wireframe-drift {
@@ -184,11 +274,14 @@
         bottom: 0.5rem;
         right: 0.5rem;
       }
+
+      .sun { bottom: 22%; opacity: 0.6; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       .cursor { animation: none; }
       .wireframe::before, .wireframe::after { animation: none; }
+      h1 .glitch::before, h1 .glitch::after { animation: none; }
     }
 
     .about {
@@ -201,8 +294,8 @@
       margin: 0 0 1rem;
       font-size: 1.1rem;
       letter-spacing: 0.08em;
-      color: var(--accent);
-      text-shadow: 0 0 6px rgba(125, 255, 158, 0.55);
+      color: var(--accent2);
+      text-shadow: 0 0 6px rgba(255, 230, 0, 0.6);
     }
 
     .about p { margin: 0 0 1rem; }
@@ -222,17 +315,20 @@
     .about li::before {
       content: "> ";
       color: var(--accent);
+      text-shadow: 0 0 6px rgba(255, 43, 214, 0.8);
     }
 
     .about a {
-      color: var(--accent);
+      color: var(--fg);
       text-decoration: none;
       border-bottom: 1px solid var(--border);
+      transition: color 0.15s, text-shadow 0.15s, border-color 0.15s;
     }
 
     .about a:hover {
-      border-bottom-color: var(--accent);
-      text-shadow: 0 0 6px rgba(125, 255, 158, 0.8);
+      color: var(--accent2);
+      border-bottom-color: var(--accent2);
+      text-shadow: 0 0 6px rgba(255, 230, 0, 0.8);
     }
 
     #ambience {
@@ -263,8 +359,9 @@
     }
 
     #sound-toggle:hover {
-      color: var(--accent);
-      border-color: var(--accent);
+      color: var(--accent2);
+      border-color: var(--accent2);
+      box-shadow: 0 0 8px rgba(255, 230, 0, 0.35);
     }
 
     .support {
@@ -275,10 +372,11 @@
   </style>
 </head>
 <body>
+  <div class="sun" aria-hidden="true"></div>
   <div class="wireframe" aria-hidden="true"></div>
   <main>
     <p class="prompt"><span class="user">derezzed@info</span>:~$ ./whoami</p>
-    <h1>derezzed.info<span class="cursor" aria-hidden="true"></span></h1>
+    <h1><span class="glitch" data-text="derezzed.info">derezzed.info</span><span class="cursor" aria-hidden="true"></span></h1>
     <p>Personal projects and infrastructure.</p>
 
     <section class="about" aria-labelledby="about-heading">

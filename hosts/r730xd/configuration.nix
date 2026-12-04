@@ -1,1 +1,1 @@
-FULL configuration.nix with the single import line '../../modules/features/matrix-sticker-picker.nix' removed (all other content unchanged).
+The actual full configuration.nix Nix expression (identical to main except the matrix-sticker-picker.nix import line is removed).

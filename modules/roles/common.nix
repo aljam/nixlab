@@ -47,8 +47,6 @@
 
     roles.security.sopsAllowedRootSecrets = [
       "nas-credentials"
-      "smtp_relay_password"
-      "mail_password_aljam"
       "livekit-jwt-env"
       "icecast_admin_password"
       "icecast_relay_password"

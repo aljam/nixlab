@@ -68,4 +68,4 @@ The index with every page is [`docs/README.md`](docs/README.md). The pages most 
 
 - Never commit plaintext secrets. Secrets live in `secrets/*.yaml` encrypted with SOPS and age. See [Secrets](docs/SECRETS.md).
 - Agent and automation rules are in [`AGENTS.md`](AGENTS.md). They forbid reading `secrets/**` and `.sops.yaml` and running deploy commands.
-- These docs were written from static analysis of the repository at `main` commit `ef21bcc`. Nothing here was verified against live hosts. Statements that need a live check are marked as open questions.
+- These docs were written from static analysis of the repository at `main` commit `abb49ec`. Nothing here was verified against live hosts. Statements that need a live check are marked as open questions.

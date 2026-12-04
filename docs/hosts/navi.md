@@ -110,4 +110,4 @@ findmnt /mnt/share
 
 - The Steam ports are open on every non-trusted interface, including `tailscale0` if it is not trusted. Whether that is intended is not stated.
 - `programs.corectrl` and `huggingfaceCli` are only used here; the CLI package has no documented consumer in the repository.
-- Pending PRs touching this host: [#922](https://github.com/aljam/nixlab/pull/922) (Qwen provider) and [#928](https://github.com/aljam/nixlab/pull/928) (host-baseline). See [Pending changes](../PENDING-CHANGES.md).
+- Pending PR touching this host: [#922](https://github.com/aljam/nixlab/pull/922) (Qwen provider). `host-baseline` is enabled by `server-core`, which desktops do not import, so it does not run here. See [Pending changes](../PENDING-CHANGES.md).

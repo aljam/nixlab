@@ -1,6 +1,6 @@
 # Pending changes
 
-This page tracks pull requests that were open or merged after the documentation baseline. The rest of the documentation describes `main` at commit `ef21bcc`, found by static reading (no Nix evaluation was run). Where behaviour depends on an open pull request, the page that describes it carries a note in the form `Pending PR #NNN`.
+This page tracks pull requests that were open or merged after the documentation baseline. The rest of the documentation describes `main` at commit `abb49ec`, found by static reading (no Nix evaluation was run). Facts were first read at `ef21bcc`. The only non-documentation changes merged since then are #927, #928, #939, #940 (host-baseline) and #932 (`updates.yml`), and the documents were re-checked against them. Where behaviour depends on an open pull request, the page that describes it carries a note in the form `Pending PR #NNN`.
 
 Update this page when a pull request merges: move its row to [Merged since the baseline](#merged-since-the-baseline), then fix the notes listed under "Documents to update".
 
@@ -17,38 +17,19 @@ Update this page when a pull request merges: move its row to [Merged since the b
 
 ## Open pull requests
 
-All nine are drafts by `aljam`. Details are taken from the pull request descriptions and file lists, not from running them.
+All five are drafts by `aljam`. Details are taken from the pull request descriptions and file lists, not from running them.
 
 | PR | Base | What it changes | Hosts affected | Needs before or after merge |
 |---|---|---|---|---|
 | [#922](https://github.com/aljam/nixlab/pull/922) | `main` | Removes the `qwen-local` OpenCode provider, the `QWEN_API_KEY` loading block and `users/aljam/modules/core/qwen.nix` (with its import in `users/aljam/home-gui.nix`) | navi, oryx | Full build of both desktops; check that `opencode` still starts. [Stale encrypted secrets](#stale-encrypted-secrets) |
 | [#925](https://github.com/aljam/nixlab/pull/925) | `main` | Puts `inkling-inference` on the shared systemd baseline (`roles.security.systemdHardenedServices`), keeps `PrivateDevices = false`, adds `ProcSubset = "all"`, an empty `CapabilityBoundingSet`, `RestrictNamespaces`, `RestrictAddressFamilies` and `SystemCallArchitectures = native` | r730 | GPU path was not exercised in the pull request. After deploy: `systemctl status inkling-inference`, `journalctl -u inkling-inference -b`, `nvidia-smi`, a request from an allowed client |
-| [#927](https://github.com/aljam/nixlab/pull/927) | `main` | Repairs the `host-baseline` collector (line continuations, journal size computation, audit directory, runs as root, case-insensitive `sshd -T` match) and removes the `failed_user_units` metric and `FailedUserUnits` alert. Module stays imported by no host | `r730xd` toplevel changes through the Prometheus rule file | Merge first in the host-baseline stack |
-| [#928](https://github.com/aljam/nixlab/pull/928) | `security/host-baseline-fix` (#927) | Imports `host-baseline.nix` in `modules/roles/server-core.nix` and sets `modules.features.host-baseline.enable = true` | r730, r730xd, r820 | Deploy one host first. Metrics and alerts become live on all three servers. See [Monitoring](MONITORING.md) |
 | [#930](https://github.com/aljam/nixlab/pull/930) | `main` | New option `modules.features.radio.crossfadeDuration` (default `3.0` seconds, `0.0` disables) wrapping every Liquidsoap playlist in `crossfade()` | r730xd | Rebuild r730xd, check `journalctl -u liquidsoap-radio`, listen across a track change |
 | [#935](https://github.com/aljam/nixlab/pull/935) | `main` | Deletes `modules/features/pgadmin.nix` and removes pgAdmin rows and the recovery section from `docs/runbooks/service-recovery-matrix.md`, `docs/audits/sops-secret-consumers.md` and `docs/audits/service-enable-flags.md`. Per its description the toplevel derivations of all five hosts are unchanged | None at build level | [Stale encrypted secrets](#stale-encrypted-secrets) |
-| [#939](https://github.com/aljam/nixlab/pull/939) | `security/host-baseline-fix` (#927) | Raises the `journalUsageLimitBytes` default from 1 GiB to 2 GiB to match `SystemMaxUse = "2G"`, and makes `JournalUsageHigh` use `nixlab_host_baseline_journal_usage_exceeded == 1` | r730xd (rule file) | Only meaningful once #928 enables the collector |
-| [#940](https://github.com/aljam/nixlab/pull/940) | `security/host-baseline-fix` (#927) | Registers `checks.<system>.host-baseline` in `flake.nix` and repairs `tests/host-baseline.nix` | None | The check builds a VM, so `security.yml` needs KVM on the runner to finish within its time limit. Check count rises from 49 to 50 |
+| [#942](https://github.com/aljam/nixlab/pull/942) | `main` | Updates one paragraph of `docs/code-reviews/2026-12-04-kiss-dry-review.md` to record the merged host-baseline stack | None | Nothing. It does not touch other documents |
 
 ## Merge order and dependencies
 
-```mermaid
-flowchart LR
-  main[main ef21bcc]
-  p927[#927 repair collector]
-  p928[#928 enable on servers]
-  p939[#939 journal threshold]
-  p940[#940 register VM test]
-  main --> p927
-  p927 --> p928
-  p927 --> p939
-  p927 --> p940
-```
-
-- #928, #939 and #940 are based on the branch of #927. Merge #927 first. GitHub then retargets the others to `main`.
-- #922, #925, #930 and #935 are independent of each other and of the host-baseline stack.
-- #927, #928, #939 and #940 all touch the host-baseline module, its rule file or its audit page. If any of them is rebased independently, expect conflicts in `modules/features/host-baseline.nix`, `modules/features/prometheus/rules/host-baseline-rules.yml` and `docs/audits/host-baseline.md`.
-- Recommendation (not a repository fact): merge #928 after #927 and #940. Enabling the collector on three servers before the VM test exists removes the only automated evidence that it works.
+The five open pull requests are independent of each other and do not touch the same files, except that #935 edits audit and runbook pages that no other open pull request edits. The host-baseline stack (#927, #928, #939, #940) has merged, so there is no longer a stacked branch.
 
 ## Owner actions
 
@@ -59,7 +40,7 @@ These are things no pull request does and no documentation can do.
 | merged #932 | Turn on repository setting Allow auto-merge | GitHub repository settings, General |
 | merged #932 | Create a GitHub App and add repository variable `FLAKE_BOT_CLIENT_ID` and secret `FLAKE_BOT_PRIVATE_KEY`, or add secret `FLAKE_UPDATE_PAT` | GitHub repository settings. Steps are in [`FLAKE-UPDATE-AUTOMATION.md`](FLAKE-UPDATE-AUTOMATION.md) |
 | merged #932 | Run `gh workflow run updates.yml -f auto_merge=false` once and inspect the result | Local shell |
-| #928 | Deploy to one server first and run `systemctl start nixlab-host-baseline.service`, then check its status | Target host |
+| merged #928 | Confirm the collector on each server after it activates this revision: `systemctl status nixlab-host-baseline.timer nixlab-host-baseline.service` and the `.prom` file under `/var/lib/node-exporter/textfile`. Check that the four host-baseline alerts are not firing | r820, r730, r730xd |
 | #925 | Verify GPU inference after deploy | r730 |
 | #922, #935, merged #921 and #933 | Remove stale entries from encrypted files | See next section |
 | #922 | Remove the orphaned `~/.qwen/` directory on navi and oryx if present | Desktops |
@@ -83,12 +64,8 @@ Documentation can not confirm any of this, because reading the encrypted files i
 |---|---|
 | #922 | [`hosts/navi.md`](hosts/navi.md) OpenCode row and pending note, [`hosts/oryx.md`](hosts/oryx.md) pending note, [Secrets](SECRETS.md) observation |
 | #925 | [Modules](MODULES.md) hardening section, [Testing and CI](TESTING-AND-CI.md) coverage note, [`hosts/r730.md`](hosts/r730.md) |
-| #927 | [Modules](MODULES.md) `host-baseline` row, [Hosts](HOSTS.md), [Known gaps](KNOWN-GAPS.md) KG-29 and KG-20 |
-| #928 | [Hosts](HOSTS.md), every host page under [`hosts/`](hosts/), [Monitoring](MONITORING.md), [Known gaps](KNOWN-GAPS.md) KG-29 |
 | #930 | [`hosts/r730xd.md`](hosts/r730xd.md) radio section |
 | #935 | [Modules](MODULES.md) orphan row, [Secrets](SECRETS.md) pgAdmin row, [Known gaps](KNOWN-GAPS.md) KG-29 |
-| #939 | [Known gaps](KNOWN-GAPS.md) |
-| #940 | [Testing and CI](TESTING-AND-CI.md) (check count and unregistered list), [`../tests/README.md`](../tests/README.md), [Modules](MODULES.md), [Known gaps](KNOWN-GAPS.md) |
 
 Search for leftovers with:
 
@@ -98,11 +75,15 @@ rg -n "Pending PR|Pending PRs|pending PR|Pending \[#" README.md CACHIX.md tests/
 
 ## Merged since the baseline
 
-These fifteen pull requests merged after the documentation work started and are already reflected in the pages.
+These nineteen pull requests merged after the documentation work started and are already reflected in the pages.
 
 | PR | Effect on `main` |
 |---|---|
 | [#920](https://github.com/aljam/nixlab/pull/920) | Adds `docs/code-reviews/2026-12-04-kiss-dry-review.md`, a review written at an older commit. Finding R-S2 (inert desktop firewall rules) is resolved by #931, and its pull requests #918 and #919 merged, while #917 was closed |
+| [#927](https://github.com/aljam/nixlab/pull/927) | Repairs the `host-baseline` collector: line continuations, journal size computed from files, audit directory `/var/log/audit`, runs as root with the existing sandbox, case-insensitive `sshd -T` match. Removes the `failed_user_units` metric and `FailedUserUnits` alert |
+| [#928](https://github.com/aljam/nixlab/pull/928) | Imports `host-baseline.nix` in `modules/roles/server-core.nix` and enables it, so r730, r730xd and r820 run the collector every 15 minutes. Desktops do not import `server-core` and do not run it |
+| [#939](https://github.com/aljam/nixlab/pull/939) | Raises the `journalUsageLimitBytes` default to 2 GiB to match journald `SystemMaxUse`, and `JournalUsageHigh` compares `nixlab_host_baseline_journal_usage_exceeded == 1` |
+| [#940](https://github.com/aljam/nixlab/pull/940) | Registers `checks.<system>.host-baseline` and repairs `tests/host-baseline.nix`. The check count is 50 |
 | [#932](https://github.com/aljam/nixlab/pull/932) | `updates.yml` opens the `flake.lock` pull request with a GitHub App or PAT token and enables squash auto-merge. Adds `docs/FLAKE-UPDATE-AUTOMATION.md` and a review under `docs/code-reviews/`. Needs the owner actions below before the first run |
 | [#918](https://github.com/aljam/nixlab/pull/918) | `flake.nix` shares one `deployPreflight` guard between the `deploy` and `deploy-plan` apps |
 | [#919](https://github.com/aljam/nixlab/pull/919) | `modules/features/opencode-secret.nix` declares its three secrets through `mkSecret` (same owner and mode) |
@@ -116,7 +97,7 @@ These fifteen pull requests merged after the documentation work started and are 
 | [#936](https://github.com/aljam/nixlab/pull/936) | Removes `desktop-sync-monitoring`, `nix-hygiene`, `pawtunes` and `reboot-required` with its test |
 | [#937](https://github.com/aljam/nixlab/pull/937) | Removes the unprovisioned HAProxy dashboard module, `assets/haproxy.json` and `tests/haproxy-observability.nix`. The Prometheus scrape job and alerts stay |
 | [#938](https://github.com/aljam/nixlab/pull/938) | Removes the unregistered `loki-firewall` and `postgres-dump-verification` tests |
-| [#915](https://github.com/aljam/nixlab/pull/915) | Adds the `loki-firewall-rule` check, raising the check count from 48 to 49 |
+| [#915](https://github.com/aljam/nixlab/pull/915) | Adds the `loki-firewall-rule` check, raising the check count from 48 to 49 (50 with #940) |
 
 Pull requests #911 to #914 and #916 were already in the baseline.
 
@@ -128,4 +109,4 @@ Pull requests #911 to #914 and #916 were already in the baseline.
 
 ## Merge conflicts with this documentation set
 
-The documentation set merged in #941. #932 was brought up to date with `main` before merging and no other open pull request edits the documents it rewrote. #922, #925, #930 and #935 touch no documentation other than the audit and runbook pages that #935 edits.
+The documentation set merged in [#941](https://github.com/aljam/nixlab/pull/941). #932 was brought up to date with it before merging. No open pull request edits a document that the rewrite changed: #922, #925 and #930 touch only Nix files, #935 edits audit and runbook pages that the rewrite does not, and #942 edits one code-review page.

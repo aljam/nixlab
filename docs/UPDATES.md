@@ -2,7 +2,7 @@
 
 How dependencies and the lock file change, and how a merged change reaches the hosts. Delivery mechanics, verification and rollback are in [Deployment](DEPLOYMENT.md); this page covers the update inputs and the review of lock-file changes.
 
-State described: `main` at `ef21bcc`, from static reading. Changes proposed by open pull requests are marked and collected in [Pending changes](PENDING-CHANGES.md).
+State described: `main` at `abb49ec`, from static reading. Changes proposed by open pull requests are marked and collected in [Pending changes](PENDING-CHANGES.md).
 
 ## Contents
 

@@ -2,7 +2,7 @@
 
 Reference for the custom NixOS modules under `modules/`. It covers where each module lives, how it is enabled, its options, and security-relevant behaviour. Host composition is in [Hosts](HOSTS.md); how modules are wired into the flake is in [Flake architecture](FLAKE.md).
 
-This page documents `main` at commit `ef21bcc`, based on static reading. Changes proposed by open pull requests are marked and collected in [Pending changes](PENDING-CHANGES.md).
+This page documents `main` at commit `abb49ec`, based on static reading. Changes proposed by open pull requests are marked and collected in [Pending changes](PENDING-CHANGES.md).
 
 - [Module types](#module-types)
 - [Enablement patterns](#enablement-patterns)
@@ -80,7 +80,7 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 
 | Module | Kind | What it does | Hosts |
 |---|---|---|---|
-| `roles/server-core.nix` | Role | Imports node-exporter, reverse-proxy-backends, libvirt; static address on `eno1`, nftables, Podman | all three servers |
+| `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, reverse-proxy-backends, libvirt; static address on `eno1`, nftables, Podman | all three servers |
 | `roles/storage-node.nix` | Role | Imports `sanoid` and `zfs-base` | r730, r730xd |
 | `roles/media-node.nix` | Role | Imports the media and observability stack (see [Hosts](HOSTS.md#shared-stack-on-every-server)). The `youtube.nix` import is commented out and the file does not exist | r730xd |
 | `node-exporter.nix` | Imported means enabled | Node exporter with a textfile directory at `/var/lib/node-exporter/textfile`, bound to the host address | all hosts |
@@ -136,7 +136,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 | `drift-monitoring.nix` | r730xd | Revision, critical-unit, listening-socket and nftables drift metrics |
 | `disk-health.nix` | r730, r730xd | SMART and ZFS metrics for node-exporter |
 | `nix-gc/` | Added in `flake.nix` | Scheduled Nix GC with metrics |
-| `host-baseline.nix` | Test-only | Local audit metrics. Pending PRs [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928), [#940](https://github.com/aljam/nixlab/pull/940) repair, enable and test it |
+| `host-baseline.nix` | Option-gated, enabled by `server-core` | Local audit metrics: failed units, journal size, root filesystem use, audit-log freshness, SSH hardening, privileged and identity audit events, written as a `.prom` file by a root oneshot every 15 minutes. Repaired by merged [#927](https://github.com/aljam/nixlab/pull/927), enabled on servers by merged [#928](https://github.com/aljam/nixlab/pull/928), threshold aligned by merged [#939](https://github.com/aljam/nixlab/pull/939), tested by the `host-baseline` check added by merged [#940](https://github.com/aljam/nixlab/pull/940) |
 | `alert-test.nix` | Test-only | The `nixlab-alert-test` command used only by `tests/alert-delivery.nix`; no host installs it |
 | `pgadmin.nix`, `restic-replication.nix` | Orphan | No host or role imports them. [#935](https://github.com/aljam/nixlab/pull/935) (open) removes `pgadmin`. `restic-replication` is kept, repaired by merged [#929](https://github.com/aljam/nixlab/pull/929) and still disabled. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936) and [#933](https://github.com/aljam/nixlab/pull/933) removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring`, `reboot-required`, `mail-node` and `ai-node` |
 
@@ -192,7 +192,7 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | `modules.features.disk-health.devices`, `scrapeInterval`, `smartSelfTestSchedule` | `[ ]`, `15min`, `Sun *-*-* 03:00:00` |
 | `modules.features.drift-monitoring.expectedRevision`, `revisionCommand`, `criticalUnits`, `allowedTcpPorts`, `allowedUdpPorts` | empty, `nixos-version --configuration-revision`, `[ ]` |
 | `modules.features.backup-assurance.backupMaxAge`, `verifyMaxAge`, `restoreTestMaxAge` | 93600, 691200, 3024000 seconds |
-| `modules.features.host-baseline.journalUsageLimitBytes`, `filesystemUsageThresholdPercent` | 1 GiB, 85 |
+| `modules.features.host-baseline.journalUsageLimitBytes`, `filesystemUsageThresholdPercent` | 2 GiB (the journald `SystemMaxUse` cap), 85 |
 | `networking.monitoringServer` | `r730xd` |
 | `modules.features.prometheus-server.postgresCaFile`, `enablePublicEndpointProbes`, `haproxyScrapeTarget` | `null`, `true`, `null` |
 | `modules.features.node-exporter.textfileDirectory` | `/var/lib/node-exporter/textfile` |
@@ -225,7 +225,7 @@ The monitoring server is the host named by `networking.monitoringServer` (`r730x
 | `nix-gc-rules.yml` | 4 |
 | `upstream-network-rules.yml` | 4 (upstream DNS, DHCP) |
 | `haproxy-rules.yml` | 5 |
-| `host-baseline-rules.yml` | 5 (never fire on `main`; no host publishes these metrics) |
+| `host-baseline-rules.yml` | 4 (`FailedSystemUnits`, `JournalUsageHigh`, `AuditRecordsStale`, `SshHardeningRegression`). Metrics come from `host-baseline` on the three servers. Whether they behave on deployed hosts is not verified here |
 | `deployment-freshness-rules.yml` | 2 |
 | `storage-capacity-rules.yml` | 2 |
 | `tailscale-rules.yml` | 1 |
@@ -317,7 +317,8 @@ These are observations only. No change is proposed outside the listed pending pu
 
 | Observation | Evidence |
 |---|---|
-| Two orphan modules and two test-only modules | Import graph above |
+| Two orphan modules (`pgadmin`, `restic-replication`) and one test-only module (`alert-test`) | Import graph above |
+| The comment in `roles/server-core.nix` on `host-baseline` says Prometheus scrapes only servers, so desktops do not need it. [Prometheus on `r730xd`](hosts/r730xd.md) also scrapes the desktops' node exporters over Tailscale, so desktops could publish the same metrics | `modules/roles/server-core.nix`, `modules/features/prometheus-server.nix`. Observation only: it is not clear whether desktops are intentionally excluded |
 | `docs/MODULES.md` previously listed `youtube`, which does not exist | `media-node.nix` has the import commented out and no file exists |
 | Hard-coded addresses in module defaults | [KG-12](KNOWN-GAPS.md#kg-12-hard-coded-addresses-in-modules) |
 | Host lists duplicated in modules and CI | [Flake architecture](FLAKE.md#how-to-add-things-safely) |
@@ -326,7 +327,7 @@ These are observations only. No change is proposed outside the listed pending pu
 | Imported-means-enabled modules cannot be turned off per host without editing the role | See [Enablement patterns](#enablement-patterns) |
 | `recyclarr.nix` is imported and never enabled, and its body is incomplete | [KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete) |
 | The `systemdHardenedServices` assertion checks `config.systemd.services`, which the same module populates from the list, so it can never fail. A misspelled unit name creates an empty hardened unit stub instead of an error | `modules/features/systemd-hardening.nix`. Open question: confirm with a deliberate typo in a scratch evaluation |
-| The four upstream-network alerts (`UpstreamDNSUnavailable`, `UpstreamDNSLatencyHigh`, `DHCPServiceUnavailable`, `DHCPLeasePoolExhaustion`) and the host-baseline alerts loaded on `r730xd` depend on metrics that no module on `main` produces | [KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire). `host-baseline.nix` is not imported by any host until [#928](https://github.com/aljam/nixlab/pull/928) |
+| The four upstream-network alerts (`UpstreamDNSUnavailable`, `UpstreamDNSLatencyHigh`, `DHCPServiceUnavailable`, `DHCPLeasePoolExhaustion`) depend on metrics that no module on `main` produces | [KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire) |
 | Ten files under `docs/runbooks/` are placeholders | [KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks) |
 
 ## Adding a module

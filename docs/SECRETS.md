@@ -2,7 +2,7 @@
 
 How secrets are stored, who can decrypt them, and how to add, rotate and recover them. This page never contains secret values, and neither should anything derived from it.
 
-This page documents `main` at commit `ef21bcc`. Changes proposed by open pull requests are marked and collected in [Pending changes](PENDING-CHANGES.md).
+This page documents `main` at commit `abb49ec`. Changes proposed by open pull requests are marked and collected in [Pending changes](PENDING-CHANGES.md).
 
 - [Rules](#rules)
 - [Model](#model)

@@ -26,7 +26,7 @@ cat /var/lib/node-exporter/textfile/nixlab-host-baseline.prom
 
 The unit is enabled on every host that imports `modules/roles/server-core.nix`
 and repeats every 15 minutes. `tests/host-baseline.nix` is a NixOS VM test that
-needs KVM and is not registered in the flake checks.
+needs KVM. It is registered as the flake check `host-baseline`.
 
 The audit is read-only and does not expose secret values or decrypted SOPS
 contents.

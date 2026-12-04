@@ -83,5 +83,5 @@ For NAS, backup, OpenCode and upgrade failures see [navi](navi.md#common-failure
 
 ## Observations and open questions
 
-- Pending PRs: [#922](https://github.com/aljam/nixlab/pull/922) and [#928](https://github.com/aljam/nixlab/pull/928) (same as navi).
+- Pending PR [#922](https://github.com/aljam/nixlab/pull/922) (same as navi). `host-baseline` does not run here either.
 - `nix.settings.extra-sandbox-paths = [ "/dev/kvm" ]` is repeated in `navi` and `oryx` instead of living in `desktop-node.nix`. Both desktops also repeat the `deploy-keychain` import.

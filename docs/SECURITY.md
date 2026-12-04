@@ -2,7 +2,7 @@
 
 This page lists the security controls that exist in the repository, what each one protects, and where the boundaries are weak. Network exposure is in [Networking](NETWORKING.md), secrets handling is in [Secrets](SECRETS.md), and the checks that enforce these rules are in [Testing and CI](TESTING-AND-CI.md). Open findings are ranked in [Known gaps](KNOWN-GAPS.md).
 
-Everything here comes from the repository at `main` (`ef21bcc`). Pending pull requests are listed in [Pending changes](PENDING-CHANGES.md).
+Everything here comes from the repository at `main` (`abb49ec`). Pending pull requests are listed in [Pending changes](PENDING-CHANGES.md).
 
 ## Contents
 

@@ -2,7 +2,7 @@
 
 This is the authoritative page for addresses, firewall rules, ports, reverse proxying, DNS, TLS, VPN and trust boundaries. Host pages link here instead of repeating the model. Per-host port tables are in [`hosts/`](hosts/); the security controls around them are in [Security](SECURITY.md).
 
-Everything below is derived from the repository at `main` (`ef21bcc`). Pending pull requests are called out explicitly in [Pending changes](PENDING-CHANGES.md). Anything the repository cannot show (pfSense, DNS records, the Tailscale admin console) is labelled as an open question.
+Everything below is derived from the repository at `main` (`abb49ec`). Pending pull requests are called out explicitly in [Pending changes](PENDING-CHANGES.md). Anything the repository cannot show (pfSense, DNS records, the Tailscale admin console) is labelled as an open question.
 
 ## Contents
 

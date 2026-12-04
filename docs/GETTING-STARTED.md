@@ -67,7 +67,7 @@ A `nix build` of a server on a desktop is fine because the build only produces s
 
 ## Run checks
 
-`checks.x86_64-linux` holds 49 checks. Most are cheap evaluation checks; roughly half are NixOS VM tests (see [Testing and CI](TESTING-AND-CI.md) for the full list).
+`checks.x86_64-linux` holds 50 checks. Most are cheap evaluation checks; roughly half are NixOS VM tests (see [Testing and CI](TESTING-AND-CI.md) for the full list).
 
 ```bash
 nix flake check --no-build --show-trace      # evaluate every check, build none
@@ -80,7 +80,7 @@ nix build .#packages.x86_64-linux.admin-isolation --print-build-logs      # VM t
 
 Use `nix build`, not `nix run`, for checks: they are derivations, not programs. The old instruction `nix run .#checks.x86_64-linux.<name>` in earlier docs did not work.
 
-`nix flake check` without `--no-build` builds all 49 checks including the VM tests. The `Evaluate Nix checks` CI job and `nix run .#deploy` both do this. Budget accordingly.
+`nix flake check` without `--no-build` builds all 50 checks including the VM tests. The `Evaluate Nix checks` CI job and `nix run .#deploy` both do this. Budget accordingly.
 
 ## Run the repository policy scripts
 

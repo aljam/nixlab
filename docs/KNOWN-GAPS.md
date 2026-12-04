@@ -1,6 +1,6 @@
 # Known gaps and recommendations
 
-Defects, risks, inconsistencies and missing documentation found while documenting `main` at `ef21bcc`. Each entry has a stable identifier (KG-NN) that other documents link to. Nothing here is implemented by the documentation change that added this file. Entries are observations with evidence from the repository. Recommendations are marked as such and are suggestions, not decisions.
+Defects, risks, inconsistencies and missing documentation found while documenting `main` at `abb49ec`. Each entry has a stable identifier (KG-NN) that other documents link to. Nothing here is implemented by the documentation change that added this file. Entries are observations with evidence from the repository. Recommendations are marked as such and are suggestions, not decisions.
 
 Findings come from static reading. Nix was not run, no host was inspected, and encrypted secrets were not opened. Where an entry depends on runtime behaviour, it says so and is an open question until verified.
 
@@ -32,7 +32,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 3 | [KG-02](#kg-02-cachix-hygienesh-runs-nix-store-gc) | The "report-only" script runs `nix store gc` | High | Certain | S | none |
 | 4 | [KG-01](#kg-01-flakelock-is-missing-the-pulsemeeter-pin) | `flake.lock` lacks one declared input | Medium | Certain | S | [#917](https://github.com/aljam/nixlab/pull/917) closed, not merged |
 | 5 | [KG-18](#kg-18-loki-is-unauthenticated-and-plaintext) | Loki is open and plaintext on the LAN | Medium | Certain | M | none |
-| 6 | [KG-20](#kg-20-alerts-that-cannot-fire) | Alerts that look protective cannot fire | Medium | Certain | M | [#939](https://github.com/aljam/nixlab/pull/939) changes a related rule. Merged [#937](https://github.com/aljam/nixlab/pull/937) removed the HAProxy dashboard only |
+| 6 | [KG-20](#kg-20-alerts-that-cannot-fire) | Alerts that look protective cannot fire | Medium | Certain | M | Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#939](https://github.com/aljam/nixlab/pull/939) repaired and enabled the host-baseline alerts. [#937](https://github.com/aljam/nixlab/pull/937) removed the HAProxy dashboard only |
 | 7 | [KG-03](#kg-03-sanoid-datasets-are-hard-coded-to-mediapool) | Sanoid snapshots a pool that `r730` does not have | Medium | Unverified | S | none |
 
 ### Medium
@@ -53,7 +53,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 19 | [KG-34](#kg-34-gateway-configuration-is-outside-the-repository) | pfSense, HAProxy and DNS are not in the repository | Medium | Certain | L | none |
 | 20 | [KG-23](#kg-23-tailscale-policy-is-undocumented) | Tailscale ACLs and subnet routes are undocumented | Medium | Certain | M | none |
 | 21 | [KG-33](#kg-33-pervitiner-has-wheel-but-no-password) | `pervitiner` is in `wheel` without a password | Medium | Unverified | S | none |
-| 22 | [KG-30](#kg-30-coverage-limits) | Several checks pass without checking anything | Medium | Certain | M | [#940](https://github.com/aljam/nixlab/pull/940). Merged [#915](https://github.com/aljam/nixlab/pull/915) added the Loki rule check |
+| 22 | [KG-30](#kg-30-coverage-limits) | Several checks pass without checking anything | Medium | Certain | M | Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`. Merged [#915](https://github.com/aljam/nixlab/pull/915) added the Loki rule check |
 | 23 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | SMART metrics cover one of 24 disks | Medium | Certain | S | none |
 | 24 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Recyclarr is imported, disabled and empty | Low | Certain | S | none |
 | 25 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Desktop kernel cache is not configured | Low | Unverified | S | none |
@@ -67,7 +67,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 28 | [KG-35](#kg-35-allow-listed-root-secrets-without-declarations) | Allow-listed root secrets without declarations | Low | Certain | S | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the mail entries |
 | 29 | [KG-21](#kg-21-private-addresses-in-documentation) | Private addresses in documentation | Low | Certain | S | none |
 | 30 | [KG-13](#kg-13-sops-policy-is-defined-in-three-places) | SOPS policy lives in three places | Low | Certain | M | none |
-| 31 | [KG-29](#kg-29-orphan-modules-and-unregistered-tests) | Orphan modules and unregistered tests | Low | Certain | M | [#935](https://github.com/aljam/nixlab/pull/935), [#940](https://github.com/aljam/nixlab/pull/940), [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928). Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937), [#938](https://github.com/aljam/nixlab/pull/938) removed others |
+| 31 | [KG-29](#kg-29-orphan-modules-and-unregistered-tests) | Orphan modules and unregistered tests | Low | Certain | M | Open [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`. Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#940](https://github.com/aljam/nixlab/pull/940) repaired, enabled and registered `host-baseline`. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937), [#938](https://github.com/aljam/nixlab/pull/938) removed others |
 | 32 | [KG-15](#kg-15-ten-placeholder-runbooks) | Ten runbooks are placeholders | Low | Certain | M | none |
 | 33 | [KG-10](#kg-10-two-power-managers-on-oryx) | Two power managers on `oryx` | Low | Unverified | S | none |
 | 34 | [KG-12](#kg-12-hard-coded-addresses-in-modules) | Literal addresses outside `networking.fleet` | Low | Certain | S | none |
@@ -204,10 +204,10 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 - The four upstream-network alerts (DNS unavailable, DNS latency, DHCP unavailable, DHCP pool) refer to metrics that no exporter on any host produces. The `upstream-network` VM test proves the rule logic on synthetic data only.
 - `NixOSRevisionDrift` needs `modules.features.drift-monitoring.expectedRevision`. It is empty on `r730xd`, so it cannot fire.
-- `host-baseline-rules.yml` is loaded on `r730xd`, but no host runs the module that emits its metrics.
+- `host-baseline-rules.yml` is loaded on `r730xd`. Its metrics come from `host-baseline`, which merged [#928](https://github.com/aljam/nixlab/pull/928) enabled on the three servers through `server-core`. The collector passed its VM test, but its results on deployed servers are not visible from the repository, so whether these four alerts are quiet or firing is an open question.
 - `nixlab-alert-test` and `nixlab-alert-resolve` are referenced by [`RUNBOOK.md`](RUNBOOK.md) and [`MONITORING.md`](MONITORING.md), but `modules/features/alert-test.nix` is enabled only inside the `alert-delivery` VM test. The helpers also ignore `--severity`: the severity is a build-time option, so `--severity critical` as written in the runbook would still send the configured severity.
 - Impact: dashboards and alert lists suggest coverage that does not exist. See [Modules observations](MODULES.md#observations).
-- Pending: [#939](https://github.com/aljam/nixlab/pull/939) changes a journal alert threshold. Merged [#937](https://github.com/aljam/nixlab/pull/937) removed the HAProxy dashboard and kept its scrape job and five alerts.
+- Merged [#939](https://github.com/aljam/nixlab/pull/939) aligned the journal alert threshold with the 2 GiB journald cap. Merged [#937](https://github.com/aljam/nixlab/pull/937) removed the HAProxy dashboard and kept its scrape job and five alerts.
 
 ### KG-21 Private addresses in documentation
 
@@ -259,17 +259,17 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-29 Orphan modules and unregistered tests
 
-- Modules imported by no host: `pgadmin` and `restic-replication`. `host-baseline` is imported by no host and used only by its test until [#928](https://github.com/aljam/nixlab/pull/928) enables it. `alert-test` is used only by the `alert-delivery` VM test ([KG-20](#kg-20-alerts-that-cannot-fire)).
-- Test files not registered in `flake.nix`: `audit-runtime-validation` and `host-baseline`.
+- Modules imported by no host: `pgadmin` and `restic-replication`. `alert-test` is used only by the `alert-delivery` VM test ([KG-20](#kg-20-alerts-that-cannot-fire)).
+- Test files not registered in `flake.nix`: `audit-runtime-validation` only. Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`.
 - Already removed on `main`: `nix-builder` ([#934](https://github.com/aljam/nixlab/pull/934)), `desktop-sync-monitoring`, `nix-hygiene`, `pawtunes`, `reboot-required` and its test ([#936](https://github.com/aljam/nixlab/pull/936)), the HAProxy dashboard module and its test ([#937](https://github.com/aljam/nixlab/pull/937)), `loki-firewall` and both `postgres-dump-verification` tests ([#938](https://github.com/aljam/nixlab/pull/938)), `qwen-inference` ([#921](https://github.com/aljam/nixlab/pull/921)), and the `mail-node` and `ai-node` roles ([#933](https://github.com/aljam/nixlab/pull/933)).
-- Pending: [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`. [#940](https://github.com/aljam/nixlab/pull/940) registers `host-baseline`, and [#927](https://github.com/aljam/nixlab/pull/927) and [#928](https://github.com/aljam/nixlab/pull/928) repair and enable it.
+- Pending: [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`.
 - Recommendation: decide whether `restic-replication` is meant to be enabled ([KG-04](#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)), then re-run the inventory in [Modules](MODULES.md).
 
 ### KG-30 Coverage limits
 
-- Evidence and detail: [Coverage limits](TESTING-AND-CI.md#coverage-limits). In short: `restic-replication` and similar checks inspect nothing real, VM tests use synthetic data, and `tests/README.md` listed `host-baseline` as a registered VM test and described a run procedure that does not apply (rewritten here).
+- Evidence and detail: [Coverage limits](TESTING-AND-CI.md#coverage-limits). In short: `restic-replication` and similar checks inspect nothing real, VM tests use synthetic data, and `tests/README.md` listed `host-baseline` as a registered VM test before #940 made that true, and described a run procedure that does not apply (rewritten here).
 - Merged: [#915](https://github.com/aljam/nixlab/pull/915) added an evaluation check for the Loki firewall rule.
-- Pending: [#940](https://github.com/aljam/nixlab/pull/940) registers `host-baseline`.
+- Merged: [#940](https://github.com/aljam/nixlab/pull/940) registered the `host-baseline` VM test as a flake check (50 checks).
 - Recommendation: make checks assert that their subject exists, and prefer checks that fail when a feature is enabled nowhere.
 
 ### KG-31 Update automation is split across three tools

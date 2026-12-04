@@ -24,7 +24,7 @@ The flake supports only `x86_64-linux`. Outputs are keyed by that single system.
 
 ## Inputs
 
-The table is generated from `flake.nix` at `main` (commit `ef21bcc`). "Follows" means `inputs.<x>.follows` is set, which shares one `nixpkgs` or `home-manager` instance.
+The table is generated from `flake.nix` at `main` (commit `abb49ec`). "Follows" means `inputs.<x>.follows` is set, which shares one `nixpkgs` or `home-manager` instance.
 
 | Input | Source | Follows | Used by |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Facts about the lock:
 | `packages.x86_64-linux.admin-isolation` | `tests/runtime-isolation.nix` with `test = "admin-isolation"` | Same as above |
 | `apps.x86_64-linux.deploy` | Guarded deploy over SSH | [Deployment](DEPLOYMENT.md) |
 | `apps.x86_64-linux.deploy-plan` | Same guards, prints targets, never connects | [Deployment](DEPLOYMENT.md) |
-| `checks.x86_64-linux.*` | 49 checks | [Testing and CI](TESTING-AND-CI.md) |
+| `checks.x86_64-linux.*` | 50 checks | [Testing and CI](TESTING-AND-CI.md) |
 
 Not present: `overlays`, `nixosModules`, `devShells`, `templates`, `legacyPackages`. Overlays from inputs (`nix-cachyos-kernel`, `artcraft`) are applied inside `desktopModules`, not exported.
 

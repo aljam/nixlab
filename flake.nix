@@ -1,75 +1,75 @@
 {
-description = "Aljam's Unified Homelab Flake";
+  description = "Aljam's Unified Homelab Flake";
 
-inputs = {
-  nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-  nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-25.11";
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-25.11";
 
-  nix-cachyos-kernel = {
-    url = "github:xddxdd/nix-cachyos-kernel/release";
-    inputs.nixpkgs.follows = "nixpkgs";
+    nix-cachyos-kernel = {
+      url = "github:xddxdd/nix-cachyos-kernel/release";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware/master";
+    };
+
+    artcraft = {
+      url = "github:Hy4ri/artcraft-flake";
+    };
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+    };
+
+    home-manager = {
+      url = "github:nix-community/home-manager";
+    };
+
+    plasma-manager = {
+      url = "github:nix-community/plasma-manager/trunk";
+      inputs.home-manager.follows = "home-manager";
+    };
+
+    disko = {
+      url = "github:nix-community/disko";
+    };
+
+    nix-flatpak = {
+      url = "github:gmodena/nix-flatpak";
+    };
+
+    hyprland = {
+      url = "github:hyprwm/Hyprland";
+    };
+
+    nur = {
+      url = "github:nix-community/NUR";
+    };
+
+    opencode-desktop = {
+      url = "github:tomsch/opencode-desktop-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    llama-cpp = {
+      url = "github:ggml-org/llama.cpp/b12611";
+    };
+
+    nix-minecraft = {
+      url = "github:Infinidoge/nix-minecraft";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    maunium-stickerpicker-nix = {
+      url = "github:h7x4/maunium-stickerpicker-nix";
+    };
+
+    pulsemeeter = {
+      url = "github:theRealCarneiro/pulsemeeter";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
-
-  nixos-hardware = {
-    url = "github:NixOS/nixos-hardware/master";
-  };
-
-  artcraft = {
-    url = "github:Hy4ri/artcraft-flake";
-  };
-
-  sops-nix = {
-    url = "github:Mic92/sops-nix";
-  };
-
-  home-manager = {
-    url = "github:nix-community/home-manager";
-  };
-
-  plasma-manager = {
-    url = "github:nix-community/plasma-manager/trunk";
-    inputs.home-manager.follows = "home-manager";
-  };
-
-  disko = {
-    url = "github:nix-community/disko";
-  };
-
-  nix-flatpak = {
-    url = "github:gmodena/nix-flatpak";
-  };
-
-  hyprland = {
-    url = "github:hyprwm/Hyprland";
-  };
-
-  nur = {
-    url = "github:nix-community/NUR";
-  };
-
-  opencode-desktop = {
-    url = "github:tomsch/opencode-desktop-nix";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-
-  llama-cpp = {
-    url = "github:ggml-org/llama.cpp/b12611";
-  };
-
-  nix-minecraft = {
-    url = "github:Infinidoge/nix-minecraft";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-
-  maunium-stickerpicker-nix = {
-    url = "github:h7x4/maunium-stickerpicker-nix";
-  };
-
-  pulsemeeter = {
-    url = "github:theRealCarneiro/pulsemeeter";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-};
 
   outputs =
     {

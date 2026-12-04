@@ -52,7 +52,7 @@ Written as one set. Each concept has one authoritative page and the others link 
 | [`SECURITY.md`](SECURITY.md) | Trust model, access control, hardening, assertions, what must never be committed |
 | [`DEPLOYMENT.md`](DEPLOYMENT.md) | The two delivery paths, deploy, verify, roll back |
 | [`UPDATES.md`](UPDATES.md) | Lock-file updates, update automation |
-| [`FLAKE-UPDATE-AUTOMATION.md`](FLAKE-UPDATE-AUTOMATION.md) | Token, repository settings and troubleshooting for the weekly lock update. Pending: describes the workflow proposed by [#932](https://github.com/aljam/nixlab/pull/932) |
+| [`FLAKE-UPDATE-AUTOMATION.md`](FLAKE-UPDATE-AUTOMATION.md) | Token, repository settings and troubleshooting for the weekly lock update ([#932](https://github.com/aljam/nixlab/pull/932)) |
 | [`../CACHIX.md`](../CACHIX.md) | Binary caches, CI cache pushes |
 | [`TESTING-AND-CI.md`](TESTING-AND-CI.md) | Checks, tests, workflows, coverage limits |
 | [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | Symptoms, causes, diagnostic commands |

@@ -31,7 +31,7 @@ Consequences for update practice:
 
 | Source | Config | Schedule | Updates | Merges itself? |
 |---|---|---|---|---|
-| Flake update workflow | `.github/workflows/updates.yml` | Mondays 09:00 UTC, manual | Whole `flake.lock` (`nix flake update`) | No on `main`. See [pending #932](#pending-pr-932) |
+| Flake update workflow | `.github/workflows/updates.yml` | Mondays 09:00 UTC, manual | Whole `flake.lock` (`nix flake update`) | Yes: squash auto-merge when the required check passes, once the owner has created its credentials ([setup](FLAKE-UPDATE-AUTOMATION.md)) |
 | Renovate | `renovate.json` | Before 04:00 on Mondays | Lock-file maintenance, GitHub Actions digests | Lock maintenance: yes, `automerge` with `automergeType: pr` |
 | Dependabot | `.github/dependabot.yml` | Weekly | GitHub Actions versions, commit prefix `ci` | No |
 | Nightly host upgrade | `modules/features/automatic-updates.nix` | 04:00 plus up to 30 minutes, on each host | Applies `main` to the host. Does not change the lock file | Not applicable |
@@ -40,20 +40,20 @@ These three tools overlap and are not coordinated ([KG-31](KNOWN-GAPS.md#kg-31-u
 
 ## Weekly flake update workflow
 
-`updates.yml` does the following:
+`updates.yml` (merged in [#932](https://github.com/aljam/nixlab/pull/932)) does the following:
 
-1. Checks out `main`, installs Nix, runs `nix flake update`.
+1. Checks out `main`, installs Nix, runs `nix flake update` and keeps its output.
 2. If `flake.lock` is unchanged, exits.
-3. Creates the branch `chore/flake-update`, commits `chore: update flake lock`, and force-pushes it. A branch of that name is overwritten each week.
-4. Opens a pull request titled `chore: update flake lock` if none is open for that head.
+3. Creates a token. A GitHub App installation token (variable `FLAKE_BOT_CLIENT_ID`, secret `FLAKE_BOT_PRIVATE_KEY`, limited to Contents and Pull requests write) is preferred. The secret `FLAKE_UPDATE_PAT` is the fallback. If neither exists the job fails with the message `No token available`.
+4. Creates the branch `chore/flake-update`, commits `chore: update flake.lock`, and force-pushes it. A branch of that name is overwritten each run.
+5. Opens the pull request `chore: update flake.lock`, or edits the open one. The body lists the output of `nix flake update`, so each moved input is visible.
+6. Runs `gh pr merge --auto --squash` on scheduled runs, and on manual runs unless the `auto_merge` input is unchecked. Squash is required because the ruleset on `main` requires linear history.
 
-It authenticates with `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`). GitHub does not start workflows for events created with `GITHUB_TOKEN`, so the pull request it opens does not trigger `ci.yml` or `security.yml`. A pull request without those runs has no check results. Re-run the workflows by closing and reopening the pull request, or by pushing a commit to the branch with a personal credential. This behaviour is documented by GitHub for `GITHUB_TOKEN`; the repository does not state it.
+`GITHUB_TOKEN` is `contents: read` and is used only to authenticate Nix against the GitHub API. It is not used to push or open the pull request: GitHub does not start workflows for events created with `GITHUB_TOKEN`, so `Evaluate Nix checks` would never be reported and auto-merge would wait forever. Creating pull requests with `GITHUB_TOKEN` is also disabled for this repository, which is why the schedule failed before #932.
 
-The pull-request description is generic and says nothing about which inputs moved. See [Review a lock-file update](#review-a-lock-file-update).
+Before the first run the owner must turn on the repository setting Allow auto-merge (off when this page was written) and create the App or token. The checklist, token scopes and troubleshooting table are in [Flake update automation](FLAKE-UPDATE-AUTOMATION.md). Without Allow auto-merge the last step fails and the pull request stays open for a manual merge.
 
-### Pending PR 932
-
-[#932](https://github.com/aljam/nixlab/pull/932) changes `updates.yml` so that the update branch is pushed with a GitHub App token (variable `FLAKE_BOT_CLIENT_ID`, secret `FLAKE_BOT_PRIVATE_KEY`) or a fine-grained token (secret `FLAKE_UPDATE_PAT`), and enables squash auto-merge when the required status check passes. The workflow fails with an explicit error until one of those credentials exists. The ruleset on `main` requires the `Evaluate Nix checks` status and no reviews ([Architecture](ARCHITECTURE.md#change-lifecycle)), and the repository setting Allow auto-merge is off, so the owner must turn it on first. Setup is in [Flake update automation](FLAKE-UPDATE-AUTOMATION.md). Auto-merge on a weekly lock update means unreviewed dependency changes reach all hosts the following night. Treat the choice of required checks as a security decision ([KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root)).
+Auto-merge on a weekly lock update means unreviewed dependency changes reach all hosts the following night. The ruleset requires no reviews, so the `Evaluate Nix checks` status is the only gate ([Architecture](ARCHITECTURE.md#change-lifecycle), [KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root)). Treat the choice of required checks as a security decision. That check evaluates the flake and does not build every host closure.
 
 ## Renovate and Dependabot
 

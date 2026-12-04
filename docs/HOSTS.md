@@ -38,7 +38,6 @@ a navigation aid and should be updated when host composition changes.
 | Module | Responsibility | Assessment |
 |---|---|---|
 | `deploy-user.nix` | Dedicated deployment identity and restricted rebuild boundary. | Active deployment control; keep unchanged. |
-| `nix-builder.nix` | Restricted remote Nix builder identity and conditional distributed-build trust. | Conditional infrastructure; keep unchanged. |
 | `host-baseline.nix` | Host health and security-posture metrics. | Active observability control; keep unchanged. |
 | `security-policy.nix` | Cross-cutting invariants for SOPS ownership, proxy exposure, bind addresses, Recyclarr/Servarr, gaming/server exclusivity, and sudo. | Active policy control; keep unchanged. |
 | `sops.nix` | `mkSecret` helper, explicit secret ownership, mandatory `0400` mode, and auditable root-owned exceptions. | Active secret baseline; keep unchanged. |
@@ -65,8 +64,6 @@ a navigation aid and should be updated when host composition changes.
 - `ai-node.nix` is reserved for future P40 GPU workloads.
 - `mail-node.nix` is implemented but intentionally disabled on `r820`.
 - `storage-node.nix` is a valid minimal composition role for ZFS and Sanoid.
-- `nix-builder.nix` only grants Nix daemon trust when distributed builds are
-  explicitly enabled.
 
 ## Follow-up
 

@@ -11,7 +11,7 @@ NixLab modules are reusable NixOS configurations. Hosts compose them through rol
 ## Feature areas
 
 - Desktop: audio, bluetooth, desktop-portals, emulation, flatpak, fonts, gaming, graphics, hyprland.
-- Infrastructure: deploy-user, networking-options, networking-tools, nix-builder, nix-cache, security-policy, ssh, systemd-hardening.
+- Infrastructure: deploy-user, networking-options, networking-tools, nix-cache, security-policy, ssh, systemd-hardening.
 - Observability: drift-monitoring, log-agent, loki, node-exporter, prometheus-alerts, prometheus-server.
 - Storage: media-storage, nas-mount, restic-backup, sanoid, zfs-base.
 - Media and applications: autobrr, homepage, matrix-rtc, matrix-synapse, peertube, radio, recyclarr, servarr, vaultwarden, youtube.

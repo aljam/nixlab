@@ -96,8 +96,8 @@ For example, `r730` imports:
 ../../modules/features/nvidia-headless.nix
 ```
 
-`r820` imports its own hardware, server-core, libvirt, PostgreSQL, and
-remote-builder configuration. Desktop hosts receive the shared
+`r820` imports its own hardware, server-core, libvirt, and PostgreSQL
+configuration. Desktop hosts receive the shared
 `desktopModules` set, which includes desktop-oriented overlays and Home
 Manager GUI configuration.
 

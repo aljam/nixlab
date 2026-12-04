@@ -14,7 +14,6 @@ feature is enabled, members of `deploy` may also log in.
 |---|---|---|---|---|---|---|
 | `aljam@navi` | Ed25519 | `aljam` | `wheel` on managed hosts | Interactive administration | Current | Remove when the device or key is retired. |
 | Deployment key | Ed25519 | `deploy` | Forced `deploy-rebuild-ssh` command | Trigger host rebuilds from `main` | Current | Rotate if exposed, replaced, or no longer needed. |
-| Nix build-client key | Ed25519 | `nix-builder` | Restricted builder access | Remote Nix builds | Current | Remove when the builder client is retired. |
 
 ## Access boundaries
 
@@ -22,7 +21,6 @@ feature is enabled, members of `deploy` may also log in.
 |---|---|---|---|---|
 | `aljam` | Interactive shell | Disabled | Disabled | Normal user and wheel permissions |
 | `deploy` | Forced deployment wrapper | Disabled | Disabled | `deploy-rebuild switch <40-character commit hash>` only |
-| `nix-builder` | Restricted builder access | Disabled | Disabled | Builder-specific restrictions |
 
 ## Current administrative key
 

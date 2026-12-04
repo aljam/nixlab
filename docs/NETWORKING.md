@@ -44,7 +44,7 @@ NAS: 192.168.2.10 (separate subnet, CIFS mount)
 | Host | IP | Role |
 |------|----|------|
 | pfSense | 192.168.1.1 | Gateway, DNS, HAProxy |
-| r730 | 192.168.1.3 | ZFS storage, remote builder |
+| r730 | 192.168.1.3 | ZFS storage |
 | r730xd | 192.168.1.2 | Media, Grafana, Matrix, Prometheus |
 | r820 | 192.168.1.4 | Central PostgreSQL database host |
 | navi | 192.168.1.x | Desktop |

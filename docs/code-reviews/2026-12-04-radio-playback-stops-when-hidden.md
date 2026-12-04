@@ -29,7 +29,7 @@ Related defects in the same file:
 - Nothing noticed a silent stall (connection open, no data). The status stayed on "Buffering" forever.
 - Nothing retried when the tab became visible or focused again.
 
-### 2. Icecast `burst-size` is larger than `queue-size` (secondary, separate PR)
+### 2. Icecast `burst-size` is larger than `queue-size` (secondary, separate PR #948)
 
 `modules/features/radio.nix` sets `<burst-size>1048576</burst-size>` on every mount (PR #900) but leaves `<queue-size>` at the Icecast default of 524288. The [Icecast documentation](https://icecast.org/docs/icecast-2.4.1/config-file.html) says the burst must be smaller than the queue, otherwise listener connections can be aborted, and that listeners falling further behind than the queue are removed.
 
@@ -48,7 +48,7 @@ Reproduced locally with Icecast 2.5.0 (the version pinned by this flake) using a
 - The play button follows `wantPlaying`. Media Session `play` and `pause` handlers make OS media keys count as user intent, so they do not fight the reconnect logic.
 - Station switching only changes the station and reconnects if playback is wanted. The `audio.src` assignment in the legacy no-stations branch is removed so `connect()` is the single place that opens a connection (DRY).
 
-### Icecast limits (companion PR)
+### Icecast limits (companion PR #948)
 
 - `burstSize` and `queueSize` are defined once in `radio.nix` and used by both mount templates.
 - `<limits><queue-size>4194304</queue-size></limits>` (4 MiB, about 105 s of 320 kbps audio) is added to the Icecast config.

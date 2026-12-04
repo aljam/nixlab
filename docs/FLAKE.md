@@ -45,10 +45,11 @@ The table is generated from `flake.nix` at `main` (commit `abb49ec`). "Follows" 
 | `nix-minecraft` | `github:Infinidoge/nix-minecraft` | `nixpkgs` | `modules/features/minecraft-fabric.nix` (`r730xd`) |
 | `maunium-stickerpicker-nix` | `github:h7x4/maunium-stickerpicker-nix` | none | No Nix file references it. See [Observations](#observations) |
 | `pulsemeeter` | `github:theRealCarneiro/pulsemeeter` | `nixpkgs` | `users/aljam/modules/desktop/pulsemeeter.nix` (desktops). Not in `flake.lock` |
+| `lanzaboote` | `github:nix-community/lanzaboote/v1.2.0` | `nixpkgs` | `modules/features/secure-boot.nix` (desktops import it; only `navi` enables it). Pinned to a release tag |
 
 Facts about the lock:
 
-- `flake.lock` has 49 nodes and 11 extra `nixpkgs_N` copies, because most inputs do not follow `nixpkgs`.
+- `flake.lock` has 58 nodes and 10 extra `nixpkgs_N` copies, because most inputs do not follow `nixpkgs`.
 - The `pulsemeeter` input is declared in `flake.nix` but absent from the `flake.lock` root inputs. See [KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin).
 - Lock updates are normally automated by `updates.yml` (see [Updates](UPDATES.md)). Do not edit `flake.lock` by hand.
 

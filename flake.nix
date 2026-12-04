@@ -69,6 +69,11 @@
       url = "github:theRealCarneiro/pulsemeeter";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -333,6 +338,11 @@
         };
 
         power-profiles = import ./tests/power-profiles.nix {
+          pkgs = pkgs;
+          hosts = self.nixosConfigurations;
+        };
+
+        secure-boot = import ./tests/secure-boot.nix {
           pkgs = pkgs;
           hosts = self.nixosConfigurations;
         };

@@ -17,7 +17,7 @@ AMD desktop workstation. It is the daily development and gaming machine and the 
 | Item | Value |
 |---|---|
 | Role | `desktop-node` plus `hardware/navi-desktop` |
-| Hardware | AMD CPU with microcode updates enabled, AMD GPU (`programs.corectrl` is enabled), ultra-wide display, UEFI with GRUB (`modules/features/boot.nix`) |
+| Hardware | AMD CPU with microcode updates enabled, AMD GPU (`programs.corectrl` is enabled), ultra-wide display, UEFI with Lanzaboote Secure Boot (`modules/features/secure-boot.nix`; enabling it in the firmware is a manual procedure, see [`secure-boot.md`](../runbooks/secure-boot.md)). GRUB from `modules/features/boot.nix` is forced off |
 | Disks | Btrfs mounts plus a vfat boot partition and a swap device, declared in `hosts/navi/hardware-configuration.nix`. There is no `disko-config.nix` |
 | Entry point | `hosts/navi/configuration.nix` |
 | Deploy | Local `sudo nixos-rebuild switch --flake .#navi`. Not in `deployHosts` |
@@ -77,7 +77,7 @@ Run on the machine itself. Building only the system closure is safe:
 nix build .#nixosConfigurations.navi.config.system.build.toplevel --no-link
 ```
 
-Activate on the desktop (CHANGES THE RUNNING SYSTEM; GRUB gets a new entry):
+Activate on the desktop (CHANGES THE RUNNING SYSTEM; a new signed unified image is written to `/boot/EFI/Linux`):
 
 ```bash
 sudo nixos-rebuild switch --flake .#navi

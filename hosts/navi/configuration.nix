@@ -23,4 +23,8 @@
   modules.features.power-profiles.enable = true;
   modules.features.huggingfaceCli.enable = true;
   services.power-profiles-daemon.enable = true;
+
+  # Replaces GRUB. Follow docs/runbooks/secure-boot.md before the first rebuild:
+  # the keys must exist, and the firmware step comes after.
+  modules.features.secureBoot.enable = true;
 }

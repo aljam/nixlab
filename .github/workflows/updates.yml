@@ -1,7 +1,8 @@
 name: Updates
 
 # Weekly `nix flake update`, delivered as a pull request that auto-merges
-# (squash) once the required status check passes. Merging does not deploy.
+# (squash) once the required status check passes. Merging reaches every host at
+# the next nightly system.autoUpgrade (04:00 host time, no reboot).
 # Setup, token scopes and troubleshooting: docs/FLAKE-UPDATE-AUTOMATION.md
 
 on:
@@ -117,7 +118,7 @@ jobs:
           {
             echo "Automated weekly \`nix flake update\`."
             echo
-            echo "Auto-merge (squash) is enabled and waits for the required status check. Merging does not deploy; hosts are deployed manually. See docs/UPDATES.md."
+            echo "Auto-merge (squash) is enabled and waits for the required status check. Merging reaches every host at the next nightly auto-upgrade (04:00 host time, no reboot). See docs/UPDATES.md."
             echo
             echo "<details><summary>Updated inputs</summary>"
             echo

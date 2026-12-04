@@ -4,7 +4,8 @@ The `updates` workflow ([`.github/workflows/updates.yml`](../.github/workflows/u
 refreshes `flake.lock` every Monday at 09:00 UTC and merges the result after the
 required check passes. It can also be started by hand.
 
-Merging does not deploy. Hosts are still deployed manually; see [Updates](UPDATES.md).
+Merging is a deployment. Every host runs `system.autoUpgrade` against `main` nightly at 04:00 (host time,
+no reboot), so a merged lock update reaches the whole fleet about a day later; see [Updates](UPDATES.md).
 
 ## Flow
 
@@ -184,10 +185,11 @@ receives the token without doing more than the one `gh` line. To switch, replace
   request with `gh pr merge <number> --disable-auto`.
 - Auto-merge is switched off automatically if someone without write access pushes to the head branch.
 - Roll back: revert the squash commit on a new branch and open a pull request. If a host was
-  already deployed, follow the rollback steps in [Updates](UPDATES.md).
+  already pulled it (the nightly run after the merge), follow the rollback steps in [Updates](UPDATES.md).
+  Revert on `main` first, or the next nightly run brings the change back.
 - Residual risk: `Evaluate Nix checks` evaluates and runs the flake checks. It does not build every
-  host closure. Host builds run on `main` after the merge (`CI`, `build-hosts`) and must pass
-  before you deploy.
+  host closure. Host builds run on `main` after the merge (`CI`, `build-hosts`). Hosts pull `main` at
+  04:00, so check `CI` on `main` the same day. A host whose build fails stays on its current generation.
 
 ## Troubleshooting
 

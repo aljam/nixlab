@@ -17,7 +17,7 @@ System76 laptop with NVIDIA Optimus. Portable workstation and gaming machine. It
 | Item | Value |
 |---|---|
 | Role | `desktop-node` plus `hardware/system76-laptop` plus `nixos-hardware.system76` |
-| Hardware | Intel CPU (`kvm-intel`, microcode updates), NVIDIA discrete GPU in PRIME sync mode, 1920x1200 panel, UEFI with GRUB |
+| Hardware | Intel CPU (`kvm-intel`, microcode updates), NVIDIA discrete GPU in PRIME sync mode, 1920x1200 panel, System76 Open Firmware, UEFI with Lanzaboote Secure Boot (`modules/features/secure-boot.nix`; the firmware step is manual, see [`secure-boot.md`](../runbooks/secure-boot.md#oryx)). GRUB from `modules/features/boot.nix` is forced off |
 | Disks | Btrfs mounts, a vfat boot partition and a swap device in `hosts/oryx/hardware-configuration.nix`. There is no `disko-config.nix` |
 | Entry point | `hosts/oryx/configuration.nix` |
 | Deploy | Local `sudo nixos-rebuild switch --flake .#oryx`. Not in `deployHosts` |
@@ -74,7 +74,7 @@ journalctl -u nixos-upgrade.service --since -2d
 
 | Symptom | Likely cause | Check |
 |---|---|---|
-| Black screen after an update | NVIDIA module and kernel mismatch | Boot the previous generation from GRUB; `journalctl -b -1 -k | grep -i nvidia` |
+| Black screen after an update | NVIDIA module and kernel mismatch | Boot the previous generation from the systemd-boot menu; `journalctl -b -1 -k | grep -i nvidia` |
 | External displays not working | PRIME sync mode and the HDMI/DP wiring | `nvidia-smi`; `xrandr` or `hyprctl monitors` |
 | Fans or CPU speed behave unexpectedly | Two power managers | `powerprofilesctl`, `system76-power profile` |
 | Monitoring shows `oryx` down | Laptop asleep or off the Tailscale network | `tailscale status` |

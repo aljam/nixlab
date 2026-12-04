@@ -33,10 +33,12 @@ in
         # Provision bot user idempotently via registration shared secret
         if [ ! -s "$TOKEN_FILE" ]; then
           NONCE=$(curl -sS --fail-with-body "${synapseHost}/_synapse/admin/v1/register" | jq -r .nonce)
-          MAC=$(printf '\x00%s' "$NONCE" | openssl dgst -sha1 -hmac "$SECRET" -r | cut -d' ' -f1)
+          PASSWORD="$(openssl rand -hex 32)"
+          MAC=$(printf '%s\x00%s\x00%s\x00%s' "$NONCE" "sticker-picker-bot" "$PASSWORD" "admin" \
+            | openssl dgst -sha1 -hmac "$SECRET" -r | cut -d' ' -f1)
           RESP=$(curl -sS --fail-with-body -X POST "${synapseHost}/_synapse/admin/v1/register" \
             -H "Content-Type: application/json" \
-            -d "{\"nonce\":\"$NONCE\",\"username\":\"sticker-picker-bot\",\"password\":\"$(openssl rand -hex 32)\",\"admin\":true,\"mac\":\"$MAC\"}")
+            -d "{\"nonce\":\"$NONCE\",\"username\":\"sticker-picker-bot\",\"password\":\"$PASSWORD\",\"admin\":true,\"mac\":\"$MAC\"}")
           echo "$RESP" | jq -r .access_token > "$TOKEN_FILE"
           chmod 600 "$TOKEN_FILE"
         fi

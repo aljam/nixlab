@@ -9,7 +9,7 @@ State described: `main` at `abb49ec`, from static reading. Changes proposed by o
 - [Principle](#principle)
 - [Update sources](#update-sources)
 - [Weekly flake update workflow](#weekly-flake-update-workflow)
-- [Renovate and Dependabot](#renovate-and-dependabot)
+- [Dependabot](#dependabot)
 - [Review a lock-file update](#review-a-lock-file-update)
 - [Manual update](#manual-update)
 - [How a merge reaches hosts](#how-a-merge-reaches-hosts)
@@ -32,11 +32,10 @@ Consequences for update practice:
 | Source | Config | Schedule | Updates | Merges itself? |
 |---|---|---|---|---|
 | Flake update workflow | `.github/workflows/updates.yml` | Mondays 09:00 UTC, manual | Whole `flake.lock` (`nix flake update`) | Yes: squash auto-merge when the required check passes, once the owner has created its credentials ([setup](FLAKE-UPDATE-AUTOMATION.md)) |
-| Renovate | `renovate.json` | Before 04:00 on Mondays | Lock-file maintenance, GitHub Actions digests | Lock maintenance: yes, `automerge` with `automergeType: pr` |
 | Dependabot | `.github/dependabot.yml` | Weekly | GitHub Actions versions, commit prefix `ci` | No |
 | Nightly host upgrade | `modules/features/automatic-updates.nix` | 04:00 plus up to 30 minutes, on each host | Applies `main` to the host. Does not change the lock file | Not applicable |
 
-These three tools overlap and are not coordinated ([KG-31](KNOWN-GAPS.md#kg-31-update-automation-is-split-across-three-tools)). Whether the Renovate app is installed on the repository cannot be determined from the repository.
+The two update tools do not overlap: `updates.yml` owns `flake.lock` and Dependabot owns GitHub Actions versions. Renovate was removed so that only one tool writes the lock file ([KG-31](KNOWN-GAPS.md#kg-31-update-automation-is-split-across-three-tools)).
 
 ## Weekly flake update workflow
 
@@ -55,18 +54,9 @@ Before the first run the owner must turn on the repository setting Allow auto-me
 
 Auto-merge on a weekly lock update means unreviewed dependency changes reach all hosts the following night. The ruleset requires no reviews, so the `Evaluate Nix checks` status is the only gate ([Architecture](ARCHITECTURE.md#change-lifecycle), [KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root)). Treat the choice of required checks as a security decision. That check evaluates the flake and does not build every host closure.
 
-## Renovate and Dependabot
+## Dependabot
 
-`renovate.json`:
-
-- Extends `config:recommended` and the dependency dashboard, schedule `before 4am on monday`, at most 2 pull requests per hour and 5 concurrent.
-- `lockFileMaintenance` is enabled with `automerge: true` and `automergeType: "pr"`.
-- `pinDigests: true`.
-- Package rules group Nix flake inputs and GitHub Actions, and set `automerge: false` for `nixpkgs`, `nixpkgs-stable`, `nix-cachyos-kernel`, `hyprland` and `home-manager`.
-
-Open question: the package rule that keeps higher-risk inputs manual applies to dependency updates, while `lockFileMaintenance` refreshes every locked input. Whether Renovate would still automerge a lock-file maintenance pull request that moves `nixpkgs` is not answered by the file. Verify in the Renovate dashboard before relying on the rule.
-
-`.github/dependabot.yml` covers the `github-actions` ecosystem only, weekly. Actions are pinned to full commit SHAs (`scripts/check-action-pins.py` enforces this), so Dependabot and Renovate bump the SHA and the version comment together.
+`.github/dependabot.yml` covers the `github-actions` ecosystem only, weekly. Actions are pinned to full commit SHAs (`scripts/check-action-pins.py` enforces this), so Dependabot bumps the SHA and the version comment together. Dependabot pull requests are merged by hand.
 
 ## Review a lock-file update
 
@@ -129,10 +119,9 @@ This undoes the configuration, not state: database migrations, ZFS changes and f
 
 ## Container images
 
-Several services run container images with floating tags (for example `:latest`). They are not updated by the lock file, Renovate or Dependabot, and only `image-security.yml` scans three of them weekly ([KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags)).
+Several services run container images with floating tags (for example `:latest`). They are not updated by the lock file or Dependabot, and only `image-security.yml` scans three of them weekly ([KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags)).
 
 ## Open questions
 
-- Is the Renovate app installed, and does its lock maintenance automerge `nixpkgs`?
 - Which status checks does the `main` branch actually require, and is auto-merge enabled in repository settings?
 - Is a failed nightly upgrade alerted? Drift detection exists, but `drift-monitoring.expectedRevision` is empty, so `NixOSRevisionDrift` cannot fire ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)).

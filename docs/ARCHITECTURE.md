@@ -93,7 +93,6 @@ There is no Colmena, deploy-rs, devShell, overlay output or NixOS module output 
 | `tests/` | NixOS VM tests, evaluation checks, fixtures. See [Testing and CI](TESTING-AND-CI.md) |
 | `scripts/` | CI policy checkers, deploy and recovery helpers, Matrix sticker tools |
 | `.github/` | 11 workflows and `dependabot.yml` |
-| `renovate.json` | Renovate configuration (lock-file maintenance, digest pinning). Whether the app is installed is unknown |
 | `requirements-security.txt` | Hash-locked Python dependency (PyYAML) for the policy scripts |
 | `docs/` | This documentation. `audits/`, `runbooks/`, `security/`, `code-reviews/` hold dated or procedural material |
 | `CACHIX.md`, `AGENTS.md`, `LICENSE.md`, `README.md` | Cache operations, agent rules, GPL-2.0 text, entry page |

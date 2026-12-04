@@ -60,7 +60,7 @@ jobs:
           ./scripts/cachix-hygiene.sh "${closures[@]}"
 
       - name: Upload hygiene report
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e97b8e28d9a26e14f7 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: cachix-hygiene-report
           path: cachix-hygiene/

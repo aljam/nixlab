@@ -190,7 +190,7 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | `services.nixlab.logShipping.lokiUrl`, `allowedLokiHosts` | loopback URL, `[ ]` |
 | `services.nixlab.grafana.lokiUrl` | set on r730xd |
 | `modules.features.disk-health.devices`, `scrapeInterval`, `smartSelfTestSchedule` | `[ ]`, `15min`, `Sun *-*-* 03:00:00` |
-| `modules.features.drift-monitoring.expectedRevision`, `revisionCommand`, `criticalUnits`, `allowedTcpPorts`, `allowedUdpPorts` | empty, `nixos-version --configuration-revision`, `[ ]` |
+| `modules.features.drift-monitoring.criticalUnits`, `allowedTcpPorts`, `allowedUdpPorts` | `[ ]` |
 | `modules.features.backup-assurance.backupMaxAge`, `verifyMaxAge`, `restoreTestMaxAge` | 93600, 691200, 3024000 seconds |
 | `modules.features.host-baseline.journalUsageLimitBytes`, `filesystemUsageThresholdPercent` | 2 GiB (the journald `SystemMaxUse` cap), 85 |
 | `networking.monitoringServer` | `r730xd` |
@@ -220,8 +220,8 @@ The monitoring server is the host named by `networking.monitoringServer` (`r730x
 
 | File | Alerts |
 |---|---|
-| `prometheus-rules.yml` | 25 (node, systemd, Restic, SMART, public endpoints and certificates, Matrix, PostgreSQL, storage) |
-| `drift-rules.yml` | 4 |
+| `prometheus-rules.yml` | 22 (node, systemd, Restic, SMART, public endpoints and certificates, Matrix, PostgreSQL, storage) |
+| `drift-rules.yml` | 1 (`CriticalServiceFailed`) |
 | `nix-gc-rules.yml` | 4 |
 | `upstream-network-rules.yml` | 4 (upstream DNS, DHCP) |
 | `haproxy-rules.yml` | 5 |

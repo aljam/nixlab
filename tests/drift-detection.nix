@@ -13,8 +13,6 @@
 
       modules.features.drift-monitoring = {
         enable = true;
-        expectedRevision = "expected-revision";
-        revisionCommand = "echo actual-revision";
         criticalUnits = [ "sshd.service" ];
         allowedTcpPorts = [ 22 ];
         allowedUdpPorts = [ ];
@@ -28,10 +26,6 @@
 
     machine.succeed("systemctl start nixlab-drift-metrics.service")
     machine.wait_for_file("/var/lib/node-exporter/textfile/nixlab-drift.prom")
-
-    machine.succeed(
-      "grep -q 'nixlab_drift_revision_mismatch 1' /var/lib/node-exporter/textfile/nixlab-drift.prom"
-    )
 
     machine.succeed("systemctl stop sshd.service")
     machine.succeed("systemctl start nixlab-drift-metrics.service")

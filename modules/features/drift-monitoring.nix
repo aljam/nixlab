@@ -7,9 +7,6 @@
 let
   cfg = config.modules.features.drift-monitoring;
 
-  expectedRevision = cfg.expectedRevision;
-  revisionCommand = cfg.revisionCommand;
-
   driftScript = pkgs.writeShellScript "nixlab-drift-metrics" ''
     set -euo pipefail
 
@@ -18,18 +15,6 @@ let
 
     mkdir -p "$(dirname "$output")"
     : > "$tmp"
-
-    current_revision="$(eval "${revisionCommand}" 2>/dev/null || true)"
-
-    if [[ -n "${expectedRevision}" ]]; then
-      if [[ -z "$current_revision" ]]; then
-        echo 'nixlab_deployment_revision_unknown 1' >> "$tmp"
-      elif [[ "$current_revision" == "${expectedRevision}" ]]; then
-        echo 'nixlab_drift_revision_mismatch 0' >> "$tmp"
-      else
-        echo 'nixlab_drift_revision_mismatch 1' >> "$tmp"
-      fi
-    fi
 
     activation_epoch="$(stat -c %Y /run/current-system)"
     now_epoch="$(date +%s)"
@@ -77,18 +62,6 @@ in
 {
   options.modules.features.drift-monitoring = {
     enable = lib.mkEnableOption "NixLab drift monitoring";
-
-    expectedRevision = lib.mkOption {
-      type = lib.types.str;
-      default = "";
-      description = "Git revision that this host is expected to run. Leave empty to export deployment freshness without revision drift checking.";
-    };
-
-    revisionCommand = lib.mkOption {
-      type = lib.types.str;
-      default = "nixos-version --configuration-revision";
-      description = "Shell command that prints the currently deployed configuration revision.";
-    };
 
     criticalUnits = lib.mkOption {
       type = lib.types.listOf lib.types.str;

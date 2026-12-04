@@ -204,7 +204,7 @@ What no workflow validates, so reviewers have to:
 | Several checks pass vacuously | `restic-replication` runs against a module enabled nowhere. Other checks only inspect hosts that enable a feature ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
 | One test file is unregistered (`audit-runtime-validation.nix`) | See [above](#test-files-that-are-not-registered) |
 | Modules that no host imports | `pgadmin` and `restic-replication` ([KG-29](KNOWN-GAPS.md#kg-29-orphan-modules-and-unregistered-tests)). Merged pull requests already removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring` and `reboot-required` |
-| Alert rules are checked for syntax and wiring, not for real metrics | The upstream DNS and DHCP alerts reference metrics nothing produces ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)). `NixOSRevisionDrift` cannot fire because `expectedRevision` is empty |
+| Alert rules are checked for syntax and wiring, not for real metrics | The upstream DNS and DHCP alerts reference metrics nothing produces ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)). |
 | `docs/` links and anchors are not checked | No workflow validates Markdown links. See [`audits/documentation-links.md`](audits/documentation-links.md) |
 | Public-endpoint expectations and Prometheus differ | The inventory allows 401 and 302 while the blackbox module accepts only 200 ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) |
 | Container images are mutable and are scanned weekly only | A `:latest` update between scans reaches hosts unreviewed ([KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags)) |

@@ -31,7 +31,7 @@ automation said merging does not deploy, which is false.
 
 ## Validation
 
-- `rg -i "does not deploy"` finds only the dated review.
+- `rg -i "does not deploy"` finds only the dated reviews (this one and the earlier one).
 - `scripts/check-action-pins.py` passes. No Nix file changed and no host is affected.
 
 ## Rollback

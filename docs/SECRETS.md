@@ -8,7 +8,6 @@ Secrets are service-scoped to reduce the impact of a compromised host or credent
 |---|---|---|
 | `secrets/common.yaml` | `aljam`, all hosts | Shared user/login secrets. |
 | `secrets/nas.yaml` | `aljam`, `navi`, `oryx` | NAS credentials for desktop hosts that mount the NAS. |
-| `secrets/database.yaml` | `aljam`, `r820` | PostgreSQL and pgAdmin secrets. |
 | `secrets/matrix.yaml` | `aljam`, `r730xd`, `r820` | Matrix Synapse, MatrixRTC, LiveKit, and pfSense CA secrets. |
 | `secrets/vaultwarden.yaml` | `aljam`, `r730xd`, `r820` | Vaultwarden secrets. |
 | `secrets/monitoring.yaml` | `aljam`, `r730`, `r730xd`, `r820` | Grafana and alerting secrets. |

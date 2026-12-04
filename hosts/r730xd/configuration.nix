@@ -26,6 +26,7 @@ let
       {
         id = id;
         title = id;
+        display = "https://stickers.derezzed.info/${name}";
         url = if mxc != null then mxc else "https://stickers.derezzed.info/${name}";
       }
     ) stickerFiles

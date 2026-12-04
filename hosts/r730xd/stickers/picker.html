@@ -39,14 +39,6 @@
     }
   });
 
-  function mxcToHttp(mxc) {
-    const rest = mxc.slice("mxc://".length);
-    const idx = rest.indexOf("/");
-    const server = rest.slice(0, idx);
-    const mediaId = rest.slice(idx + 1);
-    return `https://matrix.derezzed.info/_matrix/client/v1/media/download/${server}/${mediaId}`;
-  }
-
   function sendSticker(url, name) {
     if (!widgetId) return;
     window.parent.postMessage({
@@ -71,7 +63,7 @@
       const grid = document.getElementById("grid");
       for (const s of pack.stickers) {
         const img = document.createElement("img");
-        img.src = s.url.startsWith("mxc://") ? mxcToHttp(s.url) : s.url;
+        img.src = s.display || s.url;
         img.width = 64;
         img.title = s.title;
         img.addEventListener("click", () => sendSticker(s.url, s.title));

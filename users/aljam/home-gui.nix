@@ -19,4 +19,8 @@
   ];
 
   xdg.enable = true;
+
+  # Battery, charger and peripheral-battery alerts as desktop notifications.
+  # UPower is already on: the Plasma module enables it.
+  services.poweralertd.enable = true;
 }

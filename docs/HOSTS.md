@@ -84,7 +84,7 @@ Defined in `modules/roles/desktop-node.nix` plus `desktopModules` in `flake.nix`
 | Area | Behaviour |
 |---|---|
 | Kernel and scheduler | CachyOS kernel (`linuxPackages-cachyos-latest`), `scx_lavd` |
-| Desktop | Hyprland, Plasma (via Plasma Manager), PipeWire audio, Bluetooth, Flatpak, XDG portals |
+| Desktop | Hyprland, Plasma (via Plasma Manager), PipeWire audio, Bluetooth, Flatpak, XDG portals, `poweralertd` battery notifications |
 | Firewall backend | Default NixOS iptables firewall. `networking.nftables` is not enabled, so `extraInputRules` is ignored on desktops |
 | Network | NetworkManager; Tailscale with `useRoutingFeatures = "both"` and `--accept-routes=true`; `kdeconnect` |
 | Storage | CIFS mount of the NAS share at `/mnt/share` (`nas-mount.nix`, credentials from the `nas-credentials` secret, `noperm`) |

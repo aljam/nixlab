@@ -12,7 +12,16 @@ ROOMS_TYPES = ["m.image_pack.rooms", "im.ponies.emote_rooms"]
 
 def load(src):
     if src.startswith(("http://", "https://")):
-        with urllib.request.urlopen(src, timeout=30) as r:
+        req = urllib.request.Request(
+            src,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+                )
+            },
+        )
+        with urllib.request.urlopen(req, timeout=30) as r:
             return json.load(r)
     with open(src) as f:
         return json.load(f)
@@ -22,32 +31,52 @@ def shortcode(s):
     return re.sub(r"[^a-z0-9_]+", "_", s.lower()).strip("_") or "sticker"
 
 
+def extract_mxc(url):
+    if isinstance(url, str):
+        return url
+    if isinstance(url, dict):
+        return url.get("mxc") or url.get("url")
+    return None
+
+
 def convert(index, usage):
     images, skipped = {}, []
     for s in index["stickers"]:
-        url = s["url"]
+        url = extract_mxc(s.get("url") or s.get("mxc"))
         if not isinstance(url, str) or not url.startswith("mxc://"):
             skipped.append(s.get("id", "?"))
             continue
-        ext = (s.get("display") or url).rsplit(".", 1)[-1].lower()
+        ext = (s.get("display") or s.get("id") or "").rsplit(".", 1)[-1].lower()
         code = shortcode(s["id"])
         images[code] = {
             "url": url,
             "body": s.get("title", code),
             "info": {"mimetype": MIME.get(ext, "image/png")},
         }
-    pack = {"pack": {"display_name": index.get("title", "Stickers"),
-                     "usage": usage},
-            "images": images}
+    pack = {
+        "pack": {
+            "display_name": index.get("title", "Stickers"),
+            "usage": usage,
+        },
+        "images": images,
+    }
     return pack, skipped
 
 
 def put(hs, token, path, body):
     req = urllib.request.Request(
         f"{hs.rstrip('/')}/_matrix/client/v3/{path}",
-        data=json.dumps(body).encode(), method="PUT",
-        headers={"Authorization": f"Bearer {token}",
-                 "Content-Type": "application/json"})
+        data=json.dumps(body).encode(),
+        method="PUT",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": (
+                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+            ),
+        },
+    )
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
 

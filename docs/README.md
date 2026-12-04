@@ -10,6 +10,7 @@
 - [`RECOVERY.md`](./RECOVERY.md) — recovery procedures
 - [`BACKUPS.md`](./BACKUPS.md) — backup procedures
 - [`UPDATES.md`](./UPDATES.md) — update procedures
+- [`FLAKE-UPDATE-AUTOMATION.md`](./FLAKE-UPDATE-AUTOMATION.md) — weekly `flake.lock` update PR, auto-merge, token and repository settings
 - [`MAINTENANCE.md`](./MAINTENANCE.md) — maintenance procedures
 - [`PUBLIC_SERVICES.md`](./PUBLIC_SERVICES.md) — public service exposure
 - [`AUTHENTICATION.md`](./AUTHENTICATION.md) — authentication services

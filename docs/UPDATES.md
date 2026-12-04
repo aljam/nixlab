@@ -65,9 +65,16 @@ Then investigate the failed generation before attempting another deployment.
 
 ## Dependency updates
 
-The `updates` workflow opens a weekly pull request containing an updated
-`flake.lock`. Review its changed inputs, run the normal validation flow, and
-merge only when CI passes.
+The `updates` workflow runs `nix flake update` every Monday, opens a pull
+request containing the updated `flake.lock` (the PR body lists each changed
+input), and enables squash auto-merge. The pull request merges by itself when
+the required `Evaluate Nix checks` status passes. Merging does not deploy:
+hosts are still deployed manually, one at a time, as described above.
+
+To review an update before it merges, run the workflow manually with
+`auto_merge` unchecked, or disable auto-merge on the pull request. Setup,
+token scopes, required repository settings and troubleshooting are in
+[Flake update automation](FLAKE-UPDATE-AUTOMATION.md).
 
 Dependabot opens weekly pull requests for GitHub Actions dependency updates.
 Review each workflow change before merging.

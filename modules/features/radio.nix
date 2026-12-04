@@ -18,6 +18,10 @@ let
   burstSize = 1048576;
   queueSize = 4194304;
 
+  # ICY stream names travel in HTTP headers, which have no charset, so keep them
+  # ASCII. Track titles are UTF-8 and are handled by the mount charset below.
+  stationTitle = label: "Derezzed Radio - ${label}";
+
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
 
@@ -52,7 +56,7 @@ let
         host = "127.0.0.1",
         port = 8000,
         mount = "/${name}",
-        name = "Derezzed Radio — ${name}",
+        name = "${stationTitle name}",
         genre = "${name}",
         url = "https://${icecastHostname}/${name}",
         password = "${config.sops.placeholder.icecast_source_password}",
@@ -73,7 +77,7 @@ let
       host = "127.0.0.1",
       port = 8000,
       mount = "/stream",
-      name = "Derezzed Radio — All Music",
+      name = "${stationTitle "All Music"}",
       genre = "All Music",
       url = "https://${icecastHostname}/stream",
       password = "${config.sops.placeholder.icecast_source_password}",
@@ -83,35 +87,41 @@ let
 
   radioOutputs = defaultOutput + (if cfg.stations == { } then "" else "\n${stationOutputs}");
 
-  stationMounts = lib.concatStringsSep "\n" (
-    lib.mapAttrsToList (name: _: ''
+  # Liquidsoap sends track metadata as UTF-8, but Icecast assumes Latin-1 for MP3
+  # mounts unless told otherwise. Without the charset, characters outside Latin-1
+  # (Japanese titles, for example) reach players as &#12510; numeric entities.
+  mkMount =
+    { mount, label }:
+    ''
       <mount>
-        <mount-name>/${name}</mount-name>
-        <name>Derezzed Radio — ${name}</name>
-        <genre>${name}</genre>
-        <url>https://${icecastHostname}/${name}</url>
+        <mount-name>/${mount}</mount-name>
+        <name>${stationTitle label}</name>
+        <genre>${label}</genre>
+        <url>https://${icecastHostname}/${mount}</url>
         <username>source</username>
         <password>${config.sops.placeholder.icecast_source_password}</password>
         <public>1</public>
         <burst-size>${toString burstSize}</burst-size>
+        <charset>UTF-8</charset>
       </mount>
-    '') cfg.stations
+    '';
+
+  # /stream is the legacy combined-library mount.
+  icecastMounts = lib.concatStringsSep "\n" (
+    [
+      (mkMount {
+        mount = "stream";
+        label = "All Music";
+      })
+    ]
+    ++ lib.mapAttrsToList (
+      name: _:
+      mkMount {
+        mount = name;
+        label = name;
+      }
+    ) cfg.stations
   );
-
-  defaultMount = ''
-    <mount>
-      <mount-name>/stream</mount-name>
-      <name>Derezzed Radio — All Music</name>
-      <genre>All Music</genre>
-      <url>https://${icecastHostname}/stream</url>
-      <username>source</username>
-      <password>${config.sops.placeholder.icecast_source_password}</password>
-      <public>1</public>
-      <burst-size>${toString burstSize}</burst-size>
-    </mount>
-  '';
-
-  icecastMounts = defaultMount + (if cfg.stations == { } then "" else "\n${stationMounts}");
 
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
     set -euo pipefail

@@ -44,7 +44,7 @@ let
 
       randomizedDelay = lib.mkOption {
         type = lib.types.str;
-        default = "*min";
+        default = "15m";
         description = "Random delay between scheduled replication runs.";
       };
 
@@ -56,7 +56,7 @@ let
 
       restoreTestRandomizedDelay = lib.mkOption {
         type = lib.types.str;
-        default = "*min";
+        default = "30m";
         description = "Random delay between scheduled remote restore-test runs.";
       };
 
@@ -84,27 +84,27 @@ let
     "--repo ${lib.escapeShellArg job.sourceRepository} "
     + "--password-file ${lib.escapeShellArg passwordFile}";
 
-  resultMetricHelpers = name: ''
+  resultMetricHelpers = prefix: name: ''
     write_result_metrics() {
       local result="$1"
       local duration="$2"
       local success_timestamp="$3"
 
       cat > "$metric_tmp" <<EOF
-    # HELP nixlab_restic_replication_last_success_timestamp_seconds Unix time of the last successful Restic replication.
-    # TYPE nixlab_restic_replication_last_success_timestamp_seconds gauge
-    nixlab_restic_replication_last_success_timestamp_seconds{job="${name}"} "$success_timestamp"
+    # HELP nixlab_restic_${prefix}_last_success_timestamp_seconds Unix time of the last successful Restic ${prefix}.
+    # TYPE nixlab_restic_${prefix}_last_success_timestamp_seconds gauge
+    nixlab_restic_${prefix}_last_success_timestamp_seconds{job="${name}"} $success_timestamp
 
-    # HELP nixlab_restic_replication_last_result Result of the latest Restic replication.
-    # TYPE nixlab_restic_replication_last_result gauge
-    nixlab_restic_replication_last_result{job="${name}"} "$result"
+    # HELP nixlab_restic_${prefix}_last_result Result of the latest Restic ${prefix}.
+    # TYPE nixlab_restic_${prefix}_last_result gauge
+    nixlab_restic_${prefix}_last_result{job="${name}"} $result
 
-    # HELP nixlab_restic_replication_duration_seconds Duration of the latest Restic replication.
-    # TYPE nixlab_restic_replication_duration_seconds gauge
-    nixlab_restic_replication_duration_seconds{job="${name}"} "$duration"
+    # HELP nixlab_restic_${prefix}_duration_seconds Duration of the latest Restic ${prefix}.
+    # TYPE nixlab_restic_${prefix}_duration_seconds gauge
+    nixlab_restic_${prefix}_duration_seconds{job="${name}"} $duration
     EOF
 
-      install -o node-exporter -g node-exporter -m 0644 \\
+      install -o node-exporter -g node-exporter -m 0644 \
         "$metric_tmp" "$metric_file"
       rm -f "$metric_tmp"
     }
@@ -118,6 +118,7 @@ let
   replicationScript =
     name: job:
     let
+      prefix = "replication";
       commonArgs = resticCommonArgs job;
       metricFile = "${metricsDirectory}/restic-replication-${name}.prom";
     in
@@ -127,8 +128,9 @@ let
         pkgs.restic
         pkgs.util-linux
         pkgs.coreutils
+        pkgs.gawk
       ];
-      text = resultMetricHelpers name + ''
+      text = resultMetricHelpers prefix name + ''
         set -euo pipefail
 
         metric_file=${lib.escapeShellArg metricFile}
@@ -138,7 +140,7 @@ let
 
         if [[ -s "$metric_file" ]]; then
           success_timestamp="$(
-            awk '$1 == "nixlab_restic_replication_last_success_timestamp_seconds{job=\"${name}\"}" { print $2; exit }' \\
+            awk '$1 == "nixlab_restic_${prefix}_last_success_timestamp_seconds{job=\"${name}\"}" { print $2; exit }' \
               "$metric_file"
           )"
         fi
@@ -152,17 +154,17 @@ let
         exec 9>${lib.escapeShellArg lockFile}
         flock 9
 
-        restic copy \\
-          ${commonArgs} \\
-          --repo2 ${lib.escapeShellArg job.destinationRepository} \\
+        restic copy \
+          ${commonArgs} \
+          --repo2 ${lib.escapeShellArg job.destinationRepository} \
           --password-file2 ${lib.escapeShellArg passwordFile}
 
-        restic forget \\
-          --repo ${lib.escapeShellArg job.destinationRepository} \\
-          --password-file ${lib.escapeShellArg passwordFile} \\
-          --keep-daily ${toString job.retention.keepDaily} \\
-          --keep-weekly ${toString job.retention.keepWeekly} \\
-          --keep-monthly ${toString job.retention.keepMonthly} \\
+        restic forget \
+          --repo ${lib.escapeShellArg job.destinationRepository} \
+          --password-file ${lib.escapeShellArg passwordFile} \
+          --keep-daily ${toString job.retention.keepDaily} \
+          --keep-weekly ${toString job.retention.keepWeekly} \
+          --keep-monthly ${toString job.retention.keepMonthly} \
           --prune
 
         write_result_metrics 1 "$(($(date +%s) - start_time))" "$(date +%s)"
@@ -173,6 +175,7 @@ let
   remoteRestoreTestScript =
     name: job:
     let
+      prefix = "replication_restore";
       metricFile = "${metricsDirectory}/restic-replication-restore-test-${name}.prom";
     in
     pkgs.writeShellApplication {
@@ -181,8 +184,9 @@ let
         pkgs.restic
         pkgs.util-linux
         pkgs.coreutils
+        pkgs.gawk
       ];
-      text = resultMetricHelpers name + ''
+      text = resultMetricHelpers prefix name + ''
         set -euo pipefail
 
         metric_file=${lib.escapeShellArg metricFile}
@@ -192,7 +196,7 @@ let
 
         if [[ -s "$metric_file" ]]; then
           success_timestamp="$(
-            awk '$1 == "nixlab_restic_replication_last_success_timestamp_seconds{job=\"${name}\"}" { print $2; exit }' \\
+            awk '$1 == "nixlab_restic_${prefix}_last_success_timestamp_seconds{job=\"${name}\"}" { print $2; exit }' \
               "$metric_file"
           )"
         fi
@@ -212,9 +216,9 @@ let
         }
         trap cleanup EXIT
 
-        restic restore latest \\
-          --repo ${lib.escapeShellArg job.destinationRepository} \\
-          --password-file ${lib.escapeShellArg passwordFile} \\
+        restic restore latest \
+          --repo ${lib.escapeShellArg job.destinationRepository} \
+          --password-file ${lib.escapeShellArg passwordFile} \
           --target "$restore_dir"
 
         write_result_metrics 1 "$(($(date +%s) - start_time))" "$(date +%s)"

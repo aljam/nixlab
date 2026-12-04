@@ -9,6 +9,17 @@ let
   matrixDomain = "matrix.${config.networking.myDomain}";
   rtcDomain = "rtc.${config.networking.myDomain}";
 
+  synapse-stickerpicker = pkgs.python3Packages.buildPythonPackage rec {
+    pname = "synapse-stickerpicker";
+    version = "0.1.0";
+    src = pkgs.fetchPypi {
+      inherit pname version;
+      hash = "sha256-HXD20IzX3QYi8SdxRt8p8XFjwRCBgb+Q4CakVcBmnYA=";
+    };
+    format = "setuptools";
+    doCheck = false;
+  };
+
   cfg = config.services.matrix-synapse;
 
   synapseListener = lib.findFirst (listener: listener.port or 0 == 8008) { } cfg.settings.listeners;
@@ -77,7 +88,7 @@ in
     services.matrix-synapse = {
       enable = true;
 
-      plugins = [ pkgs.python3Packages.synapse-stickerpicker ];
+      plugins = [ synapse-stickerpicker ];
 
       extraConfigFiles = [
         config.sops.secrets.matrix-synapse-db-config.path

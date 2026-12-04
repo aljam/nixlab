@@ -114,7 +114,7 @@ in
 
     journalUsageLimitBytes = mkOption {
       type = types.int;
-      default = 1073741824;
+      default = 2147483648;
       description = "Maximum journal disk usage in bytes before alerting.";
     };
 

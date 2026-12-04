@@ -6,7 +6,8 @@
 }:
 let
   stickerFiles = lib.filterAttrs (
-    name: type: type == "regular" && name != "index.json" && name != "mxc-map.json" && !lib.hasPrefix "." name
+    name: type:
+    type == "regular" && name != "index.json" && name != "mxc-map.json" && !lib.hasPrefix "." name
   ) (builtins.readDir ./stickers);
 
   mxcMap = builtins.fromJSON (builtins.readFile ./stickers/mxc-map.json);

@@ -426,6 +426,8 @@
 
         tailscale-health = pkgs.testers.runNixOSTest ./tests/tailscale-health.nix;
 
+        host-baseline = pkgs.testers.runNixOSTest ./tests/host-baseline.nix;
+
         deployment-freshness = pkgs.testers.runNixOSTest ./tests/deployment-freshness.nix;
 
         alert-routing = import ./tests/alert-routing.nix {

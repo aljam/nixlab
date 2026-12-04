@@ -19,23 +19,6 @@ nix run .#deploy-plan -- r730 r730xd
 
 `deploy-plan` validates the repository and revision, runs `nix flake check`, and prints the target hosts. It does not connect to hosts or switch configurations.
 
-## Check deployment status
-
-Check whether deploy hosts are running the current `origin/main` revision:
-
-```bash
-nix run .#deploy-status
-```
-
-Check one or more specific hosts:
-
-```bash
-nix run .#deploy-status -- r820
-nix run .#deploy-status -- r730 r730xd
-```
-
-`deploy-status` connects to each selected host to read its active configuration revision. It reports `up-to-date`, `out-of-date`, or `unknown`, but does not switch, upgrade, or reboot hosts.
-
 ## Deploy
 
 Deploy the current `origin/main` revision to all configured deploy hosts:

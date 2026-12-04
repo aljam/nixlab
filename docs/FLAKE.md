@@ -74,7 +74,6 @@ nix run .#checks.x86_64-linux.<check-name>
 |---|---|
 | `apps.x86_64-linux.deploy` | Deploy the current `origin/main` revision to selected hosts |
 | `apps.x86_64-linux.deploy-plan` | Validate and print the deployment plan without connecting or switching |
-| `apps.x86_64-linux.deploy-status` | Report whether deploy hosts run the current `origin/main` revision |
 
 ## Formatter
 

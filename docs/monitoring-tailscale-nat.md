@@ -39,7 +39,7 @@ r730xd (192.168.1.2)
   -> navi or oryx node exporter
 ```
 
-The desktop firewall rules allow the Prometheus host, `192.168.1.2`, to reach TCP port `9100`.
+The desktops need no NixOS firewall rule for this. `tailscaled` accepts traffic arriving on `tailscale0` itself, and port `9100` is not opened on any other interface. The desktops use the iptables firewall backend, which ignores `networking.firewall.extraInputRules`, so a rule for `192.168.1.2` there would have no effect (and the scrape source address is the pfSense Tailscale address after NAT anyway).
 
 ## Validation
 

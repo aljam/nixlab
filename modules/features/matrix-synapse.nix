@@ -77,6 +77,10 @@ in
     services.matrix-synapse = {
       enable = true;
 
+      package = pkgs.matrix-synapse.override {
+        plugins = [ pkgs.python3Packages.synapse-stickerpicker ];
+      };
+
       extraConfigFiles = [
         config.sops.secrets.matrix-synapse-db-config.path
         registrationSecretYaml
@@ -157,6 +161,15 @@ in
             type = "livekit";
             url = "wss://${rtcDomain}/livekit/sfu";
             livekit_service_url = "https://${rtcDomain}/livekit/jwt";
+          }
+        ];
+
+        modules = [
+          {
+            module = "synapse_stickerpicker.AppendStickerPickerData";
+            config = {
+              stickerpicker_url = "https://stickers.derezzed.info/picker.html?theme=$theme";
+            };
           }
         ];
       };

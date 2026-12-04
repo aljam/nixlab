@@ -7,7 +7,17 @@
 let
   inherit (pkgs) lib;
 
-  enabledHosts = lib.filterAttrs (_: host: host.config.modules.features.secureBoot.enable) hosts;
+  # Servers do not import the feature, so the option may not exist.
+  enabledHosts = lib.filterAttrs (
+    _: host:
+    lib.attrByPath [
+      "config"
+      "modules"
+      "features"
+      "secureBoot"
+      "enable"
+    ] false host
+  ) hosts;
 
   hostChecks =
     name:

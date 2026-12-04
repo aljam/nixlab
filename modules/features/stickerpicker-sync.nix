@@ -1,0 +1,58 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.modules.features.stickerpicker-sync;
+
+  script = pkgs.writers.writePython3 "enable-stickerpicker" { } (
+    builtins.readFile ../../scripts/enable-stickerpicker.py
+  );
+in
+{
+  options.modules.features.stickerpicker-sync = {
+    enable = lib.mkEnableOption "periodic sticker picker sync for all users";
+
+    tokenFile = lib.mkOption {
+      type = lib.types.path;
+      description = "File containing the Synapse admin token (MATRIX_TOKEN=...)";
+    };
+
+    interval = lib.mkOption {
+      type = lib.types.str;
+      default = "15min";
+      description = "How often to run the sync (systemd OnUnitActiveSec format)";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    systemd.services.stickerpicker-sync = {
+      description = "Sync Derezzed sticker picker to all Synapse users";
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+
+      serviceConfig = {
+        Type = "oneshot";
+        EnvironmentFile = cfg.tokenFile;
+        ExecStart = "${script}/bin/enable-stickerpicker";
+        DynamicUser = true;
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+      };
+    };
+
+    systemd.timers.stickerpicker-sync = {
+      description = "Periodically sync sticker picker to new users";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "5min";
+        OnUnitActiveSec = cfg.interval;
+        Persistent = true;
+      };
+    };
+  };
+}

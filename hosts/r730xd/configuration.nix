@@ -6,19 +6,27 @@
 }:
 let
   stickerFiles = lib.filterAttrs (
-    name: type: type == "regular" && name != "index.json" && !lib.hasPrefix "." name
+    name: type:
+    type == "regular" && name != "index.json" && name != "mxc-map.json" && !lib.hasPrefix "." name
   ) (builtins.readDir ./stickers);
+
+  mxcMap =
+    if builtins.pathExists ./stickers/mxc-map.json then
+      builtins.fromJSON (builtins.readFile ./stickers/mxc-map.json)
+    else
+      { };
 
   stickerEntries = builtins.attrValues (
     builtins.mapAttrs (
       name: _:
       let
         id = builtins.head (builtins.split "\\." name);
+        mxc = mxcMap.${name} or null;
       in
       {
         id = id;
         title = id;
-        url = "https://stickers.derezzed.info/${name}";
+        url = if mxc != null then mxc else "https://stickers.derezzed.info/${name}";
       }
     ) stickerFiles
   );
@@ -66,7 +74,6 @@ in
   modules.features.prometheus-server.haproxyScrapeTarget = "192.168.1.1:8404";
 
   modules.features.drift-monitoring.enable = true;
-
   modules.features.static-site.enable = true;
   modules.features.radio.enable = true;
   modules.features.radio.stations = {
@@ -105,9 +112,8 @@ in
     DeviceAllow = [
       "char-nvidia rw"
       "char-nvidiactl rw"
-      "char-nvidia-uvm rw"
       "char-nvidia-caps rw"
-      "char-drm rw"
+      "char-nvidia-drm rw"
     ];
   };
 
@@ -120,25 +126,22 @@ in
       schedule = "*-*-* 02:00:00";
       randomizedDelay = "15m";
     };
-
     jobs.matrix-media = {
       repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/matrix-synapse" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
-
     jobs.vaultwarden-data = {
       repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/vaultwarden" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
-
-    jobs.minecraft-fabric = {
+    jobs.minecraft-data = {
       repository = "/var/lib/restic-backup/repo";
-      paths = [ "/var/lib/minecraft/fabric" ];
-      schedule = "*-*-* 03:00:00";
+      paths = [ "/var/lib/minecraft" ];
+      schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
   };
@@ -154,31 +157,6 @@ in
     enable = true;
 
     devices = [
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
     ];
   };

@@ -11,6 +11,13 @@ let
   icecastHostname = "radio.${config.networking.myDomain}";
   icecastBind = "127.0.0.1";
 
+  # Icecast drops a listener that falls further behind than queue-size, and its
+  # documentation says queue-size must be larger than burst-size or listener
+  # connections can be aborted. In bytes, 1 MiB is about 26 s of 320 kbps audio
+  # and 4 MiB about 105 s.
+  burstSize = 1048576;
+  queueSize = 4194304;
+
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
 
@@ -86,7 +93,7 @@ let
         <username>source</username>
         <password>${config.sops.placeholder.icecast_source_password}</password>
         <public>1</public>
-        <burst-size>1048576</burst-size>
+        <burst-size>${toString burstSize}</burst-size>
       </mount>
     '') cfg.stations
   );
@@ -100,7 +107,7 @@ let
       <username>source</username>
       <password>${config.sops.placeholder.icecast_source_password}</password>
       <public>1</public>
-      <burst-size>1048576</burst-size>
+      <burst-size>${toString burstSize}</burst-size>
     </mount>
   '';
 
@@ -242,6 +249,10 @@ in
             <port>8000</port>
             <bind-address>${icecastBind}</bind-address>
           </listen-socket>
+
+          <limits>
+            <queue-size>${toString queueSize}</queue-size>
+          </limits>
 
           ${icecastMounts}
 

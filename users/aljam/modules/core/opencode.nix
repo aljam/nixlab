@@ -85,6 +85,10 @@ let
         options = {
           baseURL = "http://192.168.1.3:8002/v1";
           apiKey = "{env:INKLING_API_KEY}";
+          # llama-server sends no response headers until the first token, and a
+          # cold prompt of about 33K tokens or more takes over five minutes to
+          # process on the r730. OpenCode aborts after 5 minutes by default.
+          headerTimeout = false;
         };
         models = {
           "inkling" = {

@@ -82,6 +82,8 @@ Use [docs/runbooks/media-stack-recovery.md](media-stack-recovery.md) when a medi
 | Alert | Severity | Initial response |
 |---|---:|---|
 | `NixOSRevisionDrift` | warning | Identify the deployed and expected revisions; reconcile the host with an authorized revision. |
+| `DeploymentStale` | warning | The active generation is older than 7 days. Check `systemctl status nixos-upgrade.timer` and `journalctl -u nixos-upgrade.service` on the host. |
+| `DeploymentVeryStale` | critical | The active generation is older than 30 days. Treat the nightly upgrade as broken: find why `nixos-upgrade.service` does not complete, or deploy with `nix run .#deploy`. |
 | `CriticalServiceFailed` | critical | Identify the failed critical unit and follow its service-specific recovery procedure. |
 | `UnexpectedListeningSocket` | warning | Identify the process and port; determine whether it is authorized and assess its exposure. |
 | `FirewallRulesetChanged` | warning | Determine whether the change came from a reviewed deployment; otherwise investigate unauthorized change. |

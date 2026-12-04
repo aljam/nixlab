@@ -162,7 +162,7 @@ readlink /run/current-system
 nix store diff-closures /run/booted-system /run/current-system   # pending reboot changes
 ```
 
-Fleet view: the `NixOSRevisionDrift` alert compares the running revision to `modules.features.drift-monitoring.expectedRevision`. That option is empty on `r730xd`, so the alert cannot fire ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)). The `deployment-freshness` VM test covers the freshness metrics, not the alert wiring on a live host.
+Fleet view: the `NixOSRevisionDrift` alert compares the running revision to `modules.features.drift-monitoring.expectedRevision`. That option is empty on `r730xd`, so the alert cannot fire ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)). A failed nightly upgrade is covered by `SystemdUnitFailed` on every host. The `deployment-freshness` VM test covers the freshness metrics, not the alert wiring on a live host.
 
 ## New host bootstrap
 

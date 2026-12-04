@@ -176,6 +176,7 @@ in
       ruleFiles = [
         ./prometheus/rules/prometheus-rules.yml
         ./prometheus/rules/drift-rules.yml
+        ./prometheus/rules/deployment-freshness-rules.yml
         ./prometheus/rules/host-baseline-rules.yml
         ./prometheus/rules/haproxy-rules.yml
         ./prometheus/rules/nix-gc-rules.yml

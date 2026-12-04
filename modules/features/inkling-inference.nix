@@ -179,6 +179,8 @@ in
       restartUnits = [ "inkling-inference.service" ];
     };
 
+    roles.security.systemdHardenedServices = [ "inkling-inference" ];
+
     systemd.services.inkling-inference = {
       description = "Inkling local inference server";
       wantedBy = [ "multi-user.target" ];
@@ -200,17 +202,35 @@ in
         RestartSec = "5s";
         TimeoutStartSec = "15min";
 
-        NoNewPrivileges = true;
-        PrivateTmp = true;
+        # The shared baseline (`roles.security.systemdHardenedServices`, set
+        # below) supplies NoNewPrivileges, PrivateTmp, ProtectSystem=strict,
+        # ProtectHome, ProtectKernel*, ProtectControlGroups, ProtectClock,
+        # ProtectHostname, ProtectProc, RestrictSUIDSGID, RestrictRealtime,
+        # LockPersonality, and UMask=0077. Only the GPU exceptions and
+        # llama-server specific limits are declared here.
+
+        # The CUDA driver needs the host's NVIDIA device nodes.
         PrivateDevices = false;
-        ProtectSystem = "strict";
-        ProtectHome = true;
+        # llama.cpp's NVML support reads /proc/driver/nvidia, which the
+        # baseline's ProcSubset=pid would hide.
+        ProcSubset = "all";
         ReadWritePaths = [ "/var/lib/inkling-inference" ];
 
         DeviceAllow = [
           "char-nvidia-uvm rw"
           "char-nvidia rw"
         ];
+
+        # llama-server serves HTTP and needs no capabilities, namespaces, or
+        # sockets beyond IP and the local sockets used by the NVIDIA libraries.
+        CapabilityBoundingSet = [ "" ];
+        RestrictNamespaces = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        SystemCallArchitectures = "native";
       };
     };
   };

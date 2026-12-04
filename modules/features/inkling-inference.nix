@@ -62,6 +62,8 @@ let
       --port ${toString cfg.port} \
       --model ${lib.escapeShellArg cfg.modelPath} \
       --ctx-size ${toString cfg.contextLength} \
+      --parallel ${toString cfg.parallelSlots} \
+      --kv-unified \
       --n-gpu-layers ${toString cfg.gpuLayers} \
       --split-mode layer \
       --tensor-split ${lib.escapeShellArg cfg.tensorSplit} \
@@ -121,6 +123,17 @@ in
       description = "Context window size in tokens.";
     };
 
+    # `--ctx-size` is the whole KV cache. Without `--kv-unified`, llama-server
+    # gives each slot an equal share, so two slots would each get half of
+    # contextLength. With it, the slots share one pool of contextLength tokens
+    # and a single prompt can still use all of it while the others are idle.
+    # The pool is not larger, so the active prompts together must fit in it.
+    parallelSlots = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 2;
+      description = "Number of prompts llama-server works on at once (--parallel). Extra requests wait in a queue. All slots share the contextLength token KV pool (--kv-unified).";
+    };
+
     cacheTypeK = lib.mkOption {
       type = lib.types.str;
       default = "q8_0";
@@ -169,10 +182,7 @@ in
 
     extraArgs = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [
-        "--parallel"
-        "1"
-      ];
+      default = [ ];
       description = "Additional llama-server arguments.";
     };
   };

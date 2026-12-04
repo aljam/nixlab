@@ -458,6 +458,11 @@
           hosts = self.nixosConfigurations;
         };
 
+        loki-firewall-rule = import ./tests/loki-firewall-rule.nix {
+          pkgs = pkgs;
+          hosts = self.nixosConfigurations;
+        };
+
         service-exposure = import ./tests/service-exposure.nix {
           pkgs = pkgs;
           hosts = self.nixosConfigurations;

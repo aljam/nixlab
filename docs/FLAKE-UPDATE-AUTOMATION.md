@@ -130,7 +130,7 @@ Settings, Rules, Rulesets, `Protect main`:
 | Rule | Current value | Effect on the automation |
 | --- | --- | --- |
 | Require status checks | `Evaluate Nix checks` (source: GitHub Actions) | This is the merge gate. The job lives in `.github/workflows/security.yml` and runs on every pull request. Renaming the job requires updating the ruleset. |
-| Require branches to be up to date | On | See "Stale branch" below. |
+| Require branches to be up to date | Off (`strict_required_status_checks_policy` is false) | A branch that is behind `main` can still merge, so the stall described under "Stale branch" does not occur today. It starts if this rule is turned on. |
 | Require a pull request | 0 approving reviews | No approval gate exists, so none needs bypassing. |
 | Require linear history | On | Merge commits are rejected, so auto-merge must use squash or rebase. The workflow uses squash. |
 | Block force pushes, block deletions | On (applies to `main` only) | Not affected: the update branch is not `main`. |
@@ -149,7 +149,7 @@ date, require linear history, and Allow auto-merge.
 
 ### Stale branch
 
-Because the ruleset requires an up-to-date branch, auto-merge stalls if another pull request
+This applies only if the ruleset is changed to require up-to-date branches (it does not today). In that case auto-merge stalls if another pull request
 merges to `main` after the update branch is created. User-owned repositories cannot use a merge
 queue. Recover with either:
 

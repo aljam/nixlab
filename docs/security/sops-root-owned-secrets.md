@@ -17,8 +17,6 @@ The SOPS module enforces this boundary:
 | Secret | Why root ownership is required | Consumer | Review rule |
 |---|---|---|---|
 | `nas-credentials` | Used by a system-level mount or storage integration that runs before a dedicated service identity is available. | Root-managed mount/storage process | Keep root ownership only while no dedicated unprivileged mount identity exists; revisit when the mount is service-scoped. |
-| `smtp_relay_password` | Used by system-level mail relay configuration that must be readable before a dedicated mail service identity is established. | Root-managed mail relay configuration | Prefer a dedicated mail service identity when the relay consumer is service-scoped. |
-| `mail_password_aljam` | Used by system-level mail configuration tied to the administrative mail account. | Root-managed mail configuration | Prefer a dedicated mail service identity when the consumer is service-scoped. |
 | `livekit-jwt-env` | Used by a system-level service environment that requires credentials before a dedicated service identity is established. | Root-managed LiveKit environment | Prefer a dedicated LiveKit service identity when the consumer is service-scoped. |
 
 ## Review rule

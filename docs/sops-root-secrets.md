@@ -1,5 +1,13 @@
 # Root-owned SOPS secrets
 
+> **Duplicate document.** The maintained version of this policy is
+> [`security/sops-root-owned-secrets.md`](security/sops-root-owned-secrets.md),
+> and the operational summary is [Secrets](SECRETS.md#root-owned-secrets). The
+> table in this file is a placeholder. Treat the allowlist in
+> `modules/features/sops.nix` and `scripts/sops_policy.py` as the source of
+> truth ([KG-14](KNOWN-GAPS.md#kg-14-duplicated-documentation-and-stale-examples),
+> [KG-35](KNOWN-GAPS.md#kg-35-allow-listed-root-secrets-without-declarations)).
+
 A SOPS secret may be owned by `root` only when it is consumed by a
 system-level component that cannot yet use a dedicated unprivileged identity.
 

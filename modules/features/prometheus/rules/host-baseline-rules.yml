@@ -10,23 +10,14 @@ groups:
           summary: "Failed systemd units"
           description: "Host {{ $labels.instance }} has {{ $value }} failed system unit(s)."
 
-      - alert: FailedUserUnits
-        expr: nixlab_host_baseline_failed_user_units > 0
-        for: 15m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Failed user systemd units"
-          description: "Host {{ $labels.instance }} has {{ $value }} failed user unit(s)."
-
       - alert: JournalUsageHigh
-        expr: nixlab_host_baseline_journal_usage_bytes > 1073741824
+        expr: nixlab_host_baseline_journal_usage_exceeded == 1
         for: 15m
         labels:
           severity: warning
         annotations:
           summary: "Journal disk usage is high"
-          description: "Host {{ $labels.instance }} journal usage exceeds 1 GiB."
+          description: "Host {{ $labels.instance }} journal usage exceeds the host-baseline limit (2 GiB by default, the journald SystemMaxUse cap)."
 
       - alert: AuditRecordsStale
         expr: nixlab_host_baseline_audit_records_recent == 0

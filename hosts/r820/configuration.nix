@@ -11,8 +11,6 @@
     ../../modules/roles/server-core.nix
     ../../modules/features/libvirt.nix
     ../../modules/features/postgres.nix
-    #../../modules/features/mail-server.nix
-    #../../modules/roles/mail-node.nix
   ];
 
   environment.systemPackages = with pkgs; [

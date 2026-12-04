@@ -1,41 +1,123 @@
 # Backups
 
-NixLab uses Restic for file and database backups, Sanoid for ZFS snapshots, and recovery procedures for restoring services.
+What is backed up, where it is stored, how it is verified and how to restore it. Every statement is derived from the code at `main` (`ef21bcc`).
+
+Key fact: every Restic repository is on the host it protects. Nothing is copied off-host on `main` ([KG-04](KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)). A single-host failure, ransomware or an operator mistake can destroy data and backup together.
+
+## Contents
+
+- [Backup layers](#backup-layers)
+- [What is backed up](#what-is-backed-up)
+- [ZFS snapshots with Sanoid](#zfs-snapshots-with-sanoid)
+- [Verification](#verification)
+- [Credentials](#credentials)
+- [What is not backed up](#what-is-not-backed-up)
+- [Restoring data](#restoring-data)
+- [Before replacing hardware](#before-replacing-hardware)
+- [Gaps](#gaps)
 
 ## Backup layers
 
-| Layer | Tool | Purpose |
-|---|---|---|
-| ZFS snapshots | Sanoid | Local point-in-time recovery and replication. |
-| File and database backups | Restic | Off-host or remote backup of important data. |
-| Service recovery | Recovery runbook | Restore service state after failure. |
+| Layer | Tool | Where | Purpose |
+|---|---|---|---|
+| File and database backups | Restic through `modules/features/restic-backup.nix` | Local repository `/var/lib/restic-backup/repo` on each host | Point-in-time restore of selected paths and PostgreSQL dumps |
+| ZFS snapshots | Sanoid through `modules/features/sanoid.nix` | Same pool as the data | Quick local rollback. Not a backup against pool loss |
+| Off-host replication | `modules/features/restic-replication.nix` | Not enabled on any host | Would copy repositories elsewhere. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired its scripts and timer delays and kept it disabled |
+| Rebuild from Git | The flake | GitHub | Recreates configuration, not data. Secrets are encrypted in the repository ([Secrets](SECRETS.md)) |
+| Service recovery | Runbooks | `docs/runbooks/` | Procedures ([Recovery](RECOVERY.md)) |
 
-## Routine checks
+## What is backed up
 
-- Confirm backup jobs completed successfully.
-- Confirm snapshots are current.
-- Confirm backup storage has sufficient capacity.
-- Test restoration periodically.
-- Verify that critical databases and service state are included.
+| Host | Job | Source | Schedule | Notes |
+|---|---|---|---|---|
+| `r730xd` | `peertube-media` | `/var/lib/peertube/storage` | 02:00, up to 15 minutes late | |
+| `r730xd` | `matrix-media` | `/var/lib/matrix-synapse` | 02:30, up to 15 minutes late | |
+| `r730xd` | `vaultwarden-data` | `/var/lib/vaultwarden` | 02:30, up to 15 minutes late | Password vault data |
+| `r730xd` | `minecraft-data` | `/var/lib/minecraft` | 02:30, up to 15 minutes late | |
+| `r820` | `postgresql` | `pg_dump --format=custom` of every database in `ensureDatabases`, written to `/var/lib/restic-backup/postgresql/<db>.dump`, then backed up | 03:30 daily (module default), up to 15 minutes late | Includes the Matrix and PeerTube databases ([`hosts/r820.md`](hosts/r820.md#backups)) |
+| `navi`, `oryx` | `home-directories` | `/home` | 03:30 (module default) | Defined in `modules/roles/desktop-node.nix`. Same-machine repository |
 
-## Restoring data
+Retention for every job is the module default: 7 daily, 4 weekly and 6 monthly snapshots, with prune after backup. Source: [Modules](MODULES.md#modulesfeaturesrestic-backup). `r730xd` details are in [`hosts/r730xd.md`](hosts/r730xd.md#backups).
 
-For PostgreSQL, restore from a consistent `pg_dump` archive rather than a live data directory.
+`r730` has no Restic job. Its ZFS pool is the only protection for Inkling data, and Sanoid does not snapshot that pool ([KG-03](KNOWN-GAPS.md#kg-03-sanoid-datasets-are-hard-coded-to-mediapool)).
 
-For service state, restore the relevant data directory and restart the service.
+## ZFS snapshots with Sanoid
 
-For full host recovery, follow [Recovery](RECOVERY.md).
+`sanoid.nix` runs the snapshot check every 15 minutes and applies one template, `storage`: 24 hourly, 7 daily, 4 weekly and 3 monthly snapshots, no yearly, with autosnap and autoprune. Its dataset list is `mediapool/media` and `mediapool/root`, recursive, and is hard-coded. An assertion fails the build if Sanoid is disabled or if those datasets do not use the template. The module is imported through `storage-node`, which `r730` and `r730xd` use. `r730`'s pool is named `r730pool`, so Sanoid has nothing to protect there unless a `mediapool` pool exists that the repository does not describe ([KG-03](KNOWN-GAPS.md#kg-03-sanoid-datasets-are-hard-coded-to-mediapool)). The earlier statement that Sanoid provides replication was wrong: the module defines snapshots and pruning only.
 
-## Before replacing hardware
+Read-only checks on a host that runs it:
 
-Before replacing a disk or rebuilding a host:
-
-1. Confirm backups are current.
-2. Confirm ZFS pool redundancy.
-3. Confirm the replacement hardware is compatible.
-4. Preserve or rotate SOPS host keys as needed.
-5. Follow [Secrets](SECRETS.md) for key and recipient changes.
+```bash
+systemctl status sanoid.service sanoid.timer
+zfs list -t snapshot -o name,creation -s creation | tail -n 20
+```
 
 ## Verification
 
-After restoration, use [Service health checks](RUNBOOK.md#service-health-checks) to verify systemd units, monitoring, PostgreSQL, Synapse, MatrixRTC, Vaultwarden, and certificate renewal.
+Each Restic job creates three timers and services (`restic-backup-<job>`, `restic-verify-<job>`, `restic-restore-test-<job>`):
+
+| Unit | Default schedule | What it does |
+|---|---|---|
+| `restic-backup-<job>` | The job schedule | Backs up, applies retention |
+| `restic-verify-<job>` | `Sun *-*-* 04:30:00` | `restic check`, reading 10 percent of data |
+| `restic-restore-test-<job>` | `*-*-01 05:30:00` | Restores into a scratch directory and fails if an expected path is missing |
+
+Each job writes a metric file for the node-exporter textfile collector. Prometheus on `r730xd` evaluates the rules `ResticBackupFailed` and `ResticBackupStale` ([Monitoring](MONITORING.md)). On the desktops, `backup-assurance.nix` exports freshness metrics.
+
+```bash
+systemctl list-timers 'restic-*'
+journalctl -u restic-backup-<job> -n 50 --no-pager
+```
+
+The repository also contains VM restore drills for the applications themselves (`*-restore-drill` checks). They use synthetic data and prove the procedure, not your backups ([Testing and CI](TESTING-AND-CI.md#restore-drills)). Perform a manual drill with [`runbooks/restic-restore-drill.md`](runbooks/restic-restore-drill.md) and [`runbooks/postgresql-restore-drill.md`](runbooks/postgresql-restore-drill.md). Both restore into an isolated environment, never into production.
+
+## Credentials
+
+The repository password is the SOPS secret `restic-backup-password` from `secrets/backups.yaml`, owned by the `restic-backup` user and group with mode `0400`. The backup, verify and restore-test services run as `root`. `backups.yaml` is decryptable by the desktops, `r730xd` and `r820` ([Secrets](SECRETS.md#who-can-decrypt-what)). A Restic repository cannot be opened without its password, so keep the SOPS recovery path tested ([Recovery drill](SECRETS.md#recovery-drill)).
+
+## What is not backed up
+
+- Jellyfin, the Servarr applications, Grafana, Loki, Prometheus and Alertmanager state on `r730xd`. They have restore drills but no Restic job. The media itself is on ZFS only.
+- `r730` data, including model files for Inkling.
+- Anything outside the paths in the table.
+- Nothing is off-site.
+
+Whether this matches intent is an open question for the owner. This page records what the code does.
+
+## Restoring data
+
+Do not restore over live production state. Use an isolated directory or a disposable VM first.
+
+```bash
+# Read-only: list snapshots. Needs the repository password; see Credentials.
+sudo -i
+export RESTIC_REPOSITORY=/var/lib/restic-backup/repo
+export RESTIC_PASSWORD_FILE=/run/secrets/restic-backup-password
+restic snapshots
+restic ls latest | head
+```
+
+Restoring is a state change that writes files. Restore to a scratch directory, inspect, then copy the pieces you need:
+
+```bash
+restic restore latest --target /var/tmp/restore-check --include <path>   # writes under /var/tmp/restore-check only
+```
+
+For PostgreSQL, restore from the custom-format `pg_dump` archive rather than a live data directory, following [`runbooks/postgresql-restore-drill.md`](runbooks/postgresql-restore-drill.md). For service state, stop the service, restore the data directory, then start it. For full host recovery, follow [Recovery](RECOVERY.md). Stack-specific procedures are in [`runbooks/media-stack-recovery.md`](runbooks/media-stack-recovery.md), [`runbooks/matrix-recovery-matrix.md`](runbooks/matrix-recovery-matrix.md) and [`runbooks/service-recovery-matrix.md`](runbooks/service-recovery-matrix.md).
+
+## Before replacing hardware
+
+1. Confirm the latest backups are fresh (`restic snapshots`, the Prometheus alerts) and copy the repository off the machine, because it is on the disks you are about to change.
+2. Confirm ZFS pool redundancy and health ([Disk health](DISK-HEALTH.md)).
+3. Confirm the replacement hardware is compatible.
+4. Preserve or rotate the SOPS host key. A new host key means the host is no longer a recipient until `.sops.yaml` and the files are updated ([Secrets](SECRETS.md#replace-or-rebuild-a-host)).
+5. After the restore, run the checks in [Deployment](DEPLOYMENT.md#verify) and the [system service checks](RUNBOOK.md#system-services).
+
+## Gaps
+
+| Gap | Reference |
+|---|---|
+| All repositories are on the protected host | [KG-04](KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect) |
+| Sanoid targets `mediapool`, `r730` has `r730pool` | [KG-03](KNOWN-GAPS.md#kg-03-sanoid-datasets-are-hard-coded-to-mediapool) |
+| No inventory or schedule of secret rotation, including the Restic password | [KG-08](KNOWN-GAPS.md#kg-08-no-secret-rotation-schedule-or-inventory-of-record) |
+| SMART covers one of 24 disks on `r730xd` | [KG-07](KNOWN-GAPS.md#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) |

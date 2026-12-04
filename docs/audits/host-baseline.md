@@ -6,7 +6,7 @@ Implemented.
 
 ## Controls
 
-- Detect failed system and user systemd units.
+- Detect failed system systemd units.
 - Measure persistent journal disk usage.
 - Verify that audit records are recent and available.
 - Verify SSH password authentication, interactive authentication, and direct root login remain disabled.
@@ -16,13 +16,17 @@ Implemented.
 
 ## Validation
 
-Build and run the NixOS VM test:
+After a deploy, on a server host:
 
 ```console
-nix flake check --show-trace
-nix build .#checks.x86_64-linux.host-baseline
-./result/bin/nixos-test-driver
+sudo systemctl start nixlab-host-baseline.service
+systemctl status nixlab-host-baseline.service
+cat /var/lib/node-exporter/textfile/nixlab-host-baseline.prom
 ```
+
+The unit is enabled on every host that imports `modules/roles/server-core.nix`
+and repeats every 15 minutes. `tests/host-baseline.nix` is a NixOS VM test that
+needs KVM and is not registered in the flake checks.
 
 The audit is read-only and does not expose secret values or decrypted SOPS
 contents.

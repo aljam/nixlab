@@ -18,7 +18,7 @@
 
   hardware.nvidia = {
     # Tesla P40 (Pascal) is supported by the 580 legacy driver branch, which
-    # also provides the CUDA 12.9 driver interface required by Qwen.
+    # also provides the CUDA 12.9 driver interface required by Inkling.
     package = config.boot.kernelPackages.nvidiaPackages.legacy_580;
     open = false;
     nvidiaSettings = false;

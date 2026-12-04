@@ -40,12 +40,6 @@ in
 
     networking.proxyBackendPorts = [ 8008 ];
 
-    nixpkgs.config.packageOverrides = pkgs: {
-      matrix-synapse = pkgs.matrix-synapse.override {
-        plugins = [ pkgs.python3Packages.synapse-stickerpicker ];
-      };
-    };
-
     sops.secrets = {
       matrix-synapse-registration-shared-secret = mkSecret {
         name = "matrix-synapse-registration-shared-secret";
@@ -82,6 +76,8 @@ in
 
     services.matrix-synapse = {
       enable = true;
+
+      plugins = [ pkgs.python3Packages.synapse-stickerpicker ];
 
       extraConfigFiles = [
         config.sops.secrets.matrix-synapse-db-config.path

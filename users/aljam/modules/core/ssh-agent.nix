@@ -4,6 +4,25 @@
   pkgs,
   ...
 }:
+
+let
+  # Every host uses the same login and key; only the address differs.
+  mkHost = host: hostname: {
+    inherit host hostname;
+    user = "aljam";
+    identityFile = "~/.ssh/id_ed25519";
+    identitiesOnly = true;
+  };
+
+  hosts = {
+    r820 = "192.168.1.4";
+    r730 = "192.168.1.3";
+    r730xd = "192.168.1.2";
+    navi = "navi";
+    oryx = "oryx";
+    brayd = "2.25.165.52";
+  };
+in
 {
   programs.ssh = {
     enable = true;
@@ -13,55 +32,8 @@
       "*" = {
         addKeysToAgent = true;
       };
-
-      r820 = {
-        host = "r820";
-        hostname = "192.168.1.4";
-        user = "aljam";
-        identityFile = "~/.ssh/id_ed25519";
-        identitiesOnly = true;
-      };
-
-      r730 = {
-        host = "r730";
-        hostname = "192.168.1.3";
-        user = "aljam";
-        identityFile = "~/.ssh/id_ed25519";
-        identitiesOnly = true;
-      };
-
-      r730xd = {
-        host = "r730xd";
-        hostname = "192.168.1.2";
-        user = "aljam";
-        identityFile = "~/.ssh/id_ed25519";
-        identitiesOnly = true;
-      };
-
-      navi = {
-        host = "navi";
-        hostname = "navi";
-        user = "aljam";
-        identityFile = "~/.ssh/id_ed25519";
-        identitiesOnly = true;
-      };
-
-      oryx = {
-        host = "oryx";
-        hostname = "oryx";
-        user = "aljam";
-        identityFile = "~/.ssh/id_ed25519";
-        identitiesOnly = true;
-      };
-
-      brayd = {
-        host = "brayd";
-        hostname = "2.25.165.52";
-        user = "aljam";
-        identityFile = "~/.ssh/id_ed25519";
-        identitiesOnly = true;
-      };
-    };
+    }
+    // lib.mapAttrs mkHost hosts;
   };
 
   systemd.user.services.ssh-agent = {

@@ -16,52 +16,46 @@
 <script>
   let widgetId = null;
 
-  window.addEventListener("message", (event) => {
-    const msg = event.data;
-    if (!msg || msg.api !== "toWidget") return;
-    widgetId = msg.widgetId;
-    if (msg.action === "capabilities") {
-      event.source.postMessage({
-        api: "fromWidget",
-        widgetId,
-        requestId: msg.requestId,
-        action: "capabilities",
-        data: { capabilities: ["m.sticker"] }
-      }, "*");
-    } else if (msg.action === "visibility") {
-      event.source.postMessage({
-        api: "fromWidget",
-        widgetId,
-        requestId: msg.requestId,
-        action: "visibility",
-        data: {}
-      }, "*");
+  window.onmessage = event => {
+    if (!window.parent || !event.data) return;
+    const request = event.data;
+    if (!request.requestId || !request.widgetId || !request.action || request.api !== "toWidget") return;
+    if (widgetId && widgetId !== request.widgetId) return;
+    widgetId = request.widgetId;
+
+    let response;
+    if (request.action === "visibility") {
+      response = {};
+    } else if (request.action === "capabilities") {
+      response = { capabilities: ["m.sticker"] };
+    } else {
+      response = { error: { message: "Action not supported" } };
     }
-  });
 
-  function mxcToHttp(mxc) {
-    const rest = mxc.slice("mxc://".length);
-    const idx = rest.indexOf("/");
-    const server = rest.slice(0, idx);
-    const mediaId = rest.slice(idx + 1);
-    return `https://matrix.derezzed.info/_matrix/client/v1/media/download/${server}/${mediaId}`;
-  }
+    window.parent.postMessage({ ...request, response }, event.origin);
+  };
 
-  function sendSticker(url, name) {
-    if (!widgetId) return;
+  function sendSticker(content) {
+    const data = {
+      content: { ...content },
+      name: content.body,
+    };
+    delete data.content.id;
+
+    const widgetData = {
+      ...data,
+      description: content.body,
+      file: content.filename ?? `${content.id}.png`,
+    };
+    delete widgetData.content.filename;
+
     window.parent.postMessage({
       api: "fromWidget",
-      widgetId,
-      requestId: "sticker-" + Date.now(),
       action: "m.sticker",
-      data: {
-        name: name,
-        content: {
-          url: url,
-          info: { mimetype: "image/png" },
-          body: name
-        }
-      }
+      requestId: `sticker-${Date.now()}`,
+      widgetId,
+      data,
+      widgetData,
     }, "*");
   }
 
@@ -71,10 +65,19 @@
       const grid = document.getElementById("grid");
       for (const s of pack.stickers) {
         const img = document.createElement("img");
-        img.src = s.url.startsWith("mxc://") ? mxcToHttp(s.url) : s.url;
+        img.src = s.display || s.url;
         img.width = 64;
         img.title = s.title;
-        img.addEventListener("click", () => sendSticker(s.url, s.title));
+        const ext = (s.display || s.url).split(".").pop().toLowerCase();
+        const mimetype = ext === "gif" ? "image/gif" : (ext === "jpg" || ext === "jpeg") ? "image/jpeg" : "image/png";
+        const filename = `${s.id}.${ext}`;
+        img.addEventListener("click", () => sendSticker({
+          url: s.url,
+          info: { mimetype },
+          body: s.title,
+          id: s.id,
+          filename,
+        }));
         grid.appendChild(img);
       }
     });

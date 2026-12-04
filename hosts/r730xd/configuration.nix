@@ -7,7 +7,11 @@
 let
   stickerFiles = lib.filterAttrs (
     name: type:
-    type == "regular" && name != "index.json" && name != "mxc-map.json" && !lib.hasPrefix "." name
+    type == "regular"
+    && name != "index.json"
+    && name != "mxc-map.json"
+    && name != "picker.html"
+    && !lib.hasPrefix "." name
   ) (builtins.readDir ./stickers);
 
   mxcMap =
@@ -21,11 +25,12 @@ let
       name: _:
       let
         id = builtins.head (builtins.split "\\." name);
-        mxc = mxcMap.${name} or null;
+        mxc = (mxcMap.${name} or { }).mxc or null;
       in
       {
         id = id;
         title = id;
+        display = "https://stickers.derezzed.info/${name}";
         url = if mxc != null then mxc else "https://stickers.derezzed.info/${name}";
       }
     ) stickerFiles

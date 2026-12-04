@@ -64,6 +64,11 @@
     maunium-stickerpicker-nix = {
       url = "github:h7x4/maunium-stickerpicker-nix";
     };
+
+    pulsemeeter = {
+      url = "github:theRealCarneiro/pulsemeeter";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

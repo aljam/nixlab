@@ -65,7 +65,19 @@ Expect `signed` for `/boot/EFI/systemd/systemd-bootx64.efi`, `/boot/EFI/BOOT/BOO
 
 ## Step 3: Point the firmware at systemd-boot
 
-Lanzaboote installs files to the ESP but does not create a firmware boot entry, so the firmware may keep booting the old GRUB entry. Create one:
+Lanzaboote installs files to the ESP but does not create a firmware boot entry, so the firmware may keep booting the old GRUB entry. List the entries first:
+
+```bash
+sudo nix run nixpkgs#efibootmgr -- -v
+```
+
+If a line already points at `\EFI\SYSTEMD\SYSTEMD-BOOTX64.EFI`, an older systemd-boot install left an entry (`navi` has one called "Linux Boot Manager", `Boot0001`). Do not create a second one. Put it first and keep the rest after it, using your own numbers:
+
+```bash
+sudo nix run nixpkgs#efibootmgr -- -o 0001,0000,0002
+```
+
+If no line points there, create one:
 
 ```bash
 ESP=$(findmnt -no SOURCE /boot)
@@ -149,6 +161,7 @@ Lanzaboote signs the fwupd EFI application with the same key, so firmware update
 
 - Set a firmware administrator password in the setup menu. Without one, Secure Boot is a switch anyone at the keyboard can turn off.
 - Remove the old GRUB entry from the firmware: `sudo nix run nixpkgs#efibootmgr -- -v`, then `sudo nix run nixpkgs#efibootmgr -- -B -b <number>` for the GRUB entry only.
+- Older systemd-boot installs can leave entries behind (`navi` has `/boot/loader/entries/nixos-generation-*.conf`). `sudo sbctl verify` lists anything unsigned. It will not boot with Secure Boot on, so remove those files once the new setup works (back up the ESP first, as below).
 - When you are sure of the new setup, delete the GRUB leftovers to free the ESP: back it up first (`sudo tar -C /boot -cf ~/esp-backup.tar .`), then remove `/boot/kernels` and `/boot/EFI/NixOS-boot`.
 - Update `docs/hosts/<host>.md` if anything here differed on your board, in particular the menu names.
 

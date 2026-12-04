@@ -37,14 +37,14 @@ in
 
       serviceConfig = {
         Type = "oneshot";
-        Environment = "MATRIX_TOKEN_FILE=${cfg.tokenFile}";
+        LoadCredential = "matrix-admin-token:${cfg.tokenFile}";
+        Environment = "MATRIX_TOKEN_FILE=%d/matrix-admin-token";
         ExecStart = "${pkgs.python3}/bin/python3 ${script}/bin/enable-stickerpicker";
         DynamicUser = true;
         NoNewPrivileges = true;
         ProtectSystem = "strict";
         ProtectHome = true;
         PrivateTmp = true;
-        ReadOnlyPaths = [ cfg.tokenFile ];
       };
     };
 

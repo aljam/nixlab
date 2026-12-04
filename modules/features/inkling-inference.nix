@@ -48,6 +48,14 @@ let
       cfg.cacheTypeV
     ];
 
+  # Keep the routed experts of the first N layers in system RAM so the CPU
+  # computes them. Attention, the dense weights and every other layer stay on
+  # the GPUs.
+  cpuMoeArgs = lib.optionals (cfg.cpuMoeLayers > 0) [
+    "--n-cpu-moe"
+    (toString cfg.cpuMoeLayers)
+  ];
+
   startScript = pkgs.writeShellScript "inkling-inference-start" ''
     exec ${cfg.package}/bin/llama-server \
       --host ${lib.escapeShellArg cfg.host} \
@@ -57,6 +65,7 @@ let
       --n-gpu-layers ${toString cfg.gpuLayers} \
       --split-mode layer \
       --tensor-split ${lib.escapeShellArg cfg.tensorSplit} \
+      ${lib.escapeShellArgs cpuMoeArgs} \
       ${lib.escapeShellArgs cacheArgs} \
       ${
         lib.optionalString (cfg.apiKeyFile != null) "--api-key-file ${lib.escapeShellArg cfg.apiKeyFile}"
@@ -139,6 +148,17 @@ in
       type = lib.types.str;
       default = "1,3";
       description = "Relative VRAM allocation across CUDA devices.";
+    };
+
+    # Inkling 2 Mini is a mixture-of-experts model: the routed experts hold
+    # about 94% of the weights. Layers 0 to 5 run once per token. Layers 6 to
+    # 17 are a loop core that runs three times per token, so every layer moved
+    # past 5 costs three times as much CPU work. Moving weights off the GPUs
+    # never raises VRAM use, but it makes each token slower than an all-GPU run.
+    cpuMoeLayers = lib.mkOption {
+      type = lib.types.ints.unsigned;
+      default = 6;
+      description = "Number of leading layers whose mixture-of-experts weights stay in system RAM and run on the CPU (llama-server --n-cpu-moe). 0 keeps every expert on the GPUs.";
     };
 
     apiKeyFile = lib.mkOption {

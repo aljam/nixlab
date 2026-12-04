@@ -1,1 +1,185 @@
-The actual full configuration.nix Nix expression (identical to main except the matrix-sticker-picker.nix import line is removed).
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  stickerFiles = lib.filterAttrs (
+    name: type: type == "regular" && name != "index.json" && !lib.hasPrefix "." name
+  ) (builtins.readDir ./stickers);
+
+  stickerEntries = builtins.attrValues (
+    builtins.mapAttrs (
+      name: _:
+      let
+        id = builtins.head (builtins.split "\\." name);
+      in
+      {
+        id = id;
+        title = id;
+        url = "https://stickers.derezzed.info/${name}";
+      }
+    ) stickerFiles
+  );
+
+  indexJson = pkgs.writeText "derezzed-index.json" (
+    builtins.toJSON {
+      title = "Derezzed";
+      id = "derezzed";
+      stickers = stickerEntries;
+    }
+  );
+
+  derezzedPack = pkgs.runCommand "derezzed-sticker-pack" { } ''
+    mkdir -p $out
+    cp -r ${./stickers}/. $out/
+    cp ${indexJson} $out/index.json
+  '';
+in
+{
+  imports = [
+    ./hardware-configuration.nix
+    ./disko-config.nix
+    ../../modules/hardware/dell-poweredge.nix
+    ../../modules/roles/server-core.nix
+    ../../modules/features/nvidia-headless.nix
+    ../../modules/roles/media-node.nix
+    ../../modules/roles/storage-node.nix
+    ../../modules/features/prometheus-server.nix
+    ../../modules/features/prometheus-alerts.nix
+    ../../modules/features/drift-monitoring.nix
+    ../../modules/features/loki.nix
+    ../../modules/features/restic-backup.nix
+    ../../modules/features/disk-health.nix
+    ../../modules/features/minecraft-fabric.nix
+  ];
+
+  boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
+
+  networking.hostId = "d2083fdc"; # Required for ZFS
+
+  networking.proxyBackendPorts = [ 80 ];
+
+  services.resolved.enable = true;
+
+  modules.features.prometheus-server.haproxyScrapeTarget = "192.168.1.1:8404";
+
+  modules.features.drift-monitoring.enable = true;
+
+  modules.features.static-site.enable = true;
+  modules.features.radio.enable = true;
+  modules.features.radio.stations = {
+    vaporwave = "/mnt/media/music/vaporwave";
+    eurobeat = "/mnt/media/music/eurobeat";
+    maidcore = "/mnt/media/music/maidcore";
+  };
+  modules.features.radio-visualizer.enable = true;
+  modules.features.vaultwarden.enable = true;
+  modules.features.peertube.enable = true;
+
+  services.nginx.virtualHosts."stickers.derezzed.info".locations = {
+    "/_matrix/media/r0/download/stickers.derezzed.info/" = {
+      alias = "${derezzedPack}/";
+    };
+
+    "/" = {
+      alias = "${derezzedPack}/";
+    };
+  };
+
+  modules.features.minecraft-fabric = {
+    enable = true;
+    openFirewall = false;
+    maximumMemory = "6144M";
+  };
+
+  services.jellyfin.hardwareAcceleration = {
+    enable = true;
+    type = "nvenc";
+    device = "/dev/dri/renderD128";
+  };
+
+  systemd.services.peertube.serviceConfig = {
+    PrivateDevices = lib.mkForce false;
+    DeviceAllow = [
+      "char-nvidia rw"
+      "char-nvidiactl rw"
+      "char-nvidia-uvm rw"
+      "char-nvidia-caps rw"
+      "char-drm rw"
+    ];
+  };
+
+  modules.features.restic-backup = {
+    enable = true;
+
+    jobs.peertube-media = {
+      repository = "/var/lib/restic-backup/repo";
+      paths = [ "/var/lib/peertube/storage" ];
+      schedule = "*-*-* 02:00:00";
+      randomizedDelay = "15m";
+    };
+
+    jobs.matrix-media = {
+      repository = "/var/lib/restic-backup/repo";
+      paths = [ "/var/lib/matrix-synapse" ];
+      schedule = "*-*-* 02:30:00";
+      randomizedDelay = "15m";
+    };
+
+    jobs.vaultwarden-data = {
+      repository = "/var/lib/restic-backup/repo";
+      paths = [ "/var/lib/vaultwarden" ];
+      schedule = "*-*-* 02:30:00";
+      randomizedDelay = "15m";
+    };
+
+    jobs.minecraft-fabric = {
+      repository = "/var/lib/restic-backup/repo";
+      paths = [ "/var/lib/minecraft/fabric" ];
+      schedule = "*-*-* 03:00:00";
+      randomizedDelay = "15m";
+    };
+  };
+
+  services.nixlab.loki = {
+    enable = true;
+    listenAddress = config.networking.fleet.r730xd.ip;
+  };
+
+  services.nixlab.grafana.lokiUrl = "http://${config.networking.fleet.r730xd.ip}:3100";
+
+  modules.features.disk-health = {
+    enable = true;
+
+    devices = [
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
+    ];
+  };
+}

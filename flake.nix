@@ -316,53 +316,6 @@
             echo "No hosts were connected to or switched."
           ''}";
         };
-
-        deploy-status = {
-          type = "app";
-          meta.description = "Report whether deploy hosts are running the current main revision without switching.";
-          program = "${pkgs.writeShellScript "deploy-status" ''
-            ${deployPreflight}
-            for host in "''${hosts[@]}"; do
-              if running="$(ssh -i "$deployKey" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "nixos-version --configuration-revision" 2>/dev/null)"; then
-                if [[ "$running" == "$rev" ]]; then
-                  status="up-to-date"
-                  up_to_date=$((up_to_date + 1))
-                else
-                  status="out-of-date"
-                  out_of_date=$((out_of_date + 1))
-                fi
-              else
-                status="unreachable"
-                running=""
-                unreachable=$((unreachable + 1))
-              fi
-
-              case "$output" in
-                json)
-                  if (( first == 0 )); then
-                    printf ','
-                  fi
-                  printf '{"host":"%s","status":"%s","runningRevision":"%s"}' \\
-                    "$host" "$status" "$running"
-                  first=0
-                  ;;
-                human)
-                  printf '%-12s %-12s %s\\n' "Host" "Status" "Running revision"
-                fi
-              esac
-            done
-
-            if [[ "$unreachable" > 0 ]]; then
-              exit 2
-            fi
-
-            if [[ "$out_of_date" > 0 ]]; then
-              exit 1
-            fi
-
-            exit 0
-          ''}";
-        };
       };
 
       checks.${system} = {

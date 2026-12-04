@@ -63,7 +63,7 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 | Module | Kind | What it does | Notes |
 |---|---|---|---|
 | `roles/common.nix` | Role | Imports boot, log-agent, networking-options, nix-cache, sops, ssh, security-policy, systemd-hardening, audit-logging, automatic-updates | Sets the hostname from the flake argument and enables Loki log shipping by default ([Networking](NETWORKING.md#loki)) |
-| `boot.nix` | Imported means enabled | GRUB with EFI support, `systemd-boot` disabled | Desktops also set GRUB graphics modes in `modules/hardware/`. `navi` turns GRUB off through `secure-boot.nix` |
+| `boot.nix` | Imported means enabled | GRUB with EFI support, `systemd-boot` disabled | Desktops also set GRUB graphics modes in `modules/hardware/`. `navi` and `oryx` turn GRUB off through `secure-boot.nix` |
 | `ssh.nix` | Imported means enabled | Key-only SSH, no root login, `AllowGroups` `wheel` plus `deploy` when the deploy user is enabled, no forwarding, modern KEX, ciphers and MACs, fail2ban `sshd` jail, `users.mutableUsers = false` | Assertions keep password, interactive and root login off |
 | `sops.nix` | Imported means enabled | `mkSecret` helper, SOPS defaults, approved-file allowlist, assertions on explicit file, owner and group | [Secrets](SECRETS.md) |
 | `security-policy.nix` | Imported means enabled | Cross-cutting assertions (see [below](#security-modules-and-assertions)); declares `roles.server.enable` and `roles.security.sopsExpectedOwners` | |
@@ -121,7 +121,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 |---|---|
 | `audio`, `bluetooth`, `graphics`, `hyprland`, `fonts`, `desktop-portals`, `flatpak` | Desktop session: PipeWire, Bluetooth, Plasma and Hyprland with SDDM, portals, Flatpak |
 | `gaming`, `gaming-performance`, `emulation`, `gen1recomp`, `packet-tracer`, `virtualbox`, `streamdeck` | Steam, GameMode, gamescope, kernel sysctl tuning; emulators; Gen1Recomp (a packaged `.love` release with a desktop entry); Packet Tracer; VirtualBox; Stream Deck. `hyprland` and `streamdeck` are added through `desktopModules` in `flake.nix` |
-| `secure-boot.nix` | Option `modules.features.secureBoot.enable` replaces GRUB with Lanzaboote (signed unified kernel images, keys in `/var/lib/sbctl`) and adds `sbctl`. On for `navi` only. Procedure and recovery: [`runbooks/secure-boot.md`](runbooks/secure-boot.md) |
+| `secure-boot.nix` | Option `modules.features.secureBoot.enable` replaces GRUB with Lanzaboote (signed unified kernel images, keys in `/var/lib/sbctl`) and adds `sbctl`. On for both desktops. Procedure and recovery: [`runbooks/secure-boot.md`](runbooks/secure-boot.md) |
 | `power-profiles.nix` | Option `modules.features.power-profiles.enable` turns on `power-profiles-daemon` and its desktop integration; asserts that TLP is off |
 | `developer-tools`, `networking-tools`, `yubikey`, `opencode-secret` | Dev tools, network tools, YubiKey tooling, OpenCode secrets ([navi](hosts/navi.md#secrets)) |
 | `nas-mount.nix` | `/mnt/share` CIFS mount with the `nas-credentials` secret |

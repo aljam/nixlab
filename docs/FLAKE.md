@@ -45,7 +45,7 @@ The table is generated from `flake.nix` at `main` (commit `abb49ec`). "Follows" 
 | `nix-minecraft` | `github:Infinidoge/nix-minecraft` | `nixpkgs` | `modules/features/minecraft-fabric.nix` (`r730xd`) |
 | `maunium-stickerpicker-nix` | `github:h7x4/maunium-stickerpicker-nix` | none | No Nix file references it. See [Observations](#observations) |
 | `pulsemeeter` | `github:theRealCarneiro/pulsemeeter` | `nixpkgs` | `users/aljam/modules/desktop/pulsemeeter.nix` (desktops). Not in `flake.lock` |
-| `lanzaboote` | `github:nix-community/lanzaboote/v1.2.0` | `nixpkgs` | `modules/features/secure-boot.nix` (desktops import it; only `navi` enables it). Pinned to a release tag |
+| `lanzaboote` | `github:nix-community/lanzaboote/v1.2.0` | `nixpkgs` | `modules/features/secure-boot.nix` (desktops import it; `navi` and `oryx` enable it). Pinned to a release tag |
 
 Facts about the lock:
 

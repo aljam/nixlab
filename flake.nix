@@ -332,10 +332,13 @@
               hosts=("''${known_hosts[@]}")
             fi
 
+            echo "==> Deployment plan"
+            echo "Revision: ''${rev}"
+            echo "Hosts:"
             for host in "''${hosts[@]}"; do
-              echo "==> Deploying ''${host} @ ''${rev}"
-              ssh -i "$deployKey" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "deploy-rebuild switch ''${rev}"
+              echo "  - ''${host}"
             done
+            echo "No hosts were connected to or switched."
           ''}";
         };
 
@@ -589,6 +592,7 @@
         deploy-guard = import ./tests/deploy-guard.nix {
           pkgs = pkgs;
           deployScript = self.apps.${system}.deploy.program;
+          deployPlanScript = self.apps.${system}.deploy-plan.program;
         };
 
         deploy-behavior = import ./tests/deploy-behavior.nix {

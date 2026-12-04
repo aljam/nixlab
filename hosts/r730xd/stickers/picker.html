@@ -11,23 +11,50 @@
 </style>
 </head>
 <body>
-<div id="hint">Add this widget via Element's Widgets menu to send stickers. Click a sticker to send it to the current room.</div>
+<div id="hint">Click a sticker to send it to the current room.</div>
 <div id="grid"></div>
-<script src="https://unpkg.com/matrix-widget-api@1.3.1/dist/index.js"></script>
 <script>
-  let widgetApi = null;
-  try {
-    widgetApi = new mxwidgets.WidgetApi();
-    widgetApi.requestCapabilities([]);
-    widgetApi.start();
-    widgetApi.sendContentLoaded();
-  } catch (e) {
-    // Standalone viewing (not embedded in Element) still shows the grid.
-  }
+  let widgetId = null;
+
+  window.addEventListener("message", (event) => {
+    const msg = event.data;
+    if (!msg || msg.api !== "toWidget") return;
+    widgetId = msg.widgetId;
+    if (msg.action === "capabilities") {
+      event.source.postMessage({
+        api: "fromWidget",
+        widgetId,
+        requestId: msg.requestId,
+        action: "capabilities",
+        data: { capabilities: ["m.sticker"] }
+      }, "*");
+    } else if (msg.action === "visibility") {
+      event.source.postMessage({
+        api: "fromWidget",
+        widgetId,
+        requestId: msg.requestId,
+        action: "visibility",
+        data: {}
+      }, "*");
+    }
+  });
 
   function sendSticker(url, name) {
-    if (!widgetApi) return;
-    widgetApi.transport.send("m.sticker", { data: { url: url, name: name } });
+    if (!widgetId) return;
+    window.parent.postMessage({
+      api: "fromWidget",
+      widgetId,
+      requestId: "sticker-" + Date.now(),
+      action: "m.sticker",
+      data: {
+        name: name,
+        content: {
+          url: url,
+          info: { mimetype: "image/png" },
+          body: name
+        }
+      }
+    }, "*");
   }
 
   fetch("index.json")

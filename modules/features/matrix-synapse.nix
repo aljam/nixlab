@@ -9,17 +9,6 @@ let
   matrixDomain = "matrix.${config.networking.myDomain}";
   rtcDomain = "rtc.${config.networking.myDomain}";
 
-  synapse-stickerpicker = pkgs.python3Packages.buildPythonPackage rec {
-    pname = "synapse-stickerpicker";
-    version = "0.1.0";
-    src = pkgs.fetchPypi {
-      inherit pname version;
-      hash = "sha256-HXDS0IzXPQYn8SdxTt8p8XFjwRCKgb+Q5CmkXDBp1IA=";
-    };
-    format = "setuptools";
-    doCheck = false;
-  };
-
   cfg = config.services.matrix-synapse;
 
   synapseListener = lib.findFirst (listener: listener.port or 0 == 8008) { } cfg.settings.listeners;
@@ -87,8 +76,6 @@ in
 
     services.matrix-synapse = {
       enable = true;
-
-      plugins = [ synapse-stickerpicker ];
 
       extraConfigFiles = [
         config.sops.secrets.matrix-synapse-db-config.path
@@ -170,15 +157,6 @@ in
             type = "livekit";
             url = "wss://${rtcDomain}/livekit/sfu";
             livekit_service_url = "https://${rtcDomain}/livekit/jwt";
-          }
-        ];
-
-        modules = [
-          {
-            module = "synapse_stickerpicker.AppendStickerPickerData";
-            config = {
-              stickerpicker_url = "https://stickers.derezzed.info/picker.html?theme=$theme";
-            };
           }
         ];
       };

@@ -13,6 +13,7 @@ Token resolution order:
   2. ~/.config/matrix/token (first line)
 
 With --push, commits and pushes the updated mxc-map.json.
+Uses only the Python standard library (no requests dependency).
 """
 import argparse
 import glob
@@ -22,8 +23,7 @@ import mimetypes
 import os
 import subprocess
 import sys
-
-import requests
+import urllib.request
 
 HOMESERVER = os.environ.get("MATRIX_HOMESERVER", "https://matrix.derezzed.info")
 MAP_PATH = "hosts/r730xd/stickers/mxc-map.json"
@@ -43,6 +43,24 @@ def get_token():
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def upload(path, name, token):
+    mime = mimetypes.guess_type(path)[0] or "application/octet-stream"
+    with open(path, "rb") as f:
+        data = f.read()
+    url = f"{HOMESERVER}/_matrix/media/v3/upload?filename={name}"
+    req = urllib.request.Request(
+        url,
+        data=data,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": mime,
+        },
+    )
+    with urllib.request.urlopen(req) as resp:
+        return json.load(resp)["content_uri"]
 
 
 def main():
@@ -67,14 +85,7 @@ def main():
         entry = existing.get(name)
         if entry and entry.get("sha256") == digest:
             continue
-        mime = mimetypes.guess_type(path)[0] or "application/octet-stream"
-        r = requests.post(
-            f"{HOMESERVER}/_matrix/media/v3/upload?filename={name}",
-            headers={"Authorization": f"Bearer {token}", "Content-Type": mime},
-            data=data,
-        )
-        r.raise_for_status()
-        uri = r.json()["content_uri"]
+        uri = upload(path, name, token)
         existing[name] = {"mxc": uri, "sha256": digest}
         changed = True
         print(f"{name} -> {uri}")

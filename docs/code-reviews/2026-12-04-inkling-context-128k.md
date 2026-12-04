@@ -44,8 +44,10 @@ Reading of the numbers:
 
 - 131,072 tokens (128K) leaves about 1.8 GiB free on GPU 1, the busier GPU. 147,456 would leave almost nothing and
   is not proposed.
-- The growth is about 211 MiB per 1,000 tokens across both GPUs. The KV cache alone is estimated at about 13 KB per
-  token (about 13 MiB per 1,000 tokens, see the 96K review), so compute buffers, not KV, set the limit.
+- The growth is about 211 MiB per 1,000 tokens across both GPUs. The 96K review estimated the KV cache at about
+  13 KB per token, which does not account for that. The measured growth was the better predictor (see "Measured
+  after deploy"). How much of it is KV cache and how much is compute buffer is not known; the `KV buffer size` and
+  `compute buffer size` lines of the startup log would show it.
 - Earlier project notes recorded compute buffers of 15.7, 20.2 and 24.79 GiB at 64K, 96K and 128K on an earlier
   layout: the same step of about 4.5 GiB for each 32K tokens. The line is straight across this range, which supports
   extending it.
@@ -67,8 +69,8 @@ every 5 seconds. Clients get connection errors until the value is lowered. Rollb
 `98304` (revert this PR), then deploy with `nix run .#deploy -- r730` or wait for the nightly upgrade.
 
 Effect on use: the two slots share one pool of 131,072 tokens, so two sessions of about 65,000 tokens each can run at
-once, and a single prompt can use the whole pool. Prompt processing runs at about 100 tokens per second on this
-host, so a prompt near 128K takes over twenty minutes the first time. Later turns reuse the prompt cache.
+once, and a single prompt can use the whole pool. Prompt processing slows as the prompt grows (see "Measured after
+deploy"), so a prompt of that size takes tens of minutes the first time. Later turns reuse the prompt cache.
 
 ## F3. LOW: KISS and DRY
 
@@ -89,3 +91,33 @@ are so a failure can only come from the context.
 2. `journalctl -u inkling-inference -b` should show `n_ctx = 131072` (or `n_ctx_seq`) and no `out of memory`.
 3. `nvidia-smi` when idle: GPU 1 should show about 22,700 MiB used. If it shows more than 23,500 MiB, lower the value
    to 114688 as a middle step.
+
+## Measured after deploy (r730, 2026-12-04)
+
+Reported by the owner with `nvidia-smi`, the journal and a solo timing script. The prompts are random words, one
+request at a time, nothing cached.
+
+| Measure | Result |
+| --- | --- |
+| Memory at idle, 131,072 tokens | GPU 0: 18,739 MiB. GPU 1: 22,755 MiB. The projection above was 18,715 and 22,741 MiB. |
+| Memory during a 25K-token prompt | Unchanged from idle. GPU 1 keeps about 1.8 GiB free. |
+| Prompt of 25,019 tokens | 210 s, 119 tokens/s. Decode after it: 10.05 tokens/s (99 ms per token). |
+| Prompt of 38 tokens | Decode 11.69 tokens/s (86 ms per token). A repeat run gave 11.29 tokens/s (88.6 ms). |
+| Before the CPU offload, first request after a boot (2026-11-28) | Decode 16.68 tokens/s over 32 tokens (59.95 ms per token). |
+| Repeat of the 25K-token prefill | Progress lines matched the first run within 1 percent. |
+
+Findings:
+
+- The projection held: the two readings are within 24 MiB of it.
+- Prompt processing slows as the prompt grows. The rate shown by the progress lines is 189 tokens/s at 2K tokens,
+  148 at 10K and about 92 at 25K. A straight-line fit of time per token against depth, extrapolated past the measured
+  25K, gives about 5 minutes for a cold 33K-token prompt, 25 minutes for 98K and 41 minutes for 128K. The measured
+  curve bends upward, so these are likely lower bounds.
+- Short-context decode is about 30 percent slower than before the CPU offload (11.3 to 11.7 against 16.68
+  tokens/s). During decode each GPU is about 33 percent utilized, so for roughly 30 percent of each token neither
+  GPU is busy, which fits the CPU computing the experts of six layers. Prompt processing is not slower than before
+  (119 tokens/s against 101 to 105 tokens/s on 25.5K and 29.5K-token prompts in the 2026-11-28 journal).
+- Clients: OpenCode waits five minutes by default for response headers
+  ([OpenCode docs](https://dev.opencode.ai/v1/docs/config/)), and llama-server sends none until the first token is
+  ready. A cold prompt above roughly 33K tokens can therefore time out in the client. The provider is configured in
+  `users/aljam/modules/core/opencode.nix`, which is not changed by this review.

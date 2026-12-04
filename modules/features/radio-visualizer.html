@@ -56,6 +56,25 @@
     #controls a { color: #fff; }
     button, select, input[type="range"] { font: inherit; }
     #volume { width: 7rem; }
+
+    #play {
+      width: 2.5rem;
+      height: 2.5rem;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: rgb(255 255 255 / 15%);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    #play:hover { background: rgb(255 255 255 / 25%); }
+    #play svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
+    #play .icon-pause { display: none; }
+    #play.playing .icon-play { display: none; }
+    #play.playing .icon-pause { display: block; }
   </style>
 </head>
 <body>
@@ -72,7 +91,14 @@
   </div>
 
   <div id="controls">
-    <button id="play">Play</button>
+    <button id="play" aria-label="Play">
+      <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+      <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+      </svg>
+    </button>
     <button id="next">Next preset</button>
     <select id="station" aria-label="Radio station"></select>
     <label for="volume">Volume</label>
@@ -119,6 +145,7 @@
     let presetKeys = Object.keys(presets);
     let presetIndex = Math.floor(Math.random() * presetKeys.length);
     let currentStation = "all-music";
+    let reconnectTimer;
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -158,6 +185,24 @@
       };
     }
 
+    function updatePlayButton() {
+      const playing = !audio.paused;
+      playButton.classList.toggle("playing", playing);
+      playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
+    }
+
+    function scheduleReconnect() {
+      if (audio.paused) return;
+
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        if (audio.paused) return;
+
+        audio.load();
+        audio.play().catch(() => scheduleReconnect());
+      }, 2000);
+    }
+
     function setStation(station) {
       const isAllMusic = station === "all-music";
       currentStation = station;
@@ -167,8 +212,7 @@
       refreshMetadata();
 
       if (!audio.paused) {
-        audio.load();
-        audio.play();
+        audio.play().catch(() => scheduleReconnect());
       }
     }
 
@@ -255,6 +299,12 @@
         sourceNode.connect(analyser);
         analyser.connect(audioContext.destination);
 
+        audioContext.addEventListener("statechange", () => {
+          if (audioContext.state === "suspended" && !audio.paused) {
+            audioContext.resume().catch(() => {});
+          }
+        });
+
         resize();
         // Buffer size is already final, so pixelRatio stays 1.
         visualizer = butterchurn.createVisualizer(audioContext, canvas, {
@@ -287,13 +337,11 @@
       await audioContext.resume();
       await audio.play();
       status.textContent = "Playing";
-      playButton.textContent = "Pause";
     }
 
     function stop() {
       audio.pause();
       status.textContent = "Paused";
-      playButton.textContent = "Play";
     }
 
     playButton.addEventListener("click", () => {
@@ -317,9 +365,29 @@
       scanlines.classList.toggle("hidden", !scanlinesToggle.checked);
     });
 
+    audio.addEventListener("play", () => {
+      updatePlayButton();
+      status.textContent = "Playing";
+    });
+    audio.addEventListener("pause", () => {
+      updatePlayButton();
+      status.textContent = "Paused";
+    });
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));
-    audio.addEventListener("playing", () => (status.textContent = "Playing"));
-    audio.addEventListener("error", () => (status.textContent = "Stream error"));
+    audio.addEventListener("error", () => {
+      status.textContent = "Stream error; reconnecting";
+      scheduleReconnect();
+    });
+    audio.addEventListener("ended", () => {
+      status.textContent = "Stream ended; reconnecting";
+      scheduleReconnect();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && audioContext?.state === "suspended" && !audio.paused) {
+        audioContext.resume().catch(() => {});
+      }
+    });
 
     loadStations();
     refreshMetadata();

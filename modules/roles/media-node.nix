@@ -14,12 +14,10 @@
     ../features/static-site.nix
     ../features/radio.nix
     ../features/radio-visualizer.nix
-    ../features/pawtunes.nix
     ../features/peertube.nix
   ];
 
   modules.features.homepage.enable = true;
-  modules.features.pawtunes.enable = true;
 
   # Media user and group
   users.users.media = {

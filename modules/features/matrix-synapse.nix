@@ -2,6 +2,7 @@
   config,
   lib,
   mkSecret,
+  pkgs,
   ...
 }:
 let
@@ -21,6 +22,15 @@ let
     synapseBindAddresses != [ ]
     && !(lib.elem "0.0.0.0" synapseBindAddresses)
     && !(lib.elem "::" synapseBindAddresses);
+
+  registrationSecretYaml = "/run/matrix-synapse/registration-shared-secret.yaml";
+
+  writeRegistrationSecret = pkgs.writeShellScript "write-registration-secret" ''
+    set -euo pipefail
+    SECRET="$(tr -d '\r\n' < ${config.sops.secrets.matrix-synapse-registration-shared-secret.path})"
+    umask 077
+    printf 'registration_shared_secret: "%s"\n' "$SECRET" > ${registrationSecretYaml}
+  '';
 in
 {
   imports = [ ./pfsense-root-ca.nix ];
@@ -69,6 +79,7 @@ in
 
       extraConfigFiles = [
         config.sops.secrets.matrix-synapse-db-config.path
+        registrationSecretYaml
       ];
 
       settings = {
@@ -128,8 +139,6 @@ in
         enable_registration_captcha = true;
         recaptcha_public_key_path = config.sops.secrets.matrix-recaptcha-site-key.path;
         recaptcha_private_key_path = config.sops.secrets.matrix-recaptcha-secret-key.path;
-        registration_shared_secret_path =
-          config.sops.secrets.matrix-synapse-registration-shared-secret.path;
 
         rc_registration = {
           per_second = 0.1;
@@ -153,14 +162,19 @@ in
       };
     };
 
-    systemd.services.matrix-synapse.serviceConfig = {
-      ReadWritePaths = [ "/var/lib/matrix-synapse" ];
-      RestrictAddressFamilies = [
-        "AF_INET"
-        "AF_INET6"
-        "AF_UNIX"
-      ];
-      CapabilityBoundingSet = [ ];
+    systemd.services.matrix-synapse = {
+      serviceConfig = {
+        RuntimeDirectory = "matrix-synapse";
+        ReadWritePaths = [ "/var/lib/matrix-synapse" ];
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        CapabilityBoundingSet = [ ];
+      };
+
+      preStart = "${writeRegistrationSecret}";
     };
 
     assertions = [

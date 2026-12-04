@@ -6,19 +6,32 @@
 }:
 let
   stickerFiles = lib.filterAttrs (
-    name: type: type == "regular" && name != "index.json" && !lib.hasPrefix "." name
+    name: type:
+    type == "regular"
+    && name != "index.json"
+    && name != "mxc-map.json"
+    && name != "picker.html"
+    && !lib.hasPrefix "." name
   ) (builtins.readDir ./stickers);
+
+  mxcMap =
+    if builtins.pathExists ./stickers/mxc-map.json then
+      builtins.fromJSON (builtins.readFile ./stickers/mxc-map.json)
+    else
+      { };
 
   stickerEntries = builtins.attrValues (
     builtins.mapAttrs (
       name: _:
       let
         id = builtins.head (builtins.split "\\." name);
+        mxc = (mxcMap.${name} or { }).mxc or null;
       in
       {
         id = id;
         title = id;
-        url = "mxc://stickers.derezzed.info/${name}";
+        display = "https://stickers.derezzed.info/${name}";
+        url = if mxc != null then mxc else "https://stickers.derezzed.info/${name}";
       }
     ) stickerFiles
   );
@@ -53,27 +66,19 @@ in
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
-    ../../modules/features/matrix-sticker-picker.nix
   ];
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
 
   networking.hostId = "d2083fdc"; # Required for ZFS
 
-  security.acme.acceptTerms = true;
+  networking.proxyBackendPorts = [ 80 ];
 
   services.resolved.enable = true;
-
-  # Re-enable after the PostgreSQL server certificate on r820 is issued by
-  # the CA trusted through `postgresCaFile`. The module currently generates a
-  # self-signed certificate, which cannot validate against the pfSense root CA.
-  # modules.features.prometheus-server.postgresCaFile =
-  #   config.sops.secrets.pfsense-root-ca-prometheus.path;
 
   modules.features.prometheus-server.haproxyScrapeTarget = "192.168.1.1:8404";
 
   modules.features.drift-monitoring.enable = true;
-
   modules.features.static-site.enable = true;
   modules.features.radio.enable = true;
   modules.features.radio.stations = {
@@ -85,60 +90,35 @@ in
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
 
-  # Serve the Derezzed sticker pack from a declarative Nix derivation. The
-  # Maunium module cannot realise local sticker paths under
-  # `nix flake check --no-build`, so the pack is built by Nix and served
-  # directly by nginx instead.
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {
-      alias = lib.mkForce "${derezzedPack}/";
+      alias = "${derezzedPack}/";
     };
 
-    "/derezzed/" = {
+    "/" = {
       alias = "${derezzedPack}/";
     };
   };
 
-  # Keep the Maunium module's Nix-managed pack list empty. The Derezzed pack
-  # is built and served directly from the derivation above.
-  services.maunium-stickerpicker.instances.default.stickerPacks = [ ];
-
-  # Fabric modded Minecraft server. The firewall remains closed until
-  # explicitly enabled; use the LAN or VPN interface for access.
   modules.features.minecraft-fabric = {
     enable = true;
     openFirewall = false;
     maximumMemory = "6144M";
   };
 
-  # Tesla P40 hardware encoding for Jellyfin (NVENC/NVDEC).
   services.jellyfin.hardwareAcceleration = {
     enable = true;
     type = "nvenc";
     device = "/dev/dri/renderD128";
   };
 
-  # GPU device access for the media services. Group membership is declared on
-  # the groups so this host never redefines users owned by upstream modules.
-  users.groups.video.members = [
-    "jellyfin"
-    "peertube"
-  ];
-  users.groups.render.members = [
-    "jellyfin"
-    "peertube"
-  ];
-
-  # PeerTube runs as a hardened service; allow it to reach the NVIDIA device
-  # nodes so ffmpeg can use NVENC.
   systemd.services.peertube.serviceConfig = {
     PrivateDevices = lib.mkForce false;
     DeviceAllow = [
       "char-nvidia rw"
       "char-nvidiactl rw"
-      "char-nvidia-uvm rw"
       "char-nvidia-caps rw"
-      "char-drm rw"
+      "char-nvidia-drm rw"
     ];
   };
 
@@ -151,25 +131,22 @@ in
       schedule = "*-*-* 02:00:00";
       randomizedDelay = "15m";
     };
-
     jobs.matrix-media = {
       repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/matrix-synapse" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
-
     jobs.vaultwarden-data = {
       repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/vaultwarden" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
-
-    jobs.minecraft-fabric = {
+    jobs.minecraft-data = {
       repository = "/var/lib/restic-backup/repo";
-      paths = [ "/var/lib/minecraft/fabric" ];
-      schedule = "*-*-* 03:00:00";
+      paths = [ "/var/lib/minecraft" ];
+      schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
   };
@@ -185,30 +162,6 @@ in
     enable = true;
 
     devices = [
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
     ];
   };

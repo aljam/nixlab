@@ -13,19 +13,33 @@ let
 
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
-    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
+
+    find ${cfg.musicDir} -type f \
+      \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \) \
+      | sort > /run/radio/all-music.m3u
+
+    if [ "$(wc -l < /run/radio/all-music.m3u)" -eq 0 ]; then
+      echo "radio: no supported audio files found under ${cfg.musicDir}" >&2
+      exit 1
+    fi
   '';
 
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
       ${name}Stream = mksafe(playlist("${directory}"))
-      ${name}Stream.on_metadata(synchronous = true, fun (m) -> publish("${name}", m))
+      ${name}Stream.on_metadata(
+        synchronous = false,
+        fun (m) -> publish("${name}", m)
+      )
 
       output.icecast(
         %mp3(bitrate = 320),
         host = "127.0.0.1",
         port = 8000,
         mount = "/${name}",
+        name = "Derezzed Radio — ${name}",
+        genre = "${name}",
+        url = "https://${icecastHostname}/${name}",
         password = "${config.sops.placeholder.icecast_source_password}",
         ${name}Stream
       )
@@ -34,13 +48,19 @@ let
 
   defaultOutput = ''
     defaultStream = mksafe(playlist("/run/radio/all-music.m3u"))
-    defaultStream.on_metadata(synchronous = true, fun (m) -> publish("default", m))
+    defaultStream.on_metadata(
+      synchronous = false,
+      fun (m) -> publish("default", m)
+    )
 
     output.icecast(
       %mp3(bitrate = 320),
       host = "127.0.0.1",
       port = 8000,
       mount = "/stream",
+      name = "Derezzed Radio — All Music",
+      genre = "All Music",
+      url = "https://${icecastHostname}/stream",
       password = "${config.sops.placeholder.icecast_source_password}",
       defaultStream
     )
@@ -52,10 +72,13 @@ let
     lib.mapAttrsToList (name: _: ''
       <mount>
         <mount-name>/${name}</mount-name>
+        <name>Derezzed Radio — ${name}</name>
+        <genre>${name}</genre>
+        <url>https://${icecastHostname}/${name}</url>
         <username>source</username>
         <password>${config.sops.placeholder.icecast_source_password}</password>
         <public>1</public>
-        <burst-size>65536</burst-size>
+        <burst-size>1048576</burst-size>
       </mount>
     '') cfg.stations
   );
@@ -63,10 +86,13 @@ let
   defaultMount = ''
     <mount>
       <mount-name>/stream</mount-name>
+      <name>Derezzed Radio — All Music</name>
+      <genre>All Music</genre>
+      <url>https://${icecastHostname}/stream</url>
       <username>source</username>
       <password>${config.sops.placeholder.icecast_source_password}</password>
       <public>1</public>
-      <burst-size>65536</burst-size>
+      <burst-size>1048576</burst-size>
     </mount>
   '';
 

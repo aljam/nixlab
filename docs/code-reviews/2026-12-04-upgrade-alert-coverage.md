@@ -11,7 +11,7 @@ Review order follows `AGENTS.md`: security first, then KISS, then DRY.
 | --- | --- | --- | --- | --- |
 | F1 | MEDIUM | Security | `deployment-freshness-rules.yml` is never loaded, so the staleness alerts cannot fire | Fixed in this PR |
 | F2 | LOW | KISS | `NixOSRevisionDrift` cannot work as designed | Documented, not changed |
-| F3 | LOW | KISS | Four more drift rules read metrics nothing writes | Documented, not changed |
+| F3 | LOW | KISS | Five more drift rules read metrics nothing writes | Documented, not changed |
 | F4 | INFO | DRY | A failed upgrade is already alerted by `SystemdUnitFailed` | No change needed |
 
 ## F1. MEDIUM: Staleness alerts are not loaded
@@ -32,15 +32,15 @@ Review order follows `AGENTS.md`: security first, then KISS, then DRY.
 
 - Evidence: it needs `drift-monitoring.expectedRevision`, which is empty on `r730xd`. A fixed value does
   not help: the string is part of the configuration, and a configuration cannot contain its own commit.
-  `DeploymentRevisionUnknown` depends on the same option.
 - Not changed: removing the option touches `tests/drift-detection.nix` and the module, and CI cannot run
   here. Options for a follow-up: delete both rules and the option, or compare the running revision to the
   tip of `release` at run time with `git ls-remote`.
 
 ## F3. LOW: Rules with no emitter
 
-- Evidence: `git grep` finds no writer for `nixlab_drift_unexpected_listeners`,
-  `nixlab_drift_firewall_changed`, `nixlab_nftables_ruleset_sha256` or `nixlab_listening_tcp_sockets`.
+- Evidence: `git grep` finds no writer for `nixlab_system_revision` (`DeploymentRevisionUnknown`),
+  `nixlab_drift_unexpected_listeners`, `nixlab_drift_firewall_changed`, `nixlab_nftables_ruleset_sha256` or
+  `nixlab_listening_tcp_sockets`.
   The drift script writes `nixlab_drift_unexpected_tcp_ports` and `_udp_ports`, which count ports that
   should be listening but are not. `CriticalServiceFailed` only fires where `criticalUnits` is set, and
   `r730xd` sets none.

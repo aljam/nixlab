@@ -113,15 +113,16 @@ in
       description = "Source IP addresses allowed to reach the Inkling inference API.";
     };
 
-    # Use 96K context. With the experts of the first six layers on the CPU
-    # (`cpuMoeLayers`), the P40s used 11.2 GiB and 14.7 GiB at 56K, leaving
-    # 13.4 GiB and 9.9 GiB free. 96K is a conservative step that still keeps
-    # at least 3 GiB free on the busier GPU in the worst case estimated in
-    # docs/code-reviews/2026-12-04-inkling-context-96k.md. Lower it to 57344
+    # Use 128K context. Measured after the 96K step (docs/code-reviews/
+    # 2026-12-04-inkling-context-96k.md): the P40s used 15.0 GiB and 18.7 GiB,
+    # and each extra 1,000 tokens added about 0.10 GiB to GPU 0 and 0.11 GiB to
+    # GPU 1. Extending that line to 131072 tokens gives about 18.3 GiB and
+    # 22.2 GiB, leaving about 1.8 GiB free on GPU 1
+    # (docs/code-reviews/2026-12-04-inkling-context-128k.md). Lower it to 98304
     # if the unit fails to start with a CUDA out-of-memory error.
     contextLength = lib.mkOption {
       type = lib.types.int;
-      default = 98304;
+      default = 131072;
       description = "Context window size in tokens.";
     };
 

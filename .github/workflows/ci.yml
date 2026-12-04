@@ -264,3 +264,49 @@ jobs:
           set -euo pipefail
           echo "Affected hosts: $HOSTS"
           echo "✅ CI completed"
+
+  # Hosts pull the `release` branch, not `main` (modules/features/automatic-updates.nix).
+  # `release` only moves to a `main` commit whose CI run passed, so a commit that
+  # does not build is never delivered. Fast-forward only. Uses the REST API instead
+  # of a checkout so no credential is written to disk and no third-party action runs.
+  promote:
+    name: Promote release
+    needs: [summary]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: promote-release
+      cancel-in-progress: false
+    steps:
+      - name: Fast-forward release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if ! current="$(gh api "repos/$REPO/git/ref/heads/release" --jq .object.sha 2>/dev/null)"; then
+            gh api -X POST "repos/$REPO/git/refs" -f ref=refs/heads/release -f sha="$SHA" > /dev/null
+            echo "Created release at $SHA" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Status of $SHA relative to the current release: ahead, identical, behind or diverged.
+          status="$(gh api "repos/$REPO/compare/$current...$SHA" --jq .status)"
+          case "$status" in
+            ahead)
+              gh api -X PATCH "repos/$REPO/git/refs/heads/release" -f sha="$SHA" -F force=false > /dev/null
+              echo "release: $current -> $SHA" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            identical | behind)
+              echo "release already at or past $SHA ($status)" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "::error::release has diverged from main ($status). Not moving it."
+              exit 1
+              ;;
+          esac

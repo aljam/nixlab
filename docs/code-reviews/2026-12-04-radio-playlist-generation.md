@@ -2,7 +2,7 @@
 
 ## Scope
 
-Fixes `liquidsoap-radio.service` startup failures caused by playlist generation and a Liquidsoap 2.4.6 API compatibility issue.
+Fixes `liquidsoap-radio.service` startup failures caused by playlist generation and Liquidsoap 2.4.6 API compatibility.
 
 ## Problems
 
@@ -14,7 +14,7 @@ find ... | grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | sort > /run/radio/all-music.m3
 
 With `set -euo pipefail`, GNU `grep` exits `1` when no files match. That fails `ExecStartPre`, causing repeated service restarts and `start-limit-hit`.
 
-2. Liquidsoap 2.4.6 requires the `synchronous` argument for `process.run`. The generated `publish()` function called `process.run` without it, producing:
+2. Liquidsoap 2.4.6 requires the `synchronous` argument for `on_metadata`. The generated script called `on_metadata` without it, producing:
 
 ```text
 Error 15: Missing arguments in function application: synchronous : bool.
@@ -25,7 +25,8 @@ Error 15: Missing arguments in function application: synchronous : bool.
 - Filter supported audio extensions directly with `find` rather than relying on `grep`.
 - Keep the generated playlist at `/run/radio/all-music.m3u`.
 - Fail with an explicit diagnostic when no supported audio files are found.
-- Pass `synchronous = false` to `process.run` so now-playing metadata updates do not block the streaming pipeline.
+- Pass `synchronous = false` to both `on_metadata` callbacks so now-playing metadata handling does not block stream evaluation.
+- Keep `process.run` unchanged; it does not accept `synchronous` in this Liquidsoap build.
 
 ## Security and operational review
 

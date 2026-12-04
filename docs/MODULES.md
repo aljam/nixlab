@@ -197,7 +197,7 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | `modules.features.prometheus-server.postgresCaFile`, `enablePublicEndpointProbes`, `haproxyScrapeTarget` | `null`, `true`, `null` |
 | `modules.features.node-exporter.textfileDirectory` | `/var/lib/node-exporter/textfile` |
 | `modules.features.gpuFanControl.interval`, `minDuty` | 10 seconds, 30 percent |
-| `modules.features.radio.musicDir` | `/mnt/media/music` |
+| `modules.features.radio.musicDir`, `crossfadeDuration` | `/mnt/media/music`, 3.0 seconds |
 | `modules.features.minecraft-fabric.port`, `openFirewall`, `minimumMemory`, `maximumMemory` | 25565, `false`, `2048M`, `6144M` |
 | `modules.features.libvirt.gui.enable`, `remoteManagement.enable`, `adminUsers` | `false`, `false`, `[ ]` |
 

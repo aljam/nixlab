@@ -55,10 +55,10 @@ Merge the pull request, then:
 sudo nixos-rebuild boot --flake "github:aljam/nixlab#$(hostname)"
 ```
 
-`boot` installs the new bootloader and generation for the next boot and does not activate anything in the running system. Then:
+`boot` installs the new bootloader and generation for the next boot and does not activate anything in the running system. `sbctl` is not on `PATH` until that generation is booted, so call it through the new system profile:
 
 ```bash
-sudo sbctl verify
+sudo /nix/var/nix/profiles/system/sw/bin/sbctl verify
 ```
 
 Expect `signed` for `/boot/EFI/systemd/systemd-bootx64.efi`, `/boot/EFI/BOOT/BOOTX64.EFI` and every `/boot/EFI/Linux/nixos-generation-*.efi`. Old GRUB files and anything named `kernel-*` show `not signed`. That is expected, and firmware will refuse them once Secure Boot is on ([Lanzaboote docs](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/getting-started/prepare-your-system.md)).
@@ -141,6 +141,15 @@ sudo sbctl status                      # Setup Mode must say Enabled
 sudo sbctl enroll-keys --microsoft
 ```
 
+Some firmware deletes only the Platform Key and keeps its own KEK and db variables. `sbctl enroll-keys` then stops with `File is immutable: /sys/firmware/efi/efivars/KEK-...` and `You need to chattr -i files in efivarfs` ([Arch Wiki](https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface/Secure_Boot)). This happened on `oryx`. `chattr` is not installed, so run it through `nix shell`, using the two file names from the error, and enrol again:
+
+```bash
+sudo nix shell nixpkgs#e2fsprogs -c chattr -i \
+  /sys/firmware/efi/efivars/KEK-8be4df61-93ca-11d2-aa0d-00e098032b8c \
+  /sys/firmware/efi/efivars/db-d719b2cb-3d3a-4596-a3bc-dad00e67656f
+sudo sbctl enroll-keys --microsoft
+```
+
 `--microsoft` keeps the Microsoft keys so firmware-level option ROMs, such as some graphics cards, still load. Add `--firmware-builtin` as well if the firmware shipped with vendor keys you want to keep for vendor-signed updates ([Lanzaboote docs](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/getting-started/enable-secure-boot.md)). If `sbctl status` does not show Setup Mode, return to Step 5.
 
 ## Step 7: Verify
@@ -151,7 +160,7 @@ Reboot into the firmware setup again (`systemctl reboot --firmware-setup`) and m
 sudo bootctl status | grep -i 'secure boot'   # want: enabled (user)
 sudo sbctl status                        # Installed, Setup Mode disabled, Secure Boot enabled
 cat /sys/kernel/security/lockdown        # still [none]?
-ls -l /sys/firmware/efi/efivars/dbx-*    # must exist; about 14 KB after a current Microsoft update
+ls -l /sys/firmware/efi/efivars/ | grep -i dbx   # must exist; about 14 KB after a current Microsoft update
 fwupdmgr security                        # fwupd is enabled on desktops; HSI summary
 ```
 
@@ -171,12 +180,12 @@ If `dbx` is missing or tiny, the firmware dropped the revocation list. This happ
    cd "$(mktemp -d)"
    curl -sLO https://raw.githubusercontent.com/microsoft/secureboot_objects/f75f97f6da5ca70ac23c7daf12cac069131601aa/PostSignedObjects/DBX/amd64/DBXUpdate.bin
    sha256sum DBXUpdate.bin   # 2089e3125e611376cb44326b5765674255443b2484f88de97251939d18055f68
-   sudo nix run nixpkgs#efitools -- efi-updatevar -a -f DBXUpdate.bin dbx
+   sudo nix shell nixpkgs#efitools -c efi-updatevar -a -f DBXUpdate.bin dbx
    ```
 
    The method comes from a [community post](https://www.reddit.com/r/archlinux/comments/1wykfgj/psa_if_you_enrolled_your_own_secure_boot_keys/). A write the firmware rejects changes nothing.
 
-3. Recheck `ls -l /sys/firmware/efi/efivars/dbx-*`.
+3. Recheck `ls -l /sys/firmware/efi/efivars/ | grep -i dbx`.
 
 Writing dbx changes PCR 7, which matters only if a TPM is sealed to it.
 
@@ -187,7 +196,7 @@ Lanzaboote signs the fwupd EFI application with the same key, so firmware update
 - Set a firmware administrator password in the setup menu. Without one, Secure Boot is a switch anyone at the keyboard can turn off.
 - Remove the old GRUB entry from the firmware: `sudo nix run nixpkgs#efibootmgr -- -v`, then `sudo nix run nixpkgs#efibootmgr -- -B -b <number>` for the GRUB entry only.
 - Older systemd-boot installs can leave entries behind (both desktops have `/boot/loader/entries/nixos-generation-*.conf`). `sudo sbctl verify` lists anything unsigned. It will not boot with Secure Boot on, so remove those files once the new setup works (back up the ESP first, as below).
-- When you are sure of the new setup, delete the GRUB leftovers to free the ESP: back it up first (`sudo tar -C /boot -cf ~/esp-backup.tar .`), then remove `/boot/kernels` and `/boot/EFI/NixOS-boot`.
+- When you are sure of the new setup, delete the GRUB leftovers to free the ESP: back it up first (`sudo tar -C /boot -cf ~/esp-backup.tar .`), then remove the GRUB boot entry with `sudo nix run nixpkgs#efibootmgr -- -B -b <number>` (the one pointing at `grubx64.efi`), `/boot/kernels`, `/boot/grub`, `/boot/EFI/NixOS-boot` and the old loader entries. Run the last one as `sudo sh -c 'rm -f /boot/loader/entries/nixos-generation-*.conf'`, because `/boot` is readable by root only and your shell cannot expand the `*`. Keep `/boot/EFI/nixos/kernel-*.efi`: Lanzaboote loads kernels from there, and they show as unsigned by design.
 - Update `docs/hosts/<host>.md` if anything here differed on your board, in particular the menu names.
 
 ## If something goes wrong
@@ -217,8 +226,8 @@ Open the setup with ESC while booting, or `systemctl reboot --firmware-setup` ([
 
 | Step | Firmware menu | Then in NixOS |
 |---|---|---|
-| 5 | Secure Boot Configuration > "Delete System76 and Microsoft keys (Use your own)", then confirm. The firmware warns that Secure Boot stays off until you turn it on | `sudo sbctl status` shows Setup Mode enabled |
-| 6 | | `sudo sbctl enroll-keys --microsoft` |
+| 5 | Secure Boot Configuration > "Delete System76 and Microsoft keys (Use your own)", then confirm. The firmware warns that Secure Boot stays off until you turn it on. On firmware `2025-11-11_f888628` this removed only the Platform Key | `sudo sbctl status` shows Setup Mode enabled, with the old KEK and db still listed as vendor keys |
+| 6 | | The `chattr -i` step from [Step 6](#step-6-enrol-your-keys), then `sudo sbctl enroll-keys --microsoft` |
 | 7 | Secure Boot Configuration > "Enable Secure Boot" and reboot | `bootctl status` shows `enabled (user)` |
 | Recovery | Secure Boot Configuration > "Disable Secure Boot". "Restore System76 and Microsoft keys" returns to factory keys and removes yours | Boot normally, fix, repeat Step 7 |
 
@@ -226,7 +235,7 @@ Things specific to this machine:
 
 - Upstream says the firmware's Secure Boot support is [intended to let Windows installation checks pass and should not be relied on for system security](https://github.com/system76/firmware-open/blob/master/docs/uefi.md). Own-key Secure Boot still stops casual replacement of boot files, but treat it as weaker than on a desktop board.
 - Step 4 boots with Secure Boot off, so the firmware has not verified anything yet. The first boot with Secure Boot on in Step 7 is the first real test. A 2022 [issue report](https://github.com/system76/firmware-open/issues/111) described edk2 crashing on a signed systemd-boot before Secure Boot shipped. If that happens here, use "Disable Secure Boot" from the same menu and the machine boots as before.
-- The NVIDIA driver (`hardware.nvidia`) is an out-of-tree module and is not signed. After Step 7 run `cat /sys/kernel/security/lockdown` (want `[none]`) and `nvidia-smi`. If lockdown is on and the module is refused, disable Secure Boot again.
+- The NVIDIA driver (`hardware.nvidia`) is an out-of-tree module and is not signed. After Step 7 run `cat /sys/kernel/security/lockdown` (want `[none]`) and, once `services.xserver.videoDrivers` includes `nvidia`, `nvidia-smi`. If lockdown is on and the module is refused, disable Secure Boot again.
 - Install any pending firmware update before Step 5, not after, so a flash cannot undo the key enrolment.
 - `hardware.system76.firmware-daemon` stages firmware updates as an EFI program on the ESP. Whether the firmware accepts that program under your keys is not verified. Before running `system76-firmware-cli schedule`, disable Secure Boot in the menu, flash, then enable it again and check `sudo sbctl status`, because a flash may reset firmware variables. The fwupd EFI application is signed by Lanzaboote automatically.
-- The firmware ships a dbx and reports it in its release notes ([changelog](https://github.com/system76/firmware-open/blob/968a6128248f0116fde9457248c334e65be9bd40/CHANGELOG.md)). Whether deleting the keys also clears it is not documented. Run the `dbx` size check in Step 7.
+- The firmware ships a dbx and reports it in its release notes ([changelog](https://github.com/system76/firmware-open/blob/968a6128248f0116fde9457248c334e65be9bd40/CHANGELOG.md)). On `oryx` the `dbx` variable was missing after the key deletion and enrolment, so run the `dbx` check in Step 7 and repair it if needed.

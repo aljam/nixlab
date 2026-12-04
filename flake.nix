@@ -265,6 +265,7 @@
             if [[ -n "$(git status --porcelain)" ]]; then
               echo "Refusing to deploy: Git working tree is dirty." >&2
               echo "Commit or stash changes, then retry." >&2
+              exit 1
             fi
 
             rev="$(git rev-parse HEAD)"
@@ -307,6 +308,7 @@
             if [[ -n "$(git status --porcelain)" ]]; then
               echo "Refusing to deploy: Git working tree is dirty." >&2
               echo "Commit or stash changes, then retry." >&2
+              exit 1
             fi
 
             rev="$(git rev-parse HEAD)"
@@ -349,6 +351,7 @@
             if [[ -n "$(git status --porcelain)" ]]; then
               echo "Refusing to deploy: Git working tree is dirty." >&2
               echo "Commit or stash changes, then retry." >&2
+              exit 1
             fi
 
             rev="$(git rev-parse HEAD)"

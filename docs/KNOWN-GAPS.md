@@ -46,33 +46,32 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 12 | [KG-05](#kg-05-postgresql-tls-certificate-has-two-writers) | Two mechanisms write the PostgreSQL certificate | Medium | Unverified | M | none |
 | 13 | [KG-32](#kg-32-ci-gates-are-partly-advisory) | The format job is advisory and PRs never build a host | Medium | Certain | S | none |
 | 14 | [KG-27](#kg-27-deploy-tooling-gaps) | Deploy host arguments are unvalidated and first installation is undocumented | Medium | Certain | S | none open. Merged [#918](https://github.com/aljam/nixlab/pull/918) and [#926](https://github.com/aljam/nixlab/pull/926) share the preflight and remove the broken `deploy-status` app |
-| 15 | [KG-31](#kg-31-update-automation-is-split-across-three-tools) | Three uncoordinated update mechanisms | Medium | Certain | M | Merged [#932](https://github.com/aljam/nixlab/pull/932) changes one of the three |
-| 16 | [KG-08](#kg-08-no-secret-rotation-schedule-or-inventory-of-record) | No rotation schedule or inventory | Medium | Certain | M | none |
-| 17 | [KG-19](#kg-19-unproven-direct-exposure-of-livekit) | LiveKit 7881/tcp is published on all addresses | Medium | Unverified | S | none |
-| 18 | [KG-06](#kg-06-two-fan-controllers-write-the-same-ipmi-register-on-r730) | Two fan controllers on `r730` | Medium | Unverified | S | none |
-| 19 | [KG-34](#kg-34-gateway-configuration-is-outside-the-repository) | pfSense, HAProxy and DNS are not in the repository | Medium | Certain | L | none |
-| 20 | [KG-23](#kg-23-tailscale-policy-is-undocumented) | Tailscale ACLs and subnet routes are undocumented | Medium | Certain | M | none |
-| 21 | [KG-33](#kg-33-pervitiner-has-wheel-but-no-password) | `pervitiner` is in `wheel` without a password | Medium | Unverified | S | none |
-| 22 | [KG-30](#kg-30-coverage-limits) | Several checks pass without checking anything | Medium | Certain | M | Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`. Merged [#915](https://github.com/aljam/nixlab/pull/915) added the Loki rule check |
-| 23 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | SMART metrics cover one of 24 disks | Medium | Certain | S | none |
-| 24 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Recyclarr is imported, disabled and empty | Low | Certain | S | none |
-| 25 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Desktop kernel cache is not configured | Low | Unverified | S | none |
-| 26 | [KG-36](#kg-36-blackbox-probes-accept-only-http-200) | Probes accept only 200, inventory allows 401 and 302 | Medium | Possible | S | none |
+| 15 | [KG-08](#kg-08-no-secret-rotation-schedule-or-inventory-of-record) | No rotation schedule or inventory | Medium | Certain | M | none |
+| 16 | [KG-19](#kg-19-unproven-direct-exposure-of-livekit) | LiveKit 7881/tcp is published on all addresses | Medium | Unverified | S | none |
+| 17 | [KG-06](#kg-06-two-fan-controllers-write-the-same-ipmi-register-on-r730) | Two fan controllers on `r730` | Medium | Unverified | S | none |
+| 18 | [KG-34](#kg-34-gateway-configuration-is-outside-the-repository) | pfSense, HAProxy and DNS are not in the repository | Medium | Certain | L | none |
+| 19 | [KG-23](#kg-23-tailscale-policy-is-undocumented) | Tailscale ACLs and subnet routes are undocumented | Medium | Certain | M | none |
+| 20 | [KG-33](#kg-33-pervitiner-has-wheel-but-no-password) | `pervitiner` is in `wheel` without a password | Medium | Unverified | S | none |
+| 21 | [KG-30](#kg-30-coverage-limits) | Several checks pass without checking anything | Medium | Certain | M | Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`. Merged [#915](https://github.com/aljam/nixlab/pull/915) added the Loki rule check |
+| 22 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | SMART metrics cover one of 24 disks | Medium | Certain | S | none |
+| 23 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Recyclarr is imported, disabled and empty | Low | Certain | S | none |
+| 24 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Desktop kernel cache is not configured | Low | Unverified | S | none |
+| 25 | [KG-36](#kg-36-blackbox-probes-accept-only-http-200) | Probes accept only 200, inventory allows 401 and 302 | Medium | Possible | S | none |
 
 ### Low
 
 | Rank | ID | Gap | Impact | Likelihood | Effort | Pending PR |
 |---|---|---|---|---|---|---|
-| 27 | [KG-11](#kg-11-restartunits-names-that-may-not-match-actual-units) | `restartUnits` names may not match real units | Low | Unverified | S | none |
-| 28 | [KG-35](#kg-35-allow-listed-root-secrets-without-declarations) | Allow-listed root secrets without declarations | Low | Certain | S | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the mail entries |
-| 29 | [KG-21](#kg-21-private-addresses-in-documentation) | Private addresses in documentation | Low | Certain | S | none |
-| 30 | [KG-13](#kg-13-sops-policy-is-defined-in-three-places) | SOPS policy lives in three places | Low | Certain | M | none |
-| 31 | [KG-29](#kg-29-orphan-modules-and-unregistered-tests) | Orphan modules and unregistered tests | Low | Certain | M | Open [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`. Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#940](https://github.com/aljam/nixlab/pull/940) repaired, enabled and registered `host-baseline`. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937), [#938](https://github.com/aljam/nixlab/pull/938) removed others |
-| 32 | [KG-15](#kg-15-ten-placeholder-runbooks) | Ten runbooks are placeholders | Low | Certain | M | none |
-| 33 | [KG-10](#kg-10-two-power-managers-on-oryx) | Two power managers on `oryx` | Low | Unverified | S | none |
-| 34 | [KG-12](#kg-12-hard-coded-addresses-in-modules) | Literal addresses outside `networking.fleet` | Low | Certain | S | none |
-| 35 | [KG-28](#kg-28-hard-coded-host-lists) | Host lists repeated in code | Low | Certain | M | none |
-| 36 | [KG-14](#kg-14-duplicated-documentation-and-stale-examples) | Duplicated documents and stale examples | Low | Certain | S | partly fixed here |
+| 26 | [KG-11](#kg-11-restartunits-names-that-may-not-match-actual-units) | `restartUnits` names may not match real units | Low | Unverified | S | none |
+| 27 | [KG-35](#kg-35-allow-listed-root-secrets-without-declarations) | Allow-listed root secrets without declarations | Low | Certain | S | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the mail entries |
+| 28 | [KG-21](#kg-21-private-addresses-in-documentation) | Private addresses in documentation | Low | Certain | S | none |
+| 29 | [KG-13](#kg-13-sops-policy-is-defined-in-three-places) | SOPS policy lives in three places | Low | Certain | M | none |
+| 30 | [KG-29](#kg-29-orphan-modules-and-unregistered-tests) | Orphan modules and unregistered tests | Low | Certain | M | Open [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`. Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#940](https://github.com/aljam/nixlab/pull/940) repaired, enabled and registered `host-baseline`. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937), [#938](https://github.com/aljam/nixlab/pull/938) removed others |
+| 31 | [KG-15](#kg-15-ten-placeholder-runbooks) | Ten runbooks are placeholders | Low | Certain | M | none |
+| 32 | [KG-10](#kg-10-two-power-managers-on-oryx) | Two power managers on `oryx` | Low | Unverified | S | none |
+| 33 | [KG-12](#kg-12-hard-coded-addresses-in-modules) | Literal addresses outside `networking.fleet` | Low | Certain | S | none |
+| 34 | [KG-28](#kg-28-hard-coded-host-lists) | Host lists repeated in code | Low | Certain | M | none |
+| 35 | [KG-14](#kg-14-duplicated-documentation-and-stale-examples) | Duplicated documents and stale examples | Low | Certain | S | partly fixed here |
 
 ## Entries
 
@@ -238,7 +237,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 - Evidence: `modules/features/matrix-rtc.nix` runs `docker.io/livekit/livekit-server:latest` and `ghcr.io/element-hq/lk-jwt-service:latest`. The orphan `pawtunes.nix` uses `:latest` as well. `image-security.yml` scans weekly with Trivy, and also scans `bgutil-ytdlp-pot-provider`, which no module references.
 - Impact: a pull of a new image changes a public service without a review or a lock change.
-- Recommendation: pin by digest and let Renovate or Dependabot propose updates.
+- Recommendation: pin by digest and let Dependabot propose updates.
 
 ### KG-26 GitHub compromise equals fleet root
 
@@ -274,10 +273,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-31 Update automation is split across three tools
 
-- Evidence: `updates.yml`, `renovate.json` and `.github/dependabot.yml` all update dependencies. Renovate's `lockFileMaintenance` automerges. Whether the Renovate app is installed is not visible. The earlier [`UPDATES.md`](UPDATES.md) contradicted the code on several points. `GITHUB_TOKEN` pull requests do not start CI.
-- Impact: duplicate pull requests, unreviewed merges if Renovate is active, and a weekly PR that arrives without check results.
-- Merged [#932](https://github.com/aljam/nixlab/pull/932) switches `updates.yml` to an App token or PAT with auto-merge. It does nothing useful until the owner creates the credentials and turns on Allow auto-merge ([Pending changes](PENDING-CHANGES.md#owner-actions)).
-- Recommendation: choose one tool for the lock file and one for Actions, and delete the other configuration.
+- Status: resolved on `main` once this change merges. Kept so that links to this identifier still work.
+- Former evidence: `updates.yml`, `renovate.json` and `.github/dependabot.yml` all updated dependencies, and Renovate's `lockFileMaintenance` automerged. Whether the Renovate app was installed was not visible.
+- Now: `renovate.json` is deleted. `updates.yml` owns `flake.lock` ([#932](https://github.com/aljam/nixlab/pull/932) made it open its pull request with an App or PAT token) and Dependabot owns GitHub Actions versions ([Updates](UPDATES.md#update-sources)). If the Renovate app is still installed on the account, uninstall it.
 
 ### KG-32 CI gates are partly advisory
 
@@ -325,8 +323,7 @@ Questions the repository cannot answer. Each needs a person or a host.
 
 | Question | Where | KG |
 |---|---|---|
-| Branch ruleset (read from the GitHub API on 2026-12-04): one required check, no reviews, no bypass. Allow auto-merge is off. Does the Renovate app also merge lock updates? | GitHub settings | KG-26, KG-31, KG-32 |
-| Is the Renovate app installed, and does it automerge `nixpkgs`? | GitHub apps | KG-31 |
+| Branch ruleset (read from the GitHub API on 2026-12-04): one required check, no reviews, no bypass. Allow auto-merge is off. | GitHub settings | KG-26, KG-32 |
 | Does `r730` have a `mediapool` pool? | Host | KG-03 |
 | Is the certificate always renewed before the 30-day window on `r820`? | Host and routine | KG-05 |
 | Do the two `r730` fan controllers conflict? | Host observation | KG-06 |

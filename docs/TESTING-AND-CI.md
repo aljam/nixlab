@@ -177,13 +177,12 @@ All workflows use `ubuntu-latest`. Third-party actions are pinned to full commit
 
 ## Dependency automation
 
-Three mechanisms touch dependencies. They are not coordinated ([KG-31](KNOWN-GAPS.md#kg-31-update-automation-is-split-across-three-tools)).
+Two mechanisms touch dependencies and their scopes do not overlap: `updates.yml` owns `flake.lock`, Dependabot owns GitHub Actions versions.
 
 | Tool | Config | Scope |
 |---|---|---|
 | `updates.yml` | `.github/workflows/updates.yml` | Weekly `nix flake update` pull request |
 | Dependabot | `.github/dependabot.yml` | GitHub Actions versions, weekly, commit prefix `ci` |
-| Renovate | `renovate.json` | Weekly lock-file maintenance with automerge, digest pinning, dependency dashboard. Whether the Renovate app is installed on the repository is not visible |
 
 ## What CI validates
 

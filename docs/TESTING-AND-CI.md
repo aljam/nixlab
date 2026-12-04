@@ -23,7 +23,7 @@ State described: `main` at `abb49ec`, from static reading. Nix is not run in the
 |---|---|---|---|
 | Format | `nix fmt` (`nixfmt-tree`) | `ci.yml` job `format` | Nix files are formatted |
 | Evaluation | `nix flake check --no-build`, host `drvPath` evaluation | `ci.yml` job `nix-check` | The flake and every host configuration evaluate, including all NixOS assertions |
-| Checks | `checks.x86_64-linux.*`, 50 derivations | `nix flake check` in `security.yml` and in `deploy`/`deploy-plan` | Policy, exposure, monitoring wiring, restore drills, VM behaviour |
+| Checks | `checks.x86_64-linux.*`, 51 derivations | `nix flake check` in `security.yml` and in `deploy`/`deploy-plan` | Policy, exposure, monitoring wiring, restore drills, VM behaviour |
 | Host builds | `nixosConfigurations.<host>.config.system.build.toplevel` | `ci.yml` job `build-hosts` on push to `main` and manual runs | All five hosts build and their closures reach the cache |
 | Nightly VM tests | Three attributes | `vm-tests.yml` | Firewall isolation, admin isolation, monitoring health |
 | Repository security | Python scripts, Gitleaks, Trivy, OSV | `security.yml` and others | SOPS policy, pinned actions, secrets in history, image and dependency vulnerabilities |
@@ -40,7 +40,7 @@ nix fmt
 # Fast evaluation only: no checks are built
 nix flake check --no-build --print-build-logs
 
-# Everything, exactly like the security workflow. Builds all 50 checks including VM tests
+# Everything, exactly like the security workflow. Builds all 51 checks including VM tests
 nix flake check --show-trace
 
 # One check, with the build log
@@ -117,6 +117,7 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 | `tailscale-observability-vm` | VM | The health service writes `tailscaled_*` metrics |
 | `tailscale-observability` | Eval | Required Tailscale alert, metric and dashboard names exist |
 | `power-profiles` | Eval | Hosts using the `power-profiles` feature wire it correctly |
+| `secure-boot` | Eval | Hosts that enable `secureBoot` have Lanzaboote on, GRUB and `systemd-boot` off, keys outside the Nix store and a configuration limit |
 | `restic-replication` | Eval | Replication scripts evaluate. The module is imported by no host (the check imports it itself), so it does not prove any host replicates. [#929](https://github.com/aljam/nixlab/pull/929) repaired the scripts and left the module disabled ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
 
 ### Service behaviour

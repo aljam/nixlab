@@ -32,6 +32,7 @@
     ../../modules/features/tailscale-health.nix
     ../../modules/features/opencode-secret.nix
     ../../modules/features/yubikey.nix
+    ../../modules/features/secure-boot.nix
   ];
 
   boot.kernelPackages = pkgs.cachyosKernels."linuxPackages-cachyos-latest";

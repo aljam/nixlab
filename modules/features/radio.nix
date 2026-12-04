@@ -24,9 +24,17 @@ let
     fi
   '';
 
+  # Crossfade between tracks before encoding so every listener hears the same mix.
+  fade =
+    source:
+    if cfg.crossfadeDuration > 0 then
+      "crossfade(duration = ${toString cfg.crossfadeDuration}, ${source})"
+    else
+      source;
+
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
-      ${name}Stream = mksafe(playlist("${directory}"))
+      ${name}Stream = mksafe(${fade "playlist(\"${directory}\")"})
       ${name}Stream.on_metadata(
         synchronous = false,
         fun (m) -> publish("${name}", m)
@@ -47,7 +55,7 @@ let
   );
 
   defaultOutput = ''
-    defaultStream = mksafe(playlist("/run/radio/all-music.m3u"))
+    defaultStream = mksafe(${fade "playlist(\"/run/radio/all-music.m3u\")"})
     defaultStream.on_metadata(
       synchronous = false,
       fun (m) -> publish("default", m)
@@ -142,6 +150,12 @@ in
         Genre directories exposed as separate Icecast stations. Liquidsoap
         reads each directory directly; no static M3U playlist is required.
       '';
+    };
+
+    crossfadeDuration = lib.mkOption {
+      type = lib.types.float;
+      default = 3.0;
+      description = "Seconds of crossfade between playlist tracks. 0 disables it.";
     };
   };
 

@@ -39,7 +39,7 @@
     }
   });
 
-  function sendSticker(url, name) {
+  function sendSticker(url, name, file) {
     if (!widgetId) return;
     window.parent.postMessage({
       api: "fromWidget",
@@ -48,6 +48,8 @@
       action: "m.sticker",
       data: {
         name: name,
+        description: name,
+        file: file,
         content: {
           url: url,
           info: { mimetype: "image/png" },
@@ -66,7 +68,7 @@
         img.src = s.display || s.url;
         img.width = 64;
         img.title = s.title;
-        img.addEventListener("click", () => sendSticker(s.url, s.title));
+        img.addEventListener("click", () => sendSticker(s.url, s.title, s.id + ".png"));
         grid.appendChild(img);
       }
     });

@@ -171,9 +171,11 @@ in
     # 17 are a loop core that runs three times per token, so every layer moved
     # past 5 costs three times as much CPU work. Moving weights off the GPUs
     # never raises VRAM use, but it makes each token slower than an all-GPU run.
+    # On r730 at 131072 tokens GPU 0 has about 5.7 GiB free, so 3 of the 6
+    # layers fit back on it (see docs/code-reviews/2026-12-04-inkling-cpu-moe-3-layers.md).
     cpuMoeLayers = lib.mkOption {
       type = lib.types.ints.unsigned;
-      default = 6;
+      default = 3;
       description = "Number of leading layers whose mixture-of-experts weights stay in system RAM and run on the CPU (llama-server --n-cpu-moe). 0 keeps every expert on the GPUs.";
     };
 

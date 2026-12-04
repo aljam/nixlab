@@ -1,21 +1,48 @@
 <!DOCTYPE html>
 <html>
-<head><title>Derezzed Stickers</title></head>
+<head>
+<title>Derezzed Stickers</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #1a1a1a; color: #fff; margin: 0; padding: 1rem; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: .5rem; }
+  #grid img { width: 100%; height: auto; cursor: pointer; border-radius: .25rem; }
+  #grid img:hover { outline: 2px solid #7c7cff; }
+  #hint { font-size: .8rem; opacity: .7; margin-bottom: .75rem; }
+</style>
+</head>
 <body>
-  <div id="grid"></div>
-  <script>
-    fetch("index.json")
-      .then(r => r.json())
-      .then(pack => {
-        const grid = document.getElementById("grid");
-        for (const s of pack.stickers) {
-          const img = document.createElement("img");
-          img.src = s.url;
-          img.width = 64;
-          img.title = s.title;
-          grid.appendChild(img);
-        }
-      });
-  </script>
+<div id="hint">Add this widget via Element's Widgets menu to send stickers. Click a sticker to send it to the current room.</div>
+<div id="grid"></div>
+<script src="https://unpkg.com/matrix-widget-api@1.3.1/dist/index.js"></script>
+<script>
+  let widgetApi = null;
+  try {
+    widgetApi = new mxwidgets.WidgetApi();
+    widgetApi.requestCapabilities([]);
+    widgetApi.start();
+    widgetApi.sendContentLoaded();
+  } catch (e) {
+    // Standalone viewing (not embedded in Element) still shows the grid.
+  }
+
+  function sendSticker(url, name) {
+    if (!widgetApi) return;
+    widgetApi.transport.send("m.sticker", { data: { url: url, name: name } });
+  }
+
+  fetch("index.json")
+    .then(r => r.json())
+    .then(pack => {
+      const grid = document.getElementById("grid");
+      for (const s of pack.stickers) {
+        const img = document.createElement("img");
+        img.src = s.url;
+        img.width = 64;
+        img.title = s.title;
+        img.addEventListener("click", () => sendSticker(s.url, s.title));
+        grid.appendChild(img);
+      }
+    });
+</script>
 </body>
 </html>

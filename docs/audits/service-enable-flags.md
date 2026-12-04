@@ -27,7 +27,7 @@ config = lib.mkIf cfg.enable {
 |---|---|---|
 | Grafana | `modules.features.grafana.enable` | Verify that all Grafana configuration is gated by the enable flag. |
 | Prometheus server | `modules.features.prometheus-server.enable` | Verify that scrape jobs, exporters, and related configuration respect the flag. |
-| PostgreSQL | `modules.features.postgres.enable` | Verify that PostgreSQL, pgAdmin, and database-related configuration respect the flag. |
+| PostgreSQL | `modules.features.postgres.enable` | Verify that PostgreSQL and database-related configuration respect the flag. |
 | Vaultwarden | `modules.features.vaultwarden.enable` | Verify that Vaultwarden and its SOPS secret configuration respect the flag. |
 | Homepage | `modules.features.homepage.enable` | Verify that Homepage and its dashboard configuration respect the flag. |
 

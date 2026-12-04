@@ -322,45 +322,34 @@
           meta.description = "Report whether deploy hosts are running the current main revision without switching.";
           program = "${pkgs.writeShellScript "deploy-status" ''
             ${deployPreflight}
+            out_of_date=0
+            unknown=0
+
+            printf '%-12s %-12s %s\n' "Host" "Status" "Running revision"
             for host in "''${hosts[@]}"; do
-              if running="$(ssh -i "$deployKey" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "nixos-version --configuration-revision" 2>/dev/null)"; then
+              if running="$(ssh -i "$deployKey" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "nixos-version --configuration-revision" 2>/dev/null)" && [[ -n "$running" ]]; then
                 if [[ "$running" == "$rev" ]]; then
                   status="up-to-date"
-                  up_to_date=$((up_to_date + 1))
                 else
                   status="out-of-date"
                   out_of_date=$((out_of_date + 1))
                 fi
               else
-                status="unreachable"
+                status="unknown"
                 running=""
-                unreachable=$((unreachable + 1))
+                unknown=$((unknown + 1))
               fi
 
-              case "$output" in
-                json)
-                  if (( first == 0 )); then
-                    printf ','
-                  fi
-                  printf '{"host":"%s","status":"%s","runningRevision":"%s"}' \\
-                    "$host" "$status" "$running"
-                  first=0
-                  ;;
-                human)
-                  printf '%-12s %-12s %s\\n' "Host" "Status" "Running revision"
-                fi
-              esac
+              printf '%-12s %-12s %s\n' "$host" "$status" "$running"
             done
 
-            if [[ "$unreachable" > 0 ]]; then
+            if (( unknown > 0 )); then
               exit 2
             fi
 
-            if [[ "$out_of_date" > 0 ]]; then
+            if (( out_of_date > 0 )); then
               exit 1
             fi
-
-            exit 0
           ''}";
         };
       };

@@ -9,7 +9,6 @@ let
   # Keys are read at launch from root-managed sops files; never enter the Nix store.
   keyFile = "/run/secrets/perplexity_api_key";
   githubKeyFile = "/run/secrets/github_mcp_token";
-  qwenKeyFile = "/run/secrets/QWEN_API_KEY";
   inklingKeyFile = "/run/secrets/inkling_api_key";
 
   loadKey = ''
@@ -21,11 +20,6 @@ let
     if [ -z "''${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ] && [ -r ${githubKeyFile} ]; then
       GITHUB_PERSONAL_ACCESS_TOKEN="$(< ${githubKeyFile})"
       export GITHUB_PERSONAL_ACCESS_TOKEN
-    fi
-
-    if [ -z "''${QWEN_API_KEY:-}" ] && [ -r ${qwenKeyFile} ]; then
-      QWEN_API_KEY="$(< ${qwenKeyFile})"
-      export QWEN_API_KEY
     fi
 
     if [ -z "''${INKLING_API_KEY:-}" ] && [ -r ${inklingKeyFile} ]; then
@@ -80,20 +74,6 @@ let
         models = {
           "anthropic/claude-sonnet-5-5" = {
             name = "Claude Sonnet 5.5";
-          };
-        };
-      };
-
-      "qwen-local" = {
-        npm = "@ai-sdk/openai-compatible";
-        name = "Qwen Local";
-        options = {
-          baseURL = "http://192.168.1.3:8001/v1";
-          apiKey = "{env:QWEN_API_KEY}";
-        };
-        models = {
-          "qwen3-coder-30b-a3b" = {
-            name = "Qwen3 Coder 30B A3B (local)";
           };
         };
       };

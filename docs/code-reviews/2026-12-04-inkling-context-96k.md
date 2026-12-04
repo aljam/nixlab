@@ -37,7 +37,9 @@ How much VRAM a longer context needs:
 - KV cache. Inkling 2 Mini has full attention in 4 of 24 layers (the rest use a 1,024-token window). Layers 11
   and 17 sit in the loop core and keep one KV cache per pass, so about 8 full-attention caches exist. With 8 KV
   heads of width 96 and `q8_0`, that is roughly 13 KB per token, about 0.5 GiB for each extra 40,000 tokens. This
-  is derived from the published architecture, not measured.
+  is derived from the published architecture, not measured. Correction: the later measurement in the
+  [128K review](2026-12-04-inkling-context-128k.md) shows memory growing by about 211 MiB per 1,000 tokens, so
+  this KV estimate was too low as an explanation of the growth.
 - Compute buffers. They also grow with context. Earlier project notes recorded about 15.7 GiB at 64K, 20.2 GiB at
   96K and 24.79 GiB at 128K on an earlier layout, so about 0.14 GiB per 1,000 tokens. Those figures do not match the
   current usage (the whole GPU uses less than that today), so they are treated only as a worst-case slope.

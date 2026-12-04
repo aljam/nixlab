@@ -66,7 +66,6 @@ in
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
-    ../../modules/features/stickerpicker-sync.nix
   ];
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
@@ -90,11 +89,6 @@ in
   modules.features.radio-visualizer.enable = true;
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
-
-  modules.features.stickerpicker-sync = {
-    enable = true;
-    tokenFile = "/var/lib/secrets/matrix-admin-token";
-  };
 
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {

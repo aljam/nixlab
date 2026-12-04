@@ -28,6 +28,7 @@ import urllib.request
 HOMESERVER = os.environ.get("MATRIX_HOMESERVER", "https://matrix.derezzed.info")
 MAP_PATH = "hosts/r730xd/stickers/mxc-map.json"
 SKIP = {"index.json", "mxc-map.json", "picker.html"}
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 
 def get_token():
@@ -57,10 +58,16 @@ def upload(path, name, token):
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": mime,
+            "User-Agent": USER_AGENT,
         },
     )
-    with urllib.request.urlopen(req) as resp:
-        return json.load(resp)["content_uri"]
+    try:
+        with urllib.request.urlopen(req) as resp:
+            return json.load(resp)["content_uri"]
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="replace")
+        print(f"Upload failed for {name}: HTTP {e.code}\n{body}", file=sys.stderr)
+        raise
 
 
 def main():

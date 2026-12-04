@@ -126,5 +126,18 @@ in
     (lib.hiPrio opencodeDesktop)
   ];
 
+  xdg.desktopEntries.opencode-desktop = {
+    name = "OpenCode Desktop";
+    genericName = "AI Coding Agent";
+    comment = "OpenCode desktop app (launched with API keys loaded)";
+    exec = "opencode-desktop %U";
+    icon = "opencode-desktop";
+    terminal = false;
+    categories = [
+      "Development"
+      "Utility"
+    ];
+  };
+
   xdg.configFile."opencode/opencode.json".source = opencodeConfig;
 }

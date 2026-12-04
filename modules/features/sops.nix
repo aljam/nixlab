@@ -98,8 +98,6 @@ let
       "oryx"
     ];
 
-    "secrets/database.yaml" = [ "r820" ];
-
     "secrets/matrix.yaml" = [
       "r730xd"
       "r820"

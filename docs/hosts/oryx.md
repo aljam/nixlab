@@ -17,7 +17,7 @@ System76 laptop with NVIDIA Optimus. Portable workstation and gaming machine. It
 | Item | Value |
 |---|---|
 | Role | `desktop-node` plus `hardware/system76-laptop` plus `nixos-hardware.system76` |
-| Hardware | Intel CPU (`kvm-intel`, microcode updates), NVIDIA discrete GPU in PRIME sync mode, 1920x1200 panel, System76 Open Firmware, UEFI with Lanzaboote Secure Boot (`modules/features/secure-boot.nix`; the firmware step is manual, see [`secure-boot.md`](../runbooks/secure-boot.md#oryx)). GRUB from `modules/features/boot.nix` is forced off |
+| Hardware | System76 Oryx Pro `oryp11`, Intel CPU (`kvm-intel`, microcode updates), NVIDIA discrete GPU in PRIME sync mode, 1920x1200 panel, System76 Open Firmware, UEFI with Lanzaboote Secure Boot (`modules/features/secure-boot.nix`; the firmware step is manual, see [`secure-boot.md`](../runbooks/secure-boot.md#oryx)). GRUB from `modules/features/boot.nix` is forced off |
 | Disks | Btrfs mounts, a vfat boot partition and a swap device in `hosts/oryx/hardware-configuration.nix`. There is no `disko-config.nix` |
 | Entry point | `hosts/oryx/configuration.nix` |
 | Deploy | Local `sudo nixos-rebuild switch --flake .#oryx`. Not in `deployHosts` |

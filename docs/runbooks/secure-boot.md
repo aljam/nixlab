@@ -171,7 +171,7 @@ Disable Secure Boot in the firmware first. Then set `modules.features.secureBoot
 
 `oryx` runs System76 Open Firmware, so Steps 5 to 7 use its menu instead of the table above. The rest of the procedure is identical.
 
-Which model: this repository does not record it. A 1920x1200 panel and an Intel AX211 adapter match the [Oryx Pro oryp11 specifications](https://system76.com/tech-docs/models/oryp11/specs/). Confirm with `cat /sys/class/dmi/id/product_version /sys/class/dmi/id/bios_version`. The Secure Boot menu exists in Open Firmware releases from 2023-03-22 on, and the [feature matrix](https://github.com/system76/firmware-open/blob/968a6128248f0116fde9457248c334e65be9bd40/FEATURES.md) lists oryp11 firmware 2023-06-22. If `bios_version` is older, update the firmware first.
+Model: Oryx Pro `oryp11` (`sudo dmidecode -s system-version` reports `oryp11`; [specifications](https://system76.com/tech-docs/models/oryp11/specs/)). Check the firmware date with `cat /sys/class/dmi/id/bios_version`. The Secure Boot menu exists in Open Firmware releases from 2023-03-22 on, and the [feature matrix](https://github.com/system76/firmware-open/blob/968a6128248f0116fde9457248c334e65be9bd40/FEATURES.md) lists oryp11 firmware 2023-06-22. If `bios_version` is older, update the firmware first.
 
 Open the setup with ESC while booting, or `systemctl reboot --firmware-setup` ([System76 key table](https://system76.com/support/install-pop/)). The labels below come from the firmware source ([system76/edk2 pull request 38](https://github.com/system76/edk2/pull/38)) and may differ in a newer release:
 

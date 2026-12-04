@@ -7,9 +7,11 @@
 let
   cfg = config.modules.features.stickerpicker-sync;
 
-  script = pkgs.writers.writePython3 "enable-stickerpicker" { } (
-    builtins.readFile ../../scripts/enable-stickerpicker.py
-  );
+  script = pkgs.runCommand "enable-stickerpicker" { } ''
+    mkdir -p $out/bin
+    cp ${../../scripts/enable-stickerpicker.py} $out/bin/enable-stickerpicker
+    chmod +x $out/bin/enable-stickerpicker
+  '';
 in
 {
   options.modules.features.stickerpicker-sync = {
@@ -36,7 +38,7 @@ in
       serviceConfig = {
         Type = "oneshot";
         EnvironmentFile = cfg.tokenFile;
-        ExecStart = "${script}/bin/enable-stickerpicker";
+        ExecStart = "${pkgs.python3}/bin/python3 ${script}/bin/enable-stickerpicker";
         DynamicUser = true;
         NoNewPrivileges = true;
         ProtectSystem = "strict";

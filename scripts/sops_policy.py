@@ -10,7 +10,6 @@ POLICY = {
     "secrets/common.yaml": {"aljam", "navi", "oryx", "r730", "r730xd", "r820"},
     "secrets/backups.yaml": {"aljam", "navi", "oryx", "r730xd", "r820"},
     "secrets/nas.yaml": {"aljam", "navi", "oryx"},
-    "secrets/database.yaml": {"aljam", "r820"},
     "secrets/matrix.yaml": {"aljam", "r730xd", "r820"},
     "secrets/vaultwarden.yaml": {"aljam", "r730xd", "r820"},
     "secrets/monitoring.yaml": {"aljam", "r730", "r730xd", "r820"},

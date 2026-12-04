@@ -52,7 +52,6 @@ Source: `.sops.yaml` creation rules, which `sopsApprovedFiles` in `modules/featu
 | `secrets/monitoring.yaml` | no | no | yes | yes | yes | Grafana, Alertmanager relay URL |
 | `secrets/matrix.yaml` | no | no | no | yes | yes | Matrix, LiveKit and CA material |
 | `secrets/vaultwarden.yaml` | no | no | no | yes | yes | Vaultwarden admin token |
-| `secrets/database.yaml` | no | no | no | no | yes | PostgreSQL admin tooling (only consumer is the orphaned `pgadmin` module) |
 | `secrets/acme.yaml` | no | no | no | no | yes | Certificate material for the mail stack (only consumer is the removed mail stack) |
 | `secrets/media.yaml` | no | no | no | yes | no | Radarr API key for Recyclarr (the consumer is disabled on `main`) |
 | `secrets/radio.yaml` | no | no | no | yes | no | Icecast passwords |
@@ -82,7 +81,6 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | `peertube-secrets`, `peertube-db-password` | `peertube.yaml` | `peertube` | `peertube.service` | r730xd |
 | `icecast_source_password`, `icecast_admin_password` | `radio.yaml` | `icecast` (group `radio`) | `icecast.service`, `liquidsoap-radio.service` | r730xd |
 | `radarr_api_key` | `media.yaml` | `recyclarr` | `recyclarr.service` | none: declared only when `modules.features.recyclarr.enable` is set, and nothing sets it |
-| `pgadmin_password` | `database.yaml` | `pgadmin` | `pgadmin.service` | none (orphan module; removed by [#935](https://github.com/aljam/nixlab/pull/935)) |
 
 Notes:
 
@@ -259,11 +257,11 @@ Detailed policy: [`security/sops-root-owned-secrets.md`](security/sops-root-owne
 
 | Observation | Impact |
 |---|---|
-| `r820` is a recipient of `common`, `backups`, `database`, `matrix`, `vaultwarden`, `monitoring` and `acme`, but declares only `aljam_password` and `restic-backup-password` | Compromise of `r820` exposes secrets for Matrix, Vaultwarden and monitoring that it does not use. A least-privilege gap ([KG-09](KNOWN-GAPS.md#kg-09-sops-recipients-broader-than-declared-consumers)) |
+| `r820` is a recipient of `common`, `backups`, `matrix`, `vaultwarden`, `monitoring` and `acme`, but declares only `aljam_password` and `restic-backup-password` | Compromise of `r820` exposes secrets for Matrix, Vaultwarden and monitoring that it does not use. A least-privilege gap ([KG-09](KNOWN-GAPS.md#kg-09-sops-recipients-broader-than-declared-consumers)) |
 | `r730` is a recipient of `monitoring` but declares no secret from it | Same |
 | `common.yaml` is decryptable by every host and holds the Perplexity, GitHub and Inkling credentials | Servers can decrypt desktop-user credentials, and desktops can decrypt the Inkling server key. A split would reduce exposure |
-| `database.yaml` and `acme.yaml` have no active consumer | Either remove the recipients or document a planned consumer |
-| Stale entries for Qwen, mail and pgAdmin may remain inside the encrypted files | Cannot be verified without decrypting. Owner follow-up after merged [#933](https://github.com/aljam/nixlab/pull/933) and [#921](https://github.com/aljam/nixlab/pull/921) and pending [#922](https://github.com/aljam/nixlab/pull/922) and [#935](https://github.com/aljam/nixlab/pull/935): [Pending changes](PENDING-CHANGES.md#stale-encrypted-secrets) |
+| `acme.yaml` has no active consumer | Either remove the recipients or document a planned consumer |
+| Stale entries for Qwen and mail may remain inside the encrypted files | Cannot be verified without decrypting. Owner follow-up after merged [#933](https://github.com/aljam/nixlab/pull/933) and [#921](https://github.com/aljam/nixlab/pull/921) and [#922](https://github.com/aljam/nixlab/pull/922) and [#935](https://github.com/aljam/nixlab/pull/935): [Pending changes](PENDING-CHANGES.md#stale-encrypted-secrets) |
 | No rotation record or schedule | [KG-08](KNOWN-GAPS.md#kg-08-no-secret-rotation-schedule-or-inventory-of-record) |
 | Three copies of the SOPS policy | [KG-13](KNOWN-GAPS.md#kg-13-sops-policy-is-defined-in-three-places) |
 | The Inkling API key travels over plain HTTP between the desktops, pfSense and r730 | [Networking](NETWORKING.md#direct-exposure-exceptions) |

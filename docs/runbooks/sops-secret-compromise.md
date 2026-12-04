@@ -11,7 +11,6 @@ Use this playbook for a secret stored in one of the following SOPS trust boundar
 | SOPS file | Typical consumers | Recovery emphasis |
 |---|---|---|
 | `secrets/common.yaml` | Shared user and login secrets | Rotate the affected credential and update authorized consumers |
-| `secrets/database.yaml` | PostgreSQL and pgAdmin on `r820` | Rotate the database credential, reload or redeploy consumers, and verify connectivity and TLS |
 | `secrets/matrix.yaml` | Matrix, MatrixRTC, LiveKit, and pfSense CA secrets on `r730xd` and `r820` | Rotate the affected provider credential and validate service authentication |
 | `secrets/vaultwarden.yaml` | Vaultwarden on `r730xd` and `r820` | Rotate the affected provider credential and verify service health |
 | `secrets/monitoring.yaml` | Grafana and alerting on `r730`, `r730xd`, and `r820` | Preserve alerting continuity while rotating credentials |

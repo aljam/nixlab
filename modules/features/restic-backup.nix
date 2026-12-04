@@ -56,7 +56,7 @@ let
 
       randomizedDelay = lib.mkOption {
         type = lib.types.str;
-        default = "*min";
+        default = "15m";
         description = "Random delay between scheduled runs.";
       };
 
@@ -68,13 +68,13 @@ let
 
       verifyRandomizedDelay = lib.mkOption {
         type = lib.types.str;
-        default = "*min";
+        default = "30m";
         description = "Random delay between scheduled verification runs.";
       };
 
       verifyDataSubset = lib.mkOption {
         type = lib.types.str;
-        default = "";
+        default = "10%";
         description = "Fraction of repository data read during each integrity verification run.";
       };
 
@@ -86,7 +86,7 @@ let
 
       restoreRandomizedDelay = lib.mkOption {
         type = lib.types.str;
-        default = "*min";
+        default = "30m";
         description = "Random delay between scheduled restore-test runs.";
       };
 

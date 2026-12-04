@@ -881,11 +881,11 @@
         "nixpkgs": "nixpkgs_9"
       },
       "locked": {
-        "lastModified": 1796401559,
-        "narHash": "sha256-HBb2XYDrTHYPjrK79glmLDyOCv1mq3exqAveyupgxfY=",
+        "lastModified": 1796406803,
+        "narHash": "sha256-haXSaFZP5Z2XCrmMPBjBFQly4UVIHFDIEK6sN2YUPp4=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "c573e32ebf95baddc52a5a8a7d007342798e3203",
+        "rev": "8ba54f3ff46a8d2116da4437be3e48a571d10965",
         "type": "github"
       },
       "original": {

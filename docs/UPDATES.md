@@ -141,4 +141,4 @@ Several services run container images with floating tags (for example `:latest`)
 ## Open questions
 
 - Which status checks does the `main` branch actually require, and is auto-merge enabled in repository settings?
-- Is a failed nightly upgrade alerted? Drift detection exists, but `drift-monitoring.expectedRevision` is empty, so `NixOSRevisionDrift` cannot fire ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)).
+- Is a failed nightly upgrade alerted? Yes, on all five hosts: `SystemdUnitFailed` fires when any unit, including `nixos-upgrade.service`, stays failed for 5 minutes (warning; it clears after the next successful run). The servers also raise `FailedSystemUnits`. A host that never runs the upgrade at all is only caught by `DeploymentStale` (7 days), and that metric exists on `r730xd` only. `NixOSRevisionDrift` cannot fire ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)).

@@ -227,7 +227,7 @@ The monitoring server is the host named by `networking.monitoringServer` (`r730x
 | `upstream-network-rules.yml` | 4 (upstream DNS, DHCP) |
 | `haproxy-rules.yml` | 5 |
 | `host-baseline-rules.yml` | 4 (`FailedSystemUnits`, `JournalUsageHigh`, `AuditRecordsStale`, `SshHardeningRegression`). Metrics come from `host-baseline` on the three servers. Whether they behave on deployed hosts is not verified here |
-| `deployment-freshness-rules.yml` | 2 |
+| `deployment-freshness-rules.yml` | 2 (`DeploymentStale`, `DeploymentVeryStale`). Loaded since the fix for [KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire). The age metric exists only on `r730xd` |
 | `storage-capacity-rules.yml` | 2 |
 | `tailscale-rules.yml` | 1 |
 

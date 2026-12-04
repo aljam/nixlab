@@ -147,6 +147,15 @@
     let currentStation = "all-music";
     let reconnectTimer;
 
+    const RETRY_MS = 2000; // delay before reconnecting a dead stream
+    const STALL_MS = 10000; // no playback progress for this long means a dead connection
+
+    // What the listener asked for. All recovery keys off this, never off audio.paused:
+    // the browser sets paused=true by itself when a stream ends or errors.
+    let wantPlaying = false;
+    let lastTime = 0;
+    let lastProgressAt = 0;
+
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
     // maximize and fullscreen all converge.
@@ -186,34 +195,71 @@
     }
 
     function updatePlayButton() {
-      const playing = !audio.paused;
-      playButton.classList.toggle("playing", playing);
-      playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
+      playButton.classList.toggle("playing", wantPlaying);
+      playButton.setAttribute("aria-label", wantPlaying ? "Pause" : "Play");
+    }
+
+    function streamUrl() {
+      const path = currentStation === "all-music" ? "/stream" : `/${currentStation}`;
+      // A new URL per connection so nothing reuses a dead response.
+      return `${path}?t=${Date.now()}`;
+    }
+
+    // A live stream cannot be resumed, only reconnected at the live edge.
+    function connect() {
+      clearTimeout(reconnectTimer);
+      lastTime = 0;
+      lastProgressAt = performance.now();
+      audio.src = streamUrl();
+      audio.play().catch((error) => {
+        // AbortError: superseded by a newer connect() or by stop().
+        if (error.name === "AbortError") return;
+        if (error.name !== "NotAllowedError") return scheduleReconnect();
+
+        // Autoplay was refused; retrying cannot help until the listener clicks play.
+        wantPlaying = false;
+        updatePlayButton();
+        status.textContent = "Click play to start";
+      });
     }
 
     function scheduleReconnect() {
-      if (audio.paused) return;
+      if (!wantPlaying) return;
 
+      status.textContent = "Reconnecting";
       clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(() => {
-        if (audio.paused) return;
+      reconnectTimer = setTimeout(() => wantPlaying && connect(), RETRY_MS);
+    }
 
-        audio.load();
-        audio.play().catch(() => scheduleReconnect());
-      }, 2000);
+    // A silently dropped connection raises no event; notice that playback stopped advancing.
+    function checkProgress() {
+      if (!wantPlaying || audio.paused) return;
+
+      if (audio.currentTime !== lastTime) {
+        lastTime = audio.currentTime;
+        lastProgressAt = performance.now();
+      } else if (performance.now() - lastProgressAt > STALL_MS) {
+        status.textContent = "Stalled; reconnecting";
+        connect();
+      }
+    }
+
+    // Hidden tabs get throttled timers and may be frozen, so check again as soon as the
+    // page is visible or focused.
+    function recoverIfDead() {
+      if (!wantPlaying) return;
+
+      if (audioContext?.state === "suspended") audioContext.resume().catch(() => {});
+      if (audio.paused || audio.ended || audio.error) connect();
     }
 
     function setStation(station) {
-      const isAllMusic = station === "all-music";
       currentStation = station;
-      audio.src = isAllMusic ? "/stream" : `/${station}`;
-      playlistLink.href = isAllMusic ? "/all-music.m3u" : `/${station}.m3u`;
+      playlistLink.href = station === "all-music" ? "/all-music.m3u" : `/${station}.m3u`;
 
       refreshMetadata();
 
-      if (!audio.paused) {
-        audio.play().catch(() => scheduleReconnect());
-      }
+      if (wantPlaying) connect();
     }
 
     async function loadStations() {
@@ -225,7 +271,6 @@
         // configured. The dropdown and per-station playlist link are hidden.
         stationSelect.hidden = true;
         playlistLink.hidden = true;
-        audio.src = "/stream";
         return;
       }
 
@@ -291,6 +336,10 @@
     }
 
     async function start() {
+      wantPlaying = true;
+      updatePlayButton();
+      status.textContent = "Connecting";
+
       if (!audioContext) {
         audioContext = new AudioContext();
         analyser = audioContext.createAnalyser();
@@ -300,7 +349,7 @@
         analyser.connect(audioContext.destination);
 
         audioContext.addEventListener("statechange", () => {
-          if (audioContext.state === "suspended" && !audio.paused) {
+          if (audioContext.state === "suspended" && wantPlaying) {
             audioContext.resume().catch(() => {});
           }
         });
@@ -335,17 +384,22 @@
       }
 
       await audioContext.resume();
-      await audio.play();
-      status.textContent = "Playing";
+      connect();
     }
 
     function stop() {
+      wantPlaying = false;
+      clearTimeout(reconnectTimer);
       audio.pause();
+      // Release the connection; a paused live stream only goes stale.
+      audio.removeAttribute("src");
+      audio.load();
+      updatePlayButton();
       status.textContent = "Paused";
     }
 
     playButton.addEventListener("click", () => {
-      audio.paused ? start() : stop();
+      wantPlaying ? stop() : start();
     });
 
     nextButton.addEventListener("click", () => {
@@ -365,29 +419,26 @@
       scanlines.classList.toggle("hidden", !scanlinesToggle.checked);
     });
 
-    audio.addEventListener("play", () => {
-      updatePlayButton();
-      status.textContent = "Playing";
-    });
-    audio.addEventListener("pause", () => {
-      updatePlayButton();
-      status.textContent = "Paused";
-    });
+    audio.addEventListener("playing", () => (status.textContent = "Playing"));
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));
-    audio.addEventListener("error", () => {
-      status.textContent = "Stream error; reconnecting";
-      scheduleReconnect();
-    });
-    audio.addEventListener("ended", () => {
-      status.textContent = "Stream ended; reconnecting";
-      scheduleReconnect();
-    });
+
+    // stop() clears wantPlaying first, so any other pause, end or error is a dead stream.
+    for (const type of ["pause", "ended", "error"]) {
+      audio.addEventListener(type, scheduleReconnect);
+    }
 
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && audioContext?.state === "suspended" && !audio.paused) {
-        audioContext.resume().catch(() => {});
-      }
+      if (!document.hidden) recoverIfDead();
     });
+    window.addEventListener("focus", recoverIfDead);
+
+    // Keep media keys and OS media controls on the same path as the play button.
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.setActionHandler("play", start);
+      navigator.mediaSession.setActionHandler("pause", stop);
+    }
+
+    setInterval(checkProgress, 2000);
 
     loadStations();
     refreshMetadata();

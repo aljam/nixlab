@@ -13,7 +13,15 @@ let
 
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
-    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
+
+    find ${cfg.musicDir} -type f \
+      \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \) \
+      | sort > /run/radio/all-music.m3u
+
+    if [ "$(wc -l < /run/radio/all-music.m3u)" -eq 0 ]; then
+      echo "radio: no supported audio files found under ${cfg.musicDir}" >&2
+      exit 1
+    fi
   '';
 
   stationOutputs = lib.concatStringsSep "\n" (

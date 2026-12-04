@@ -53,10 +53,17 @@ let
       backendPorts = cfg.networking.proxyBackendPorts;
       openTCP = cfg.networking.firewall.allowedTCPPorts;
       lokiEnabled = cfg.services.loki.enable or false;
+      # extraInputRules only exists in the nftables ruleset; the iptables
+      # backend (desktops) ignores it.
+      nft = cfg.networking.firewall.backend == "nftables";
       fail = msg: "${name}: ${msg}";
     in
+    # 0. Rules on a host that does not use nftables are silently ignored.
+    lib.optional (!nft && rules != [ ]) (
+      fail "extraInputRules is set but the ${cfg.networking.firewall.backend} backend ignores it"
+    )
     # 1. The regression itself: a verdict with nothing to match on.
-    map (l: fail "input rule has a verdict but no match, which accepts everything: ${l}") (
+    ++ map (l: fail "input rule has a verdict but no match, which accepts everything: ${l}") (
       lib.filter bareVerdict rules
     )
     # 2. Every rule must be one complete, source-scoped line.
@@ -68,14 +75,16 @@ let
       p: fail "backend port ${toString p} is in allowedTCPPorts, so it is open to the whole LAN"
     ) (lib.intersectLists backendPorts openTCP)
     # 4. …and each one has to be reachable through the gateway at all.
-    ++ map (p: fail "backend port ${toString p} has no input rule, so HAProxy cannot reach it") (
-      lib.filter (p: !(portCovered rules p)) backendPorts
+    ++ lib.optionals nft (
+      map (p: fail "backend port ${toString p} has no input rule, so HAProxy cannot reach it") (
+        lib.filter (p: !(portCovered rules p)) backendPorts
+      )
     )
     # 5. node_exporter is scraped by the Prometheus server, not by the LAN.
     ++ lib.optional (exporter.enable && lib.elem exporter.port openTCP) (
       fail "node_exporter port ${toString exporter.port} is in allowedTCPPorts"
     )
-    ++ lib.optional (exporter.enable && !(portCovered rules exporter.port)) (
+    ++ lib.optional (nft && exporter.enable && !(portCovered rules exporter.port)) (
       fail "node_exporter is enabled but no input rule allows the Prometheus server to scrape it"
     )
     # 6. Loki is not open to the whole LAN.
@@ -83,7 +92,7 @@ let
       (fail "Loki port 3100 is in allowedTCPPorts, so it is open to the whole LAN")
     ]
     # 7. Loki needs a source-scoped input rule for approved clients.
-    ++ lib.optionals (lokiEnabled && !(portCovered rules 3100)) [
+    ++ lib.optionals (nft && lokiEnabled && !(portCovered rules 3100)) [
       (fail "Loki is enabled but no input rule allows approved clients to reach it")
     ];
 

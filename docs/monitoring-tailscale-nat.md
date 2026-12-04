@@ -1,5 +1,17 @@
 # Monitoring Tailscale subnet router
 
+> **Contains private and Tailscale addresses.** This page lists LAN and
+> Tailnet addresses in plain text. They are not secrets, but they describe the
+> network layout in a public repository
+> ([KG-21](KNOWN-GAPS.md#kg-21-private-addresses-in-documentation)). Other
+> documents refer to `networking.fleet.<host>.ip` instead. The pfSense
+> configuration described here is outside this repository
+> ([KG-34](KNOWN-GAPS.md#kg-34-gateway-configuration-is-outside-the-repository)).
+> Tailscale runs only on the desktops, and the policy that lets Prometheus
+> reach them is undocumented
+> ([KG-23](KNOWN-GAPS.md#kg-23-tailscale-policy-is-undocumented),
+> [Networking](NETWORKING.md#vpn-tailscale)).
+
 Prometheus on `r730xd` scrapes the node exporters on `navi` and `oryx` through their Tailscale service addresses.
 
 - `navi`: `100.105.143.108:9100`
@@ -39,7 +51,7 @@ r730xd (192.168.1.2)
   -> navi or oryx node exporter
 ```
 
-The desktop firewall rules allow the Prometheus host, `192.168.1.2`, to reach TCP port `9100`.
+The desktops need no NixOS firewall rule for this. `tailscaled` accepts traffic arriving on `tailscale0` itself, and port `9100` is not opened on any other interface. The desktops use the iptables firewall backend, which ignores `networking.firewall.extraInputRules`, so a rule for `192.168.1.2` there would have no effect (and the scrape source address is the pfSense Tailscale address after NAT anyway).
 
 ## Validation
 

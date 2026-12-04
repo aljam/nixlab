@@ -24,7 +24,7 @@ After merging to `main`, run **Actions -> CI -> Run workflow** on `main` to buil
 
 ## Review monitoring
 
-Use [Service health checks](RUNBOOK.md#service-health-checks).
+Use [System services](RUNBOOK.md#system-services).
 
 ## Audit SOPS recipients
 

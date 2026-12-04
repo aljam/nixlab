@@ -17,6 +17,10 @@
     "nvidia-drm.modeset=1"
   ];
 
+  # Without "nvidia" here the driver is never built or loaded, and every
+  # hardware.nvidia setting below is ignored.
+  services.xserver.videoDrivers = [ "nvidia" ];
+
   hardware.nvidia = {
     open = false;
     modesetting.enable = true;

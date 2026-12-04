@@ -44,11 +44,13 @@ let
       audit_records_recent=0
     fi
 
+    # Recent OpenSSH prints `sshd -T` keywords in mixed case (PermitRootLogin no),
+    # older releases in lower case, so match without regard to case.
     ssh_hardening_ok=1
     ssh_config="$(${sshd} -T 2>/dev/null || true)"
-    if ! ${grep} -q '^passwordauthentication no$' <<<"$ssh_config" \
-      || ! ${grep} -q '^kbdinteractiveauthentication no$' <<<"$ssh_config" \
-      || ! ${grep} -q '^permitrootlogin no$' <<<"$ssh_config"; then
+    if ! ${grep} -qi '^passwordauthentication no$' <<<"$ssh_config" \
+      || ! ${grep} -qi '^kbdinteractiveauthentication no$' <<<"$ssh_config" \
+      || ! ${grep} -qi '^permitrootlogin no$' <<<"$ssh_config"; then
       ssh_hardening_ok=0
     fi
 

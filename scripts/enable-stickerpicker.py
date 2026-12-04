@@ -16,8 +16,8 @@ import os
 import sys
 import urllib.request
 
-HOMESERVER = "https://matrix.derezzed.info"
-ADMIN_API = f"{HOMESERVER}/_synapse/admin"
+# Admin API must hit Synapse's local listener directly, not the public proxy.
+ADMIN_API = "http://127.0.0.1:8008/_synapse/admin"
 WIDGET_URL = "https://stickers.derezzed.info/picker.html"
 WIDGET_ID = "stickerpicker"
 
@@ -37,7 +37,9 @@ def request(method, path, data=None, tok=None):
     url = f"{ADMIN_API}{path}"
     req = urllib.request.Request(url, method=method)
     req.add_header("Authorization", f"Bearer {tok}")
-    req.add_header("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36")
+    req.add_header(
+        "User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"
+    )
     body = None
     if data is not None:
         body = json.dumps(data).encode()
@@ -78,7 +80,9 @@ def sticker_widget():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dry-run", action="store_true", help="Preview changes without writing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Preview changes without writing"
+    )
     args = parser.parse_args()
 
     tok = token()
@@ -94,7 +98,9 @@ def main():
             print(f"  skip {user}: cannot read account data ({e.code})")
             continue
 
-        widgets = resp.get("account_data", {}).get("global", {}).get("m.widgets", {})
+        widgets = (
+            resp.get("account_data", {}).get("global", {}).get("m.widgets", {})
+        )
         content = widgets.get("content", {})
         existing = content.get("widgets", {})
 

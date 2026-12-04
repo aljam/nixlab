@@ -6,8 +6,10 @@ widget if missing, and writes it back via the Synapse admin API. Idempotent.
 
 Usage:
     MATRIX_TOKEN=... python3 scripts/enable-stickerpicker.py [--dry-run]
+    MATRIX_TOKEN_FILE=/path/to/token python3 scripts/enable-stickerpicker.py [--dry-run]
 
-Token is read from MATRIX_TOKEN env var or ~/.config/matrix/token.
+Token is read from MATRIX_TOKEN env var, MATRIX_TOKEN_FILE env var, or
+~/.config/matrix/token.
 """
 
 import argparse
@@ -26,11 +28,15 @@ def token():
     tok = os.environ.get("MATRIX_TOKEN")
     if tok:
         return tok
+    token_file = os.environ.get("MATRIX_TOKEN_FILE")
+    if token_file and os.path.exists(token_file):
+        with open(token_file) as f:
+            return f.read().strip()
     path = os.path.expanduser("~/.config/matrix/token")
     if os.path.exists(path):
         with open(path) as f:
             return f.read().strip()
-    sys.exit("No MATRIX_TOKEN env var and no ~/.config/matrix/token found")
+    sys.exit("No MATRIX_TOKEN, MATRIX_TOKEN_FILE, or ~/.config/matrix/token found")
 
 
 def request(method, path, data=None, tok=None):

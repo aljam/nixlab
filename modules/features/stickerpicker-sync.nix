@@ -19,7 +19,7 @@ in
 
     tokenFile = lib.mkOption {
       type = lib.types.path;
-      description = "File containing the Synapse admin token (MATRIX_TOKEN=...)";
+      description = "File containing the Synapse admin token (raw token, no MATRIX_TOKEN= prefix)";
     };
 
     interval = lib.mkOption {
@@ -37,13 +37,14 @@ in
 
       serviceConfig = {
         Type = "oneshot";
-        EnvironmentFile = cfg.tokenFile;
+        Environment = "MATRIX_TOKEN_FILE=${cfg.tokenFile}";
         ExecStart = "${pkgs.python3}/bin/python3 ${script}/bin/enable-stickerpicker";
         DynamicUser = true;
         NoNewPrivileges = true;
         ProtectSystem = "strict";
         ProtectHome = true;
         PrivateTmp = true;
+        ReadOnlyPaths = [ cfg.tokenFile ];
       };
     };
 

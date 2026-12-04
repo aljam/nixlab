@@ -19,4 +19,8 @@
 
   modules.features.power-profiles.enable = true;
   services.power-profiles-daemon.enable = lib.mkForce true;
+
+  # Replaces GRUB. System76 Open Firmware has its own Secure Boot menu: follow
+  # the Oryx section of docs/runbooks/secure-boot.md before the first rebuild.
+  modules.features.secureBoot.enable = true;
 }

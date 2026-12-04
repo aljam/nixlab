@@ -1,8 +1,8 @@
 # Secure Boot with Lanzaboote
 
-Enables UEFI Secure Boot on `navi` with [Lanzaboote](https://github.com/nix-community/lanzaboote/tree/v1.2.0/docs) (v1.2.0). The module is `modules/features/secure-boot.nix`; `navi` turns it on with `modules.features.secureBoot.enable`. `oryx` stays on GRUB ([Oryx](#oryx)).
+Enables UEFI Secure Boot on the desktops with [Lanzaboote](https://github.com/nix-community/lanzaboote/tree/v1.2.0/docs) (v1.2.0). The module is `modules/features/secure-boot.nix`; `navi` and `oryx` each turn it on with `modules.features.secureBoot.enable`. `oryx` runs System76 Open Firmware, which has its own menu and caveats ([Oryx](#oryx)).
 
-Run every command on `navi` itself. Plan about an hour and keep a NixOS installer USB within reach until the last step is done.
+Run every command on the host you are converting, one host at a time. Do `navi` first, then `oryx`. Plan about an hour per host and keep a NixOS installer USB within reach until the last step is done.
 
 ## What changes
 
@@ -12,11 +12,11 @@ Run every command on `navi` itself. Plan about an hour and keep a NixOS installe
 | Firmware does not check what it boots | Firmware boots only images signed with keys you created and enrolled |
 | Nothing to protect | Signing key lives in `/var/lib/sbctl`, root-readable, outside the Nix store and the repository |
 
-What it does not do: there is no disk encryption on `navi`. Anyone with the disk can read it, and anyone who gets into the firmware setup can switch Secure Boot off. Set a firmware administrator password at the end ([Step 8](#step-8-finish)). Lanzaboote's own [security requirements](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/explanation/security-requirements.md) recommend both a firmware password and full-disk encryption.
+What it does not do: there is no disk encryption on either desktop. Anyone with the disk can read it, and anyone who gets into the firmware setup can switch Secure Boot off. Set a firmware administrator password at the end ([Step 8](#step-8-finish)). Lanzaboote's own [security requirements](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/explanation/security-requirements.md) recommend both a firmware password and full-disk encryption.
 
 ## Order matters
 
-The merge, not the firmware change, is the dangerous step. `system.autoUpgrade` on `navi` runs `switch` daily at 04:00 from `main`. If the pull request merges before the keys exist, the bootloader install fails, the upgrade stops, and the machine stays on its old generation. That is safe and loud, but avoidable. Do Step 1 and Step 2 before merging.
+The merge, not the firmware change, is the dangerous step. `system.autoUpgrade` on each desktop runs `switch` daily at 04:00 from `main`. If the change for a host merges before that host has its keys, the bootloader install fails, the upgrade stops, and the machine stays on its old generation. That is safe and loud, but avoidable. Do Step 1 on the host before its pull request merges.
 
 ## Step 0: Preflight
 
@@ -24,9 +24,11 @@ The merge, not the firmware change, is the dangerous step. `system.autoUpgrade` 
 cat /sys/class/dmi/id/board_vendor /sys/class/dmi/id/board_name   # you need this in Step 5
 df -h /boot                                                      # want at least 1 GiB free
 findmnt -no SOURCE /boot                                         # the ESP device
-sudo efibootmgr -v                                               # note the current boot entries
-bootctl status | grep -i 'secure boot'                           # expect: disabled
+sudo nix run nixpkgs#efibootmgr -- -v                            # note the current boot entries
+sudo bootctl status | grep -i 'secure boot'                      # expect: disabled
 ```
+
+`efibootmgr` is not installed on the desktops, so these commands borrow it from nixpkgs. `bootctl` needs root to read the ESP.
 
 Each generation is one unified image of roughly the kernel plus initrd size. Ten generations are kept (`configurationLimit`). If `/boot` is under 1 GiB free, clean up first: GRUB leftovers in `/boot/kernels` can be removed after Step 4 succeeds.
 
@@ -50,7 +52,7 @@ Move the file to storage that is not this machine. Never commit it or the keys. 
 Merge the pull request, then:
 
 ```bash
-sudo nixos-rebuild boot --flake github:aljam/nixlab#navi
+sudo nixos-rebuild boot --flake "github:aljam/nixlab#$(hostname)"
 ```
 
 `boot` installs the new bootloader and generation for the next boot and does not activate anything in the running system. Then:
@@ -69,9 +71,9 @@ Lanzaboote installs files to the ESP but does not create a firmware boot entry, 
 ESP=$(findmnt -no SOURCE /boot)
 DISK=/dev/$(lsblk -no PKNAME "$ESP")
 PART=$(cat /sys/class/block/$(basename "$ESP")/partition)
-sudo efibootmgr --create --disk "$DISK" --part "$PART" \
+sudo nix run nixpkgs#efibootmgr -- --create --disk "$DISK" --part "$PART" \
   --label "NixOS Secure Boot" --loader '\EFI\systemd\systemd-bootx64.efi'
-sudo efibootmgr -v        # new entry should be first in BootOrder
+sudo nix run nixpkgs#efibootmgr -- -v   # new entry should be first in BootOrder
 ```
 
 ## Step 4: Boot it with Secure Boot still off
@@ -83,7 +85,7 @@ systemctl reboot
 After the reboot:
 
 ```bash
-bootctl status | head -20          # Boot loader: systemd-boot; Secure Boot: disabled
+sudo bootctl status | head -20          # Boot loader: systemd-boot; Secure Boot: disabled
 uname -r                           # CachyOS kernel
 cat /sys/kernel/security/lockdown  # want: [none] integrity confidentiality
 systemctl --failed
@@ -107,10 +109,12 @@ Goal: remove the factory Platform Key so the firmware accepts new keys ("Setup M
 | MSI | Settings > Security > Secure Boot. Set Secure Boot Mode to Custom, disable "Provision Factory Default keys", then "Delete all Secure Boot variables" ([Lanzaboote issue 481](https://github.com/nix-community/lanzaboote/issues/481)). Also check the Image Execution Policy ([sbctl issue 181](https://github.com/Foxboron/sbctl/issues/181)) |
 | Gigabyte | Boot > Secure Boot > Secure Boot Mode: Custom > Key Management > Reset to Setup Mode. Not verified for desktop boards |
 | ASRock | Security > Secure Boot, Custom mode, Key Management. Not verified |
+| System76 Open Firmware (`oryx`) | See [Oryx](#oryx) |
 
 Rules that apply on every board:
 
 - Prefer "Reset to Setup Mode" or deleting only the Platform Key. Avoid "Clear All Secure Boot Keys" and "Erase all Secure Boot settings" where a narrower option exists, because they can drop the forbidden-signature database (dbx) ([Lanzaboote docs](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/getting-started/enable-secure-boot.md)). Several boards clear dbx anyway; [Step 7](#step-7-verify) checks and repairs that.
+- A "Custom mode" switch on its own usually only turns signature checking off and does not enter Setup Mode ([sbctl manual](https://man.archlinux.org/man/sbctl.8)). Look for the key-deletion option as well.
 - Leave Secure Boot itself not yet enforcing. With no Platform Key, firmware shows Secure Boot as inactive or in Setup Mode. That is correct.
 - Save and exit (F10). Make sure the firmware still boots the "NixOS Secure Boot" entry. It will, because nothing is enforced in Setup Mode.
 
@@ -130,7 +134,7 @@ sudo sbctl enroll-keys --microsoft
 Reboot into the firmware setup again (`systemctl reboot --firmware-setup`) and make sure Secure Boot is enabled. On ASUS boards that usually means OS Type "Windows UEFI Mode" ([Lanzaboote docs](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/getting-started/enable-secure-boot.md)). Save and exit, then:
 
 ```bash
-bootctl status | grep -i 'secure boot'   # want: enabled (user)
+sudo bootctl status | grep -i 'secure boot'   # want: enabled (user)
 sudo sbctl status                        # Installed, Setup Mode disabled, Secure Boot enabled
 cat /sys/kernel/security/lockdown        # still [none]?
 ls -l /sys/firmware/efi/efivars/dbx-*    # size well above a few dozen bytes
@@ -144,9 +148,9 @@ Lanzaboote signs the fwupd EFI application with the same key, so firmware update
 ## Step 8: Finish
 
 - Set a firmware administrator password in the setup menu. Without one, Secure Boot is a switch anyone at the keyboard can turn off.
-- Remove the old GRUB entry from the firmware: `sudo efibootmgr -v`, then `sudo efibootmgr -B -b <number>` for the GRUB entry only.
+- Remove the old GRUB entry from the firmware: `sudo nix run nixpkgs#efibootmgr -- -v`, then `sudo nix run nixpkgs#efibootmgr -- -B -b <number>` for the GRUB entry only.
 - When you are sure of the new setup, delete the GRUB leftovers to free the ESP: back it up first (`sudo tar -C /boot -cf ~/esp-backup.tar .`), then remove `/boot/kernels` and `/boot/EFI/NixOS-boot`.
-- Update `docs/hosts/navi.md` if anything here differed on your board, in particular the menu names.
+- Update `docs/hosts/<host>.md` if anything here differed on your board, in particular the menu names.
 
 ## If something goes wrong
 
@@ -155,16 +159,36 @@ Source: [Lanzaboote troubleshooting](https://github.com/nix-community/lanzaboote
 | Symptom | Action |
 |---|---|
 | New generation does not boot | Pick an older generation in the systemd-boot menu |
-| Firmware says the image is invalid or shows a security violation | Open the firmware setup and turn Secure Boot off. The machine then boots normally. Check `sbctl verify`, then re-enable |
-| Cannot boot at all | Boot the NixOS installer USB with Secure Boot off, mount root and `/boot`, `nixos-enter`, `nixos-rebuild boot --flake github:aljam/nixlab#navi` |
+| Firmware says the image is invalid, shows a security violation, or on System76 firmware reports "no bootable device" | Open the firmware setup and turn Secure Boot off. The machine then boots normally. Check `sbctl verify`, then re-enable |
+| Cannot boot at all | Boot the NixOS installer USB with Secure Boot off, mount root and `/boot`, `nixos-enter`, `nixos-rebuild boot --flake github:aljam/nixlab#<host>` |
 | `nixos-rebuild` fails with a key error | `/var/lib/sbctl` is missing or incomplete. Restore it from the backup. If it is gone, create new keys, rebuild, then repeat Steps 5 and 6 |
 | ESP full | `sudo nix-env -p /nix/var/nix/profiles/system --delete-generations +5`, rebuild, or lower `configurationLimit` |
 | `sbctl enroll-keys` refuses | Firmware is not in Setup Mode. Repeat Step 5 |
 
 ## Turning it off again
 
-Disable Secure Boot in the firmware first. Then set `modules.features.secureBoot.enable = false` for `navi`, rebuild, and GRUB comes back from `boot.nix`. Clean stale files from `/boot/EFI/Linux` afterwards, after backing up the ESP ([Lanzaboote docs](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/how-to-guides/disable-secure-boot.md)). The keys in `/var/lib/sbctl` can stay.
+Disable Secure Boot in the firmware first. Then set `modules.features.secureBoot.enable = false` for that host, rebuild, and GRUB comes back from `boot.nix`. Clean stale files from `/boot/EFI/Linux` afterwards, after backing up the ESP ([Lanzaboote docs](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/how-to-guides/disable-secure-boot.md)). The keys in `/var/lib/sbctl` can stay.
 
 ## Oryx
 
-`oryx` imports the module through the desktop role but does not enable it. System76 Open Firmware has only a minimal Secure Boot interface, and upstream describes it as intended to let Windows installation checks pass and not to be relied on for security ([firmware-open UEFI notes](https://github.com/system76/firmware-open/blob/master/docs/uefi.md)). The exact Oryx Pro model and firmware version are not recorded in this repository. Check the firmware menu on that laptop first. Once it offers key management, flip one line in `hosts/oryx/configuration.nix` and repeat this runbook.
+`oryx` runs System76 Open Firmware, so Steps 5 to 7 use its menu instead of the table above. The rest of the procedure is identical.
+
+Model: Oryx Pro `oryp11` (`sudo dmidecode -s system-version` reports `oryp11`; [specifications](https://system76.com/tech-docs/models/oryp11/specs/)). The installed firmware is `2025-11-11_f888628` (`cat /sys/class/dmi/id/bios_version`). The Secure Boot menu exists in Open Firmware releases from 2023-03-22 on, and the [feature matrix](https://github.com/system76/firmware-open/blob/968a6128248f0116fde9457248c334e65be9bd40/FEATURES.md) lists oryp11 firmware 2023-06-22. The changelog has no entry that removes or reworks the Secure Boot menu up to 2026-05-22, but it lists an unreleased GUI redesign, so labels may change in a later release. The 2023-07-10 release updated the dbx ([changelog](https://github.com/system76/firmware-open/blob/master/CHANGELOG.md)). If `bios_version` is older, update the firmware first.
+
+Open the setup with ESC while booting, or `systemctl reboot --firmware-setup` ([System76 key table](https://system76.com/support/install-pop/)). The labels below come from the firmware source ([system76/edk2 pull request 38](https://github.com/system76/edk2/pull/38)) and may differ in a newer release:
+
+| Step | Firmware menu | Then in NixOS |
+|---|---|---|
+| 5 | Secure Boot Configuration > "Delete System76 and Microsoft keys (Use your own)", then confirm. The firmware warns that Secure Boot stays off until you turn it on | `sudo sbctl status` shows Setup Mode enabled |
+| 6 | | `sudo sbctl enroll-keys --microsoft` |
+| 7 | Secure Boot Configuration > "Enable Secure Boot" and reboot | `bootctl status` shows `enabled (user)` |
+| Recovery | Secure Boot Configuration > "Disable Secure Boot". "Restore System76 and Microsoft keys" returns to factory keys and removes yours | Boot normally, fix, repeat Step 7 |
+
+Things specific to this machine:
+
+- Upstream says the firmware's Secure Boot support is [intended to let Windows installation checks pass and should not be relied on for system security](https://github.com/system76/firmware-open/blob/master/docs/uefi.md). Own-key Secure Boot still stops casual replacement of boot files, but treat it as weaker than on a desktop board.
+- Step 4 boots with Secure Boot off, so the firmware has not verified anything yet. The first boot with Secure Boot on in Step 7 is the first real test. A 2022 [issue report](https://github.com/system76/firmware-open/issues/111) described edk2 crashing on a signed systemd-boot before Secure Boot shipped. If that happens here, use "Disable Secure Boot" from the same menu and the machine boots as before.
+- The NVIDIA driver (`hardware.nvidia`) is an out-of-tree module and is not signed. After Step 7 run `cat /sys/kernel/security/lockdown` (want `[none]`) and `nvidia-smi`. If lockdown is on and the module is refused, disable Secure Boot again.
+- Install any pending firmware update before Step 5, not after, so a flash cannot undo the key enrolment.
+- `hardware.system76.firmware-daemon` stages firmware updates as an EFI program on the ESP. Whether the firmware accepts that program under your keys is not verified. Before running `system76-firmware-cli schedule`, disable Secure Boot in the menu, flash, then enable it again and check `sudo sbctl status`, because a flash may reset firmware variables. The fwupd EFI application is signed by Lanzaboote automatically.
+- The firmware ships a dbx and reports it in its release notes ([changelog](https://github.com/system76/firmware-open/blob/968a6128248f0116fde9457248c334e65be9bd40/CHANGELOG.md)). Whether deleting the keys also clears it is not documented. Run the `dbx` size check in Step 7.

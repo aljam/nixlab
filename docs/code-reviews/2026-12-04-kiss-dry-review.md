@@ -128,17 +128,16 @@ Owner decisions and pull requests (all drafts, each branched from `main`):
 | --- | --- | --- |
 | `modules/roles/mail-node.nix` | Deprecated: the ISP does not allow SMTP. The role also used `mailserver.*` options from a flake input that does not exist. | #933 |
 | `modules/roles/ai-node.nix` | Deprecated: that behavior now lives in the Inkling inference modules on r730. | #933 |
-| `modules/features/nix-builder.nix` | Not needed, safe to remove. | #934 |
+| `modules/features/nix-builder.nix` and every mention of a remote builder | Not needed; the owner never got it working. #934 also removes the "remote builder" role from the r730 row in `docs/NETWORKING.md`. | #934 |
 | `modules/features/pgadmin.nix` | Not needed: public access is disabled and it is not used locally. | #935 |
 | `desktop-sync-monitoring.nix`, `nix-hygiene.nix`, `pawtunes.nix`, `reboot-required.nix`, `tests/reboot-required.nix` | Not needed or deprecated. `nix-hygiene.nix` duplicated `modules/features/nix-gc/` and both set `nix.gc`. | #936 |
 | `modules/features/grafana/haproxy.nix`, `assets/haproxy.json`, `tests/haproxy-observability.nix` | HAProxy runs on pfSense, so the unprovisioned dashboard module is safe to remove. | #937 |
-| `tests/loki-firewall.nix`, `tests/postgres-dump-verification-script.nix` | Superseded by the regression check in #915 and a duplicate, respectively. | #938 (merge after #915) |
+| `tests/loki-firewall.nix`, `tests/postgres-dump-verification-script.nix`, `tests/postgres-dump-verification.nix` | Superseded by the regression check in #915, a duplicate, and a `test -f` smoke test already covered in purpose by the registered `postgresql-restore-drill`. | #938 (merge after #915) |
 | `tests/host-baseline.nix` | Wire it up as a sanity check. | #940 |
-| `tests/postgres-dump-verification.nix` | Could be wired up, but needs testing. Not wired: it only runs `test -f modules/features/postgres.nix`, which would give false assurance. Real coverage is the registered `postgresql-restore-drill`; the backup service's `pg_dump` flow in `postgres.nix` has no test. Open question: wire as is, remove, or write a real VM test. | none |
 
 Left alone and not mentioned by the owner: `modules/features/restic-replication.nix` (to-do, see R-S5), `tests/audit-runtime-validation.nix` (VM test of the audit module, unregistered), `users/aljam/modules/desktop/fish.nix` and `users/aljam/modules/desktop/hyprland-rice.nix` (unreferenced).
 
-Not removed on purpose, owner decision needed: the Prometheus scrape job `haproxy` (192.168.1.1:8404, set in `hosts/r730xd`) and `modules/features/prometheus/rules/haproxy-rules.yml` (5 alerts) are live monitoring of pfSense's HAProxy and are unrelated to the dashboard module removed in #937. `docs/NETWORKING.md` still has a "remote builder" line after #934.
+Kept on purpose: the Prometheus scrape job `haproxy` (192.168.1.1:8404, set in `hosts/r730xd`) and `modules/features/prometheus/rules/haproxy-rules.yml` (5 alerts) are live monitoring of pfSense's HAProxy and are unrelated to the dashboard module removed in #937. The owner confirmed this monitoring is sound.
 
 Follow-ups for the owner after merging (secrets are not touched by any pull request): remove `smtp_relay_password` and `mail_password_aljam` (#933) and `pgadmin_password` in `secrets/database.yaml` (#935) with `sops`, update `docs/SECRETS.md`, `docs/runbooks/sops-secret-compromise.md` and the comment at `.sops.yaml:30`, and delete leftover state such as `/var/lib/pawtunes` and Syncthing state on the desktops.
 
@@ -178,11 +177,11 @@ All are drafts. None are merged. The original run limit of five pull requests wa
 | #929 | `security/restic-replication-fix` | R-S5 |
 | #931 | `security/desktop-firewall` | R-S2 |
 | #933 | `simplify/remove-mail-node` | R-K1, mail-node and ai-node roles |
-| #934 | `simplify/remove-nix-builder` | R-K1, nix-builder |
+| #934 | `simplify/remove-nix-builder` | R-K1, nix-builder and remote builder mentions |
 | #935 | `simplify/remove-pgadmin` | R-K1, pgAdmin |
 | #936 | `simplify/remove-unused-features` | R-K1, four unreferenced feature modules |
 | #937 | `simplify/remove-haproxy-dashboard` | R-K1, unprovisioned HAProxy dashboard module |
-| #938 | `simplify/remove-redundant-tests` | R-K1, two redundant tests |
+| #938 | `simplify/remove-redundant-tests` | R-K1, three redundant tests |
 | #939 | `simplify/journal-alert-threshold` | R-S3, 2 GiB threshold (stacked on #927) |
 | #940 | `simplify/host-baseline-vm-check` | R-S3, register the VM test (stacked on #927) |
 
@@ -198,7 +197,7 @@ All are drafts. None are merged. The original run limit of five pull requests wa
 - R-S6: add the systemd hardening (#925).
 - R-S7: remove Qwen; Inkling is the inference model in use (#921, #922).
 - R-D1, R-D2, R-D3: implement (#918, #919, #923).
-- R-K1: remove the deprecated roles, modules and tests (#933 to #938), wire the host-baseline test (#940), and decide on the postgres dump test (open).
+- R-K1: remove the deprecated roles, modules and tests and every mention of the remote builder (#933 to #938), keep the HAProxy scrape job and alerts, remove the postgres dump test because `postgresql-restore-drill` covers it (#938), and wire the host-baseline test (#940).
 - R-K2: remove `deploy-status` (#926).
 
 ## Assumptions to confirm
@@ -206,5 +205,4 @@ All are drafts. None are merged. The original run limit of five pull requests wa
 1. `flake.lock` on `main` still needs the `pulsemeeter` nodes (R-S1).
 2. The `node` scrape of `navi` and `oryx` over Tailscale works today and stays on `tailscale0` (R-S2).
 3. Running `nixlab-host-baseline` as root on the three servers is acceptable (R-S3).
-4. The live Prometheus job and alert rules for HAProxy on pfSense stay in place unless the owner says otherwise (#937).
-5. The Inkling service still starts on r730 with the shared systemd baseline (R-S6; GPU start-up is unvalidated).
+4. The Inkling service still starts on r730 with the shared systemd baseline (R-S6; GPU start-up is unvalidated).

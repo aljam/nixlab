@@ -19,4 +19,10 @@
 
   modules.features.power-profiles.enable = true;
   services.power-profiles-daemon.enable = lib.mkForce true;
+
+  # Fingerprint login. Only useful if the laptop has a reader that libfprint
+  # supports: check `lsusb`, then `fprintd-list $USER` after a rebuild. Enrol
+  # with `fprintd-enroll`. PAM treats a fingerprint as sufficient, so the
+  # password still works everywhere.
+  services.fprintd.enable = true;
 }

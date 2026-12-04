@@ -35,6 +35,7 @@ Differences from `navi`:
 | CPU governor | `performance` | same |
 | Thermal | `thermald` forced on in `hosts/oryx/gaming.nix` | `lib.mkForce true` |
 | Shader cache | `__GL_SHADER_DISK_CACHE_SIZE` set to 10 GiB | `hosts/oryx/gaming.nix` |
+| Fingerprint login | `services.fprintd`. Inert unless the laptop has a reader that libfprint supports; check `lsusb` before relying on it | `hosts/oryx/configuration.nix` |
 | No AMD tuning, no `huggingface-cli` | | |
 
 ## Power and thermal management

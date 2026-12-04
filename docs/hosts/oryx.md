@@ -31,7 +31,7 @@ Differences from `navi`:
 | Setting | oryx | Source |
 |---|---|---|
 | GPU stack | NVIDIA proprietary driver (`open = false`), `modesetting`, PRIME sync with Intel and NVIDIA bus IDs, `nouveau` blacklisted, `nvidia-drm.modeset=1`, preserved video memory | `modules/hardware/system76-laptop.nix` |
-| Vendor tooling | `hardware.system76` kernel modules, firmware daemon and power daemon; `services.fwupd`; `system76-scheduler` | same |
+| Vendor tooling | `hardware.system76` kernel modules, firmware daemon and power daemon; `system76-scheduler`. `services.fwupd` now comes from `desktop-node.nix`, shared with navi | same |
 | CPU governor | `performance` | same |
 | Thermal | `thermald` forced on in `hosts/oryx/gaming.nix` | `lib.mkForce true` |
 | Shader cache | `__GL_SHADER_DISK_CACHE_SIZE` set to 10 GiB | `hosts/oryx/gaming.nix` |

@@ -39,7 +39,6 @@
   hardware.system76.firmware-daemon.enable = true;
   hardware.system76.power-daemon.enable = true;
 
-  services.fwupd.enable = true;
   services.system76-scheduler.enable = true;
   services.thermald.enable = false;
   services.power-profiles-daemon.enable = false;

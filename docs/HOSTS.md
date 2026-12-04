@@ -91,6 +91,7 @@ Defined in `modules/roles/desktop-node.nix` plus `desktopModules` in `flake.nix`
 | Backups | Restic job `home-directories` for `/home` to a local repository on the same machine; `backup-assurance` metrics |
 | Monitoring | Node exporter scraped over Tailscale; `tailscale-health` |
 | Hardware keys | `yubikey.nix` |
+| Firmware and controls | `services.fwupd` (LVFS firmware updates), `brightnessctl`, `playerctl` |
 | Other | VirtualBox, Packet Tracer, Gen1Recomp, OpenCode secret (`opencode-secret.nix`), libvirt GUI, developer tools |
 | Policy | `security-policy.nix` asserts that gaming software is never enabled on a `roles.server` host |
 

@@ -113,13 +113,15 @@ in
       description = "Source IP addresses allowed to reach the Inkling inference API.";
     };
 
-    # Use 56K context. The 48K configuration is stable with the rebalanced
-    # 1,3 GPU split, leaving substantial VRAM headroom on both P40s. 56K is
-    # the next conservative increase and retains a safety margin for CUDA
-    # overhead and KV-cache allocation.
+    # Use 96K context. With the experts of the first six layers on the CPU
+    # (`cpuMoeLayers`), the P40s used 11.2 GiB and 14.7 GiB at 56K, leaving
+    # 13.4 GiB and 9.9 GiB free. 96K is a conservative step that still keeps
+    # at least 3 GiB free on the busier GPU in the worst case estimated in
+    # docs/code-reviews/2026-12-04-inkling-context-96k.md. Lower it to 57344
+    # if the unit fails to start with a CUDA out-of-memory error.
     contextLength = lib.mkOption {
       type = lib.types.int;
-      default = 57344;
+      default = 98304;
       description = "Context window size in tokens.";
     };
 

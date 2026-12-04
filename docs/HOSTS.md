@@ -55,7 +55,7 @@ Defined once in `modules/roles/common.nix`, `commonModules` in `flake.nix` and `
 | Secrets | sops-nix, per-file recipients, mode `0400` enforced | `sops.nix`, [Secrets](SECRETS.md) |
 | Binary caches | Five caches with paired public keys | `nix-cache.nix`, [Cachix](../CACHIX.md) |
 | Garbage collection | Sunday 03:00, keep 4 generations and 14 days (desktops: 8 and 30 days) | `nix-gc/` |
-| Auto-upgrade | `github:Aljam/nixlab`, 04:00 plus up to 30 minutes, no reboot, assertions prevent disabling | `automatic-updates.nix` |
+| Auto-upgrade | `github:Aljam/nixlab/release`, 04:00 plus up to 30 minutes, no reboot, assertions prevent disabling | `automatic-updates.nix` |
 | Journal shipping | Alloy to Loki on `r730xd`, plaintext HTTP, enabled by default | `log-agent.nix`, `common.nix` |
 | Audit | Kernel audit, `auditd`, persistent journal | `audit-logging.nix` |
 | Security policy | Assertions for secret owners, proxy ports, bind addresses, sudo | `security-policy.nix` |

@@ -24,14 +24,15 @@ There are two independent ways a host moves to a new revision. Both end in `nixo
 
 | Path | Trigger | Scope | Revision | Source |
 |---|---|---|---|---|
-| Nightly pull | `nixos-upgrade.timer` on every host at 04:00 plus up to 30 minutes | All five hosts, automatically | Whatever `main` contains at that moment | `modules/features/automatic-updates.nix` |
+| Nightly pull | `nixos-upgrade.timer` on every host at 04:00 plus up to 30 minutes | All five hosts, automatically | The `release` branch: the newest `main` commit whose CI run passed | `modules/features/automatic-updates.nix` |
 | Operator push | `nix run .#deploy` from a trusted machine | `r820`, `r730`, `r730xd` by default, or the hosts you name | The commit that equals `HEAD` and the tip of `origin/main` | `flake.nix` apps `deploy`, `deploy-plan` |
 
 Consequences you have to plan for:
 
-- Merging to `main` is already a deployment: within about a day every host rebuilds from it. The manual path only makes it happen sooner and in a controlled order.
+- Merging to `main` is already a deployment: once CI passes on the merge commit it becomes `release`, and within about a day every host rebuilds from it. The manual path only makes it happen sooner and in a controlled order.
 - The nightly job never reboots (`allowReboot = false`) and the assertions forbid changing that. Kernel, initrd and some unit changes wait for the next manual reboot.
-- Rolling a single host back does not stick: the next nightly run rebuilds from `main` again. Revert on `main` as well ([Roll back](#roll-back)).
+- Rolling a single host back does not stick: the next nightly run rebuilds from `release` again. Revert on `main` as well ([Roll back](#roll-back)), and wait for CI to promote the revert.
+- An operator push of a `main` commit that CI has not promoted yet is replaced at 04:00 by the older `release` until CI finishes.
 - Desktops (`navi`, `oryx`) are not in the `deploy` host list. They get the nightly pull and are otherwise rebuilt locally with `nixos-rebuild`.
 
 Operator push is revision-pinned, not branch-pinned. The deploy app sends a 40-character commit hash, and the host independently checks that the hash is the current tip of `refs/heads/main` on `https://github.com/Aljam/nixlab.git` before it rebuilds.
@@ -148,7 +149,7 @@ sudo nix-env --list-generations -p /nix/var/nix/profiles/system   # read-only: l
 
 At boot you can also pick an earlier generation from the boot menu.
 
-A rollback is temporary unless `main` changes too. The nightly job will rebuild the host from `main` and undo the rollback. To make a rollback stick, revert the offending commit through a pull request and let CI pass, or deploy the reverted revision. Do not stop `nixos-upgrade.timer` as a long-term measure: the assertions in `automatic-updates.nix` fail any build that disables auto-upgrade, and a manual `systemctl stop` is lost at the next activation.
+A rollback is temporary unless `main` changes too. The nightly job will rebuild the host from `release` and undo the rollback. To make a rollback stick, revert the offending commit through a pull request and let CI pass, or deploy the reverted revision. Do not stop `nixos-upgrade.timer` as a long-term measure: the assertions in `automatic-updates.nix` fail any build that disables auto-upgrade, and a manual `systemctl stop` is lost at the next activation.
 
 Rolling back does not undo state changes. PostgreSQL schema changes, restored backups, and application data migrations stay. Use the restore runbooks for data ([Recovery](RECOVERY.md), [Backups](BACKUPS.md)).
 

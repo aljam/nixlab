@@ -161,7 +161,7 @@ All workflows use `ubuntu-latest`. Third-party actions are pinned to full commit
 
 | Workflow | Trigger | Jobs and gates | Blocks merge? |
 |---|---|---|---|
-| `ci.yml` | PR, push to `main`, manual | `changes` (path filter); `format` (`nix fmt -- --ci`, `continue-on-error: true`); `nix-check` (`nix flake check --no-build`, then evaluates every host `drvPath`; skipped on PRs that touch no Nix-related path); `select-hosts`; `build-hosts` (push and manual only, matrix over the selected hosts, pushes closures to `aljam`); `summary` | Unknown. Branch protection is not visible. `format` is advisory because of `continue-on-error` ([KG-32](KNOWN-GAPS.md#kg-32-ci-gates-are-partly-advisory)) |
+| `ci.yml` | PR, push to `main`, manual | `changes` (path filter); `format` (`nix fmt -- --ci`, `continue-on-error: true`); `nix-check` (`nix flake check --no-build`, then evaluates every host `drvPath`; skipped on PRs that touch no Nix-related path); `select-hosts`; `build-hosts` (push and manual only, matrix over the selected hosts, pushes closures to `aljam`); `summary`; `promote` (push to `main` only, fast-forwards the `release` branch that hosts pull, after `summary` passes) | Unknown. Branch protection is not visible. `format` is advisory because of `continue-on-error` ([KG-32](KNOWN-GAPS.md#kg-32-ci-gates-are-partly-advisory)) |
 | `security.yml` | PR, push to `main`, weekly (Mon 03:23) | `gitleaks`; `security-invariants` (pinned actions, SSH key comments, explicit SOPS rules, recipients, file consistency, usage, host authorisation, `check-security-invariants.py`); `sops-recovery-drill` (`--all`, keyless); `nix` named "Evaluate Nix checks" (`nix flake check --show-trace`, builds all 49 checks) | Unknown. The job name "Evaluate Nix checks" is the one PR #932 says the `Protect main` ruleset requires. Unverified |
 | `vm-tests.yml` | Nightly 04:00 UTC, manual | Matrix: `checks.x86_64-linux.monitoring-health`, `packages.x86_64-linux.firewall-isolation`, `packages.x86_64-linux.admin-isolation`. 45-minute timeout, `fail-fast: false` | No. Runs after merge |
 | `cache-warm.yml` | Manual | Builds and pushes all five host closures | No |
@@ -199,7 +199,7 @@ What no workflow validates, so reviewers have to:
 
 | Gap | Why it matters |
 |---|---|
-| Pull requests never build a host | A PR can evaluate cleanly and still fail to build, for example a package that does not compile. `build-hosts` runs only after merge, and the nightly upgrade then tries the same revision on every host |
+| Pull requests never build a host | A PR can evaluate cleanly and still fail to build, for example a package that does not compile. `build-hosts` runs only after merge. The nightly upgrade pulls `release`, which moves to a commit only after its `build-hosts` run passes |
 | Nothing deploys to a real host | Activation, service start order, secret decryption with real keys and hardware interaction (GPUs, IPMI fans, ZFS) are untested. VM tests approximate service logic only |
 | Several checks pass vacuously | `restic-replication` runs against a module enabled nowhere. Other checks only inspect hosts that enable a feature ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
 | One test file is unregistered (`audit-runtime-validation.nix`) | See [above](#test-files-that-are-not-registered) |

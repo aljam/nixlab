@@ -69,7 +69,7 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 | `security-policy.nix` | Imported means enabled | Cross-cutting assertions (see [below](#security-modules-and-assertions)); declares `roles.server.enable` and `roles.security.sopsExpectedOwners` | |
 | `systemd-hardening.nix` | Imported means enabled | Sandbox baseline for units listed in `roles.security.systemdHardenedServices`, asserts every listed unit exists | |
 | `audit-logging.nix` | Imported means enabled | Kernel audit and `auditd`; persistent journal with `SystemMaxUse=2G`, `KeepFree=1G`, `MaxRetentionSec=30day` | |
-| `automatic-updates.nix` | Imported means enabled | `system.autoUpgrade` from `github:Aljam/nixlab` at 04:00 with 30 minutes random delay, no reboot | Assertions forbid disabling it and enabling reboots. See [Updates](UPDATES.md) |
+| `automatic-updates.nix` | Imported means enabled | `system.autoUpgrade` from `github:Aljam/nixlab/release` at 04:00 with 30 minutes random delay, no reboot | Assertions forbid disabling it and enabling reboots. See [Updates](UPDATES.md) |
 | `nix-cache.nix` | Imported means enabled | Five trusted substituters and keys (cache.nixos.org, aljam, nix-community, nix-gaming, hyprland) with assertions for duplicates and non-HTTPS URLs | [Cachix and builds](../CACHIX.md) |
 | `deploy-user.nix` | Added in `flake.nix` | Dedicated `deploy` user and the forced-command `deploy-rebuild` path | Options under `roles.security.deployUser`; see [Deployment](DEPLOYMENT.md) |
 | `networking-options.nix` | Imported means enabled | Fleet address model, domains, ports (see [helpers](#shared-arguments-and-helpers)) | |

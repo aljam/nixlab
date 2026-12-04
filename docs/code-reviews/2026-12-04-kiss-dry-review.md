@@ -139,6 +139,8 @@ Left alone and not mentioned by the owner: `modules/features/restic-replication.
 
 Kept on purpose: the Prometheus scrape job `haproxy` (192.168.1.1:8404, set in `hosts/r730xd`) and `modules/features/prometheus/rules/haproxy-rules.yml` (5 alerts) are live monitoring of pfSense's HAProxy and are unrelated to the dashboard module removed in #937. The owner confirmed this monitoring is sound.
 
+#935 (pgAdmin) cannot pass CI yet: `scripts/check-sops-usage.py` fails because `pgadmin.nix` was the only module that named `secrets/database.yaml`, so after the removal the encrypted file is unreferenced. It needs the owner to delete that file and its `.sops.yaml` rule (after checking it holds nothing else), plus the entries for it in `scripts/sops_policy.py` and `modules/features/sops.nix`. No pull request touches secrets.
+
 Follow-ups for the owner after merging (secrets are not touched by any pull request): remove `smtp_relay_password` and `mail_password_aljam` (#933) and `pgadmin_password` in `secrets/database.yaml` (#935) with `sops`, update `docs/SECRETS.md`, `docs/runbooks/sops-secret-compromise.md` and the comment at `.sops.yaml:30`, and delete leftover state such as `/var/lib/pawtunes` and Syncthing state on the desktops.
 
 ### R-K2: `deploy-status` is dead and broken (LOW), pull request #926
@@ -160,7 +162,9 @@ Follow-ups for the owner after merging (secrets are not touched by any pull requ
 
 ## Pull requests from this review
 
-All are drafts. None are merged. The original run limit of five pull requests was exceeded at the owner's explicit request.
+All were opened as drafts. The original run limit of five pull requests was exceeded at the owner's explicit request.
+
+Status on 2026-12-04, after the owner's go-ahead for the batch of changes that leave every host build unchanged: merged with squash into `main` in the order #918, #919, #923, #931, #921, #934, #936, #937, #915, #938, #929, #933, #926, and this document (#920). #926 needed one conflict resolution after #918 was squash-merged (its branch kept its own `flake.nix`); the result differs from `main` only by the deploy-status removal. Still open: #922, #925, #927, #928, #939 and #940, which change what hosts run or the alert rules and wait for validation on the hosts, and #935, which is held (see R-K1).
 
 | PR | Branch | Concern |
 | --- | --- | --- |

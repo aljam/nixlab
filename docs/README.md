@@ -2,7 +2,7 @@
 
 Start with the [repository README](../README.md) for the overview. This page lists every document under `docs/`, says which one is authoritative for each topic, and marks the ones that are placeholders or have known problems.
 
-Documentation describes `main` at `ef21bcc` from static reading. Behaviour proposed by open pull requests is collected in [Pending changes](PENDING-CHANGES.md).
+Documentation describes `main` at `abb49ec` from static reading. Behaviour proposed by open pull requests is collected in [Pending changes](PENDING-CHANGES.md).
 
 ## Contents
 

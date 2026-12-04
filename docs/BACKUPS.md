@@ -1,6 +1,6 @@
 # Backups
 
-What is backed up, where it is stored, how it is verified and how to restore it. Every statement is derived from the code at `main` (`ef21bcc`).
+What is backed up, where it is stored, how it is verified and how to restore it. Every statement is derived from the code at `main` (`abb49ec`).
 
 Key fact: every Restic repository is on the host it protects. Nothing is copied off-host on `main` ([KG-04](KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)). A single-host failure, ransomware or an operator mistake can destroy data and backup together.
 

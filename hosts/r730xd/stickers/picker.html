@@ -68,12 +68,15 @@
         img.src = s.display || s.url;
         img.width = 64;
         img.title = s.title;
+        const ext = (s.display || s.url).split(".").pop().toLowerCase();
+        const mimetype = ext === "gif" ? "image/gif" : (ext === "jpg" || ext === "jpeg") ? "image/jpeg" : "image/png";
+        const filename = `${s.id}.${ext}`;
         img.addEventListener("click", () => sendSticker({
           url: s.url,
-          info: { mimetype: "image/png" },
+          info: { mimetype },
           body: s.title,
           id: s.id,
-          filename: s.id + ".png",
+          filename,
         }));
         grid.appendChild(img);
       }

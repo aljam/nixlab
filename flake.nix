@@ -239,6 +239,43 @@
         "r730"
         "r730xd"
       ];
+
+      # Guard shared by every deploy app: refuse to continue unless the working
+      # tree is clean and HEAD is the tip of origin/main, run the flake checks,
+      # and resolve the target hosts into `hosts` (default: all deploy hosts).
+      deployPreflight = ''
+        set -euo pipefail
+
+        deployKey="''${NIXLAB_DEPLOY_KEY:-$HOME/.ssh/nixlab_deploy}"
+        known_hosts=(${lib.concatStringsSep " " deployHosts})
+
+        if [[ -n "$(git status --porcelain)" ]]; then
+          echo "Refusing to deploy: Git working tree is dirty." >&2
+          echo "Commit or stash changes, then retry." >&2
+          exit 1
+        fi
+
+        rev="$(git rev-parse HEAD)"
+
+        if [[ ! "$rev" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "Refusing to deploy: unable to resolve a full commit SHA." >&2
+          exit 1
+        fi
+
+        git fetch --quiet origin
+        if [[ "$rev" != "$(git rev-parse origin/main)" ]]; then
+          echo "Refusing to deploy: HEAD ($rev) is not the tip of origin/main" >&2
+          exit 1
+        fi
+
+        echo "==> Running flake checks"
+        nix --extra-experimental-features 'nix-command flakes' flake check --show-trace
+
+        hosts=("$@")
+        if (( ''${#hosts[@]} == 0 )); then
+          hosts=("''${known_hosts[@]}")
+        fi
+      '';
     in
     {
       formatter.${system} = pkgs.nixfmt-tree;
@@ -257,38 +294,7 @@
           type = "app";
           meta.description = "Deploy a pushed revision of this flake to one or more hosts.";
           program = "${pkgs.writeShellScript "deploy-all" ''
-            set -euo pipefail
-
-            deployKey="''${NIXLAB_DEPLOY_KEY:-$HOME/.ssh/nixlab_deploy}"
-            known_hosts=(${lib.concatStringsSep " " deployHosts})
-
-            if [[ -n "$(git status --porcelain)" ]]; then
-              echo "Refusing to deploy: Git working tree is dirty." >&2
-              echo "Commit or stash changes, then retry." >&2
-              exit 1
-            fi
-
-            rev="$(git rev-parse HEAD)"
-
-            if [[ ! "$rev" =~ ^[0-9a-f]{40}$ ]]; then
-              echo "Refusing to deploy: unable to resolve a full commit SHA." >&2
-              exit 1
-            fi
-
-            git fetch --quiet origin
-            if [[ "$rev" != "$(git rev-parse origin/main)" ]]; then
-              echo "Refusing to deploy: HEAD ($rev) is not the tip of origin/main" >&2
-              exit 1
-            fi
-
-            echo "==> Running flake checks"
-            nix --extra-experimental-features 'nix-command flakes' flake check --show-trace
-
-            hosts=("$@")
-            if (( ''${#hosts[@]} == 0 )); then
-              hosts=("''${known_hosts[@]}")
-            fi
-
+            ${deployPreflight}
             for host in "''${hosts[@]}"; do
               echo "==> Deploying ''${host} @ ''${rev}"
               ssh -i "$deployKey" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "deploy-rebuild switch ''${rev}"
@@ -300,38 +306,7 @@
           type = "app";
           meta.description = "Validate and print the hosts that deploy would target without connecting or switching.";
           program = "${pkgs.writeShellScript "deploy-plan" ''
-            set -euo pipefail
-
-            deployKey="''${NIXLAB_DEPLOY_KEY:-$HOME/.ssh/nixlab_deploy}"
-            known_hosts=(${lib.concatStringsSep " " deployHosts})
-
-            if [[ -n "$(git status --porcelain)" ]]; then
-              echo "Refusing to deploy: Git working tree is dirty." >&2
-              echo "Commit or stash changes, then retry." >&2
-              exit 1
-            fi
-
-            rev="$(git rev-parse HEAD)"
-
-            if [[ ! "$rev" =~ ^[0-9a-f]{40}$ ]]; then
-              echo "Refusing to deploy: unable to resolve a full commit SHA." >&2
-              exit 1
-            fi
-
-            git fetch --quiet origin
-            if [[ "$rev" != "$(git rev-parse origin/main)" ]]; then
-              echo "Refusing to deploy: HEAD ($rev) is not the tip of origin/main" >&2
-              exit 1
-            fi
-
-            echo "==> Running flake checks"
-            nix --extra-experimental-features 'nix-command flakes' flake check --show-trace
-
-            hosts=("$@")
-            if (( ''${#hosts[@]} == 0 )); then
-              hosts=("''${known_hosts[@]}")
-            fi
-
+            ${deployPreflight}
             echo "==> Deployment plan"
             echo "Revision: ''${rev}"
             echo "Hosts:"
@@ -346,38 +321,7 @@
           type = "app";
           meta.description = "Report whether deploy hosts are running the current main revision without switching.";
           program = "${pkgs.writeShellScript "deploy-status" ''
-            set -euo pipefail
-
-            deployKey="''${NIXLAB_DEPLOY_KEY:-$HOME/.ssh/nixlab_deploy}"
-            known_hosts=(${lib.concatStringsSep " " deployHosts})
-
-            if [[ -n "$(git status --porcelain)" ]]; then
-              echo "Refusing to deploy: Git working tree is dirty." >&2
-              echo "Commit or stash changes, then retry." >&2
-              exit 1
-            fi
-
-            rev="$(git rev-parse HEAD)"
-
-            if [[ ! "$rev" =~ ^[0-9a-f]{40}$ ]]; then
-              echo "Refusing to deploy: unable to resolve a full commit SHA." >&2
-              exit 1
-            fi
-
-            git fetch --quiet origin
-            if [[ "$rev" != "$(git rev-parse origin/main)" ]]; then
-              echo "Refusing to deploy: HEAD ($rev) is not the tip of origin/main" >&2
-              exit 1
-            fi
-
-            echo "==> Running flake checks"
-            nix --extra-experimental-features 'nix-command flakes' flake check --show-trace
-
-            hosts=("$@")
-            if (( ''${#hosts[@]} == 0 )); then
-              hosts=("''${known_hosts[@]}")
-            fi
-
+            ${deployPreflight}
             for host in "''${hosts[@]}"; do
               if running="$(ssh -i "$deployKey" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "nixos-version --configuration-revision" 2>/dev/null)"; then
                 if [[ "$running" == "$rev" ]]; then

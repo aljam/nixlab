@@ -65,6 +65,18 @@
 
   programs.kdeconnect.enable = true;
 
+  # Firmware updates from LVFS for UEFI, SSDs, docks and peripherals:
+  # `fwupdmgr refresh && fwupdmgr update`. Lives here, not in a hardware
+  # module, so every desktop gets it.
+  services.fwupd.enable = true;
+
+  # Backlight and media-player control from the CLI. WirePlumber needs no entry:
+  # `audio.nix` enables PipeWire, and WirePlumber follows it by default.
+  environment.systemPackages = with pkgs; [
+    brightnessctl
+    playerctl
+  ];
+
   modules.features.power-profiles.enable = true;
 
   modules.features.opencodeSecret.enable = true;

@@ -8,8 +8,8 @@ Review order follows `AGENTS.md`: security first, then KISS, then DRY. Scope: th
 
 | ID | Severity | Type | Title | Status |
 | --- | --- | --- | --- | --- |
-| F1 | MEDIUM | Security | Secure Boot: key handling, upgrade ordering and untested kernel stub | Draft [#960](https://github.com/aljam/nixlab/pull/960), on hold until keys exist |
-| F2 | MEDIUM | Correctness | `fprintd` requested for hardware that probably has no reader | Draft [#959](https://github.com/aljam/nixlab/pull/959), on hold |
+| F1 | MEDIUM | Security | Secure Boot: key handling, upgrade ordering and untested kernel stub | Draft [#960](https://github.com/aljam/nixlab/pull/960) for `navi`, stacked draft [#965](https://github.com/aljam/nixlab/pull/965) for `oryx`. Merge each after `sbctl create-keys` has run on that host |
+| F2 | MEDIUM | Correctness | `fprintd` requested for hardware that has no reader | Closed: `lsusb` on `oryx` shows no fingerprint device ([#959](https://github.com/aljam/nixlab/pull/959)) |
 | F3 | LOW | KISS | `fwupd` lived in the System76 hardware module, so `navi` had none | Draft [#957](https://github.com/aljam/nixlab/pull/957) |
 | F4 | LOW | KISS | `poweralertd` has no notification daemon in the Hyprland session and overlaps Plasma alerts | Draft [#958](https://github.com/aljam/nixlab/pull/958) |
 | F5 | INFO | Correctness | WirePlumber and UPower are already enabled | No change needed |
@@ -25,15 +25,15 @@ Review order follows `AGENTS.md`: security first, then KISS, then DRY. Scope: th
   - If the change merges before `sbctl create-keys` runs on `navi`, the nightly upgrade fails at the bootloader step. The machine stays on its old generation.
   - The Lanzaboote stub has not been booted with the CachyOS kernel. The kernel config has `CONFIG_EFI_STUB=y` and lockdown does not appear to be forced on, so unsigned modules such as VirtualBox should still load, but that needs a boot to confirm.
   - Lanzaboote installs files but creates no firmware boot entry, so the firmware can keep booting stale GRUB.
-  - `oryx` runs System76 Open Firmware, whose Secure Boot interface upstream says [should not be relied on for security](https://github.com/system76/firmware-open/blob/master/docs/uefi.md). The exact model is unknown.
-- Fix ([#960](https://github.com/aljam/nixlab/pull/960)): a `modules.features.secureBoot.enable` feature, enabled on `navi` only. The runbook creates the keys before the merge, boots signed systemd-boot with Secure Boot still off to test the stub, and only then enrols keys. A new evaluation check, `secure-boot`, asserts the boot stack is consistent and the keys are not in the Nix store.
-- Left open: disk encryption, firmware password (a manual step), `oryx`.
+  - `oryx` runs System76 Open Firmware, whose Secure Boot interface upstream says [should not be relied on for security](https://github.com/system76/firmware-open/blob/master/docs/uefi.md). The model is an Oryx Pro oryp11 (confirmed with `dmidecode`). Its NVIDIA modules are unsigned, and `hardware.system76.firmware-daemon` stages firmware updates as an EFI program that may not boot under custom keys.
+- Fix ([#960](https://github.com/aljam/nixlab/pull/960)): a `modules.features.secureBoot.enable` feature, enabled on `navi` in [#960](https://github.com/aljam/nixlab/pull/960) and on `oryx` in the stacked [#965](https://github.com/aljam/nixlab/pull/965), so each host changes in its own pull request. The runbook creates the keys before the merge, boots signed systemd-boot with Secure Boot still off to test the stub, and only then enrols keys. A new evaluation check, `secure-boot`, asserts the boot stack is consistent and the keys are not in the Nix store.
+- Left open: disk encryption, firmware password (a manual step).
 
 ## F2. MEDIUM: `fprintd` without a reader
 
-- Evidence: the [ArchWiki page for Oryx Pro 6 to 8](https://wiki.archlinux.org/title/System76_Oryx_Pro) marks the fingerprint reader as absent. The model of `oryx` is not recorded in this repository.
+- Evidence: the [ArchWiki page for Oryx Pro 6 to 8](https://wiki.archlinux.org/title/System76_Oryx_Pro) marks the fingerprint reader as absent. `lsusb` on `oryx` listed only root hubs, a Chicony camera and the Intel Bluetooth adapter.
 - Impact: harmless if no reader exists (PAM falls through to the password). `services.fprintd` also turns on fingerprint authentication for `sudo`, the login manager and the lock screen, which lowers the bar for anyone who can lift a print.
-- Fix ([#959](https://github.com/aljam/nixlab/pull/959)): host-only, flagged HOLD. Run `lsusb` on `oryx` first. Close the pull request if there is no reader.
+- Fix: none. [#959](https://github.com/aljam/nixlab/pull/959) was closed because no reader exists. Revisit only if a USB fingerprint reader is added.
 
 ## F3. LOW: `fwupd` placement
 

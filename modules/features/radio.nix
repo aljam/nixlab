@@ -184,6 +184,7 @@ in
                 ("RADIO_DJ", m["dj"] ?? "")
               ],
               rwdirs = ["/run/radio"],
+              synchronous = false,
               "${nowPlayingScript}"
             )
           )

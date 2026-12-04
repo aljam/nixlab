@@ -1,31 +1,38 @@
-# Code review: radio playlist generation
+# Code review: radio playlist generation and Liquidsoap compatibility
 
 ## Scope
 
-Fixes `liquidsoap-radio.service` failing in `ExecStartPre` when the all-music playlist generation pipeline produces no matches.
+Fixes `liquidsoap-radio.service` startup failures caused by playlist generation and a Liquidsoap 2.4.6 API compatibility issue.
 
-## Problem
+## Problems
 
-The previous script used:
+1. The original all-music playlist pipeline used:
 
 ```sh
 find ... | grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | sort > /run/radio/all-music.m3u
 ```
 
-With `set -euo pipefail`, GNU `grep` exits `1` when it finds no matching files. That makes the `ExecStartPre` control process fail before Liquidsoap starts, causing repeated restarts and eventually `start-limit-hit`.
+With `set -euo pipefail`, GNU `grep` exits `1` when no files match. That fails `ExecStartPre`, causing repeated service restarts and `start-limit-hit`.
 
-## Change
+2. Liquidsoap 2.4.6 requires the `synchronous` argument for `process.run`. The generated `publish()` function called `process.run` without it, producing:
+
+```text
+Error 15: Missing arguments in function application: synchronous : bool.
+```
+
+## Changes
 
 - Filter supported audio extensions directly with `find` rather than relying on `grep`.
 - Keep the generated playlist at `/run/radio/all-music.m3u`.
 - Fail with an explicit diagnostic when no supported audio files are found.
+- Pass `synchronous = false` to `process.run` so now-playing metadata updates do not block the streaming pipeline.
 
 ## Security and operational review
 
 - No new network exposure; Icecast remains bound to `127.0.0.1`.
 - No secret handling changes.
 - The explicit empty-library check preserves fail-fast behavior while making the cause visible in systemd logs.
-- Station directories remain read directly by Liquidsoap; this change only makes the fallback all-music playlist generation deterministic.
+- Station directories remain read directly by Liquidsoap; these changes only affect fallback playlist generation and metadata callback compatibility.
 
 ## Validation
 
@@ -39,7 +46,7 @@ journalctl -u liquidsoap-radio.service -n 100 --no-pager
 curl -fsS http://127.0.0.1:8000/status.xsl | grep -E 'Mount|stream|vaporwave|eurobeat'
 ```
 
-If the media library is genuinely empty or unavailable, the service should now fail with:
+If the media library is genuinely empty or unavailable, the service should fail with:
 
 ```text
 radio: no supported audio files found under /mnt/media/music

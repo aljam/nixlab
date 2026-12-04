@@ -13,13 +13,24 @@ let
 
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
-    ${pkgs.findutils}/bin/find ${cfg.musicDir} -type f | ${pkgs.gnugrep}/bin/grep -E '\\.(mp3|wav|flac|ogg|m4a)$' | ${pkgs.coreutils}/bin/sort > /run/radio/all-music.m3u
+
+    find ${cfg.musicDir} -type f \
+      \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \) \
+      | sort > /run/radio/all-music.m3u
+
+    if [ "$(wc -l < /run/radio/all-music.m3u)" -eq 0 ]; then
+      echo "radio: no supported audio files found under ${cfg.musicDir}" >&2
+      exit 1
+    fi
   '';
 
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
       ${name}Stream = mksafe(playlist("${directory}"))
-      ${name}Stream.on_metadata(fun (m) -> publish("${name}", m))
+      ${name}Stream.on_metadata(
+        synchronous = false,
+        fun (m) -> publish("${name}", m)
+      )
 
       output.icecast(
         %mp3(bitrate = 320),
@@ -37,7 +48,10 @@ let
 
   defaultOutput = ''
     defaultStream = mksafe(playlist("/run/radio/all-music.m3u"))
-    defaultStream.on_metadata(fun (m) -> publish("default", m))
+    defaultStream.on_metadata(
+      synchronous = false,
+      fun (m) -> publish("default", m)
+    )
 
     output.icecast(
       %mp3(bitrate = 320),

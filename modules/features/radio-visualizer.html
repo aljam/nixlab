@@ -186,6 +186,28 @@
       return artist && title ? `${artist} — ${title}` : (title || artist || "");
     }
 
+    // Name the station and track for OS media controls: KDE Connect reads this through
+    // MPRIS, and a phone passes it to a Bluetooth car stereo. The album is the station
+    // name used by the playlists and stream headers.
+    let mediaKey = "";
+
+    function updateMediaSession(entry = {}) {
+      if (!("mediaSession" in navigator)) return;
+
+      const station = currentStation === "all-music" ? "All Music" : currentStation;
+      const metadata = {
+        title: entry.title?.trim() || `Derezzed Radio - ${station}`,
+        artist: entry.artist?.trim() || "Derezzed Radio",
+        album: `Derezzed Radio - ${station}`,
+      };
+
+      // The page polls every 5 s; only touch the OS notification when something changed.
+      const key = JSON.stringify(metadata);
+      if (key === mediaKey) return;
+      mediaKey = key;
+      navigator.mediaSession.metadata = new MediaMetadata(metadata);
+    }
+
     function metadataUrls(station) {
       const prefix = station === "all-music" ? "" : `/${station}`;
       return {
@@ -257,6 +279,7 @@
       currentStation = station;
       playlistLink.href = station === "all-music" ? "/all-music.m3u" : `/${station}.m3u`;
 
+      updateMediaSession();
       refreshMetadata();
 
       if (wantPlaying) connect();
@@ -301,6 +324,7 @@
 
           const dj = metadata.dj?.trim();
 
+          updateMediaSession(metadata);
           trackElement.textContent = formatTrack(metadata) || "Derezzed Radio";
           djElement.textContent = dj ? `DJ: ${dj}` : "";
         })

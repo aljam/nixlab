@@ -15,23 +15,40 @@ let
     builtins.toJSON (lib.mapAttrsToList (name: _: name) radioStations)
   );
 
+  # Extended M3U with the station name as both playlist and entry title. The title
+  # is ASCII and matches the Icecast stream name, so players that show the playlist
+  # entry, the stream headers or the in-stream title all agree. VLC splits
+  # "Artist - Title" at the hyphen, so it shows Derezzed Radio / station.
+  mkPlaylist =
+    {
+      file,
+      label,
+      mount,
+    }:
+    pkgs.writeText file ''
+      #EXTM3U
+      #PLAYLIST:Derezzed Radio - ${label}
+      #EXTINF:-1,Derezzed Radio - ${label}
+      https://radio.${config.networking.myDomain}/${mount}
+    '';
+
   # One downloadable M3U per station; it points at that station's Icecast
   # mount so music apps and players open the selected genre directly.
   stationPlaylists = lib.mapAttrs (
     name: _:
-    pkgs.writeText "${name}.m3u" ''
-      #EXTM3U
-      #EXTINF:-1,Derezzed Radio — ${name}
-      https://radio.${config.networking.myDomain}/${name}
-    ''
+    mkPlaylist {
+      file = "${name}.m3u";
+      label = name;
+      mount = name;
+    }
   ) radioStations;
 
   # The combined-library playlist points at the legacy /stream mount.
-  allMusicPlaylist = pkgs.writeText "all-music.m3u" ''
-    #EXTM3U
-    #EXTINF:-1,Derezzed Radio — All Music
-    https://radio.${config.networking.myDomain}/stream
-  '';
+  allMusicPlaylist = mkPlaylist {
+    file = "all-music.m3u";
+    label = "All Music";
+    mount = "stream";
+  };
 
   listenAddress = config.networking.servicesBindAddress;
   nowPlayingDir = "/run/radio";

@@ -13,6 +13,14 @@
     # Enabling Home Manager's systemd integration would conflict with UWSM.
     systemd.enable = false;
 
+    home.packages = with pkgs; [
+      wl-clipboard
+      cliphist
+      grim
+      slurp
+      wlogout
+    ];
+
     settings = {
       monitor = ",preferred,auto,1";
 
@@ -81,7 +89,7 @@
       bind = [
         "$mainMod, Return, exec, kitty"
         "$mainMod, Q, killactive"
-        "$mainMod, M, exit"
+        "$mainMod, M, exec, wlogout"
         "$mainMod, E, exec, dolphin"
         "$mainMod, V, togglefloating"
         "$mainMod, P, pseudo"
@@ -109,6 +117,8 @@
         "$mainMod SHIFT, 7, movetoworkspace, 7"
         "$mainMod SHIFT, 8, movetoworkspace, 8"
         "$mainMod SHIFT, 9, movetoworkspace, 9"
+        "$mainMod, Print, exec, grim -g "$(slurp)" - | wl-copy"
+        "$mainMod SHIFT, Print, exec, grim - | wl-copy"
         "$mainMod, mouse_down, workspace, e+1"
         "$mainMod, mouse_up, workspace, e-1"
       ];
@@ -122,6 +132,7 @@
         "float,class:^(kdenlive)$"
         "float,class:^(blueman-manager)$"
         "float,class:^(nm-connection-editor)$"
+        "float,class:^(wlogout)$"
       ];
     };
   };

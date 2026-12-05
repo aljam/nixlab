@@ -72,7 +72,10 @@
 
     lanzaboote = {
       url = "github:nix-community/lanzaboote/v1.2.0";
-      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nix-alias-browser = {
+      url = "github:rezadoz/nix-alias-browser";
     };
   };
 
@@ -173,9 +176,11 @@
         ./modules/features/baloo-portal-compat.nix
         ./modules/features/streamdeck.nix
         ./modules/features/hyprland.nix
+        ./modules/features/nix-alias-browser.nix
 
         {
           features.streamdeck.enable = true;
+          modules.features.nixAliasBrowser.enable = true;
 
           modules.features.nix-gc = {
             retention = {

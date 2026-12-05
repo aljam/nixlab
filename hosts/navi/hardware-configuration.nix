@@ -26,8 +26,15 @@
   boot.kernelModules = [ ];
   boot.extraModulePackages = [ ];
 
+  # LUKS2 containers. The UUIDs are the ones given to `cryptsetup luksFormat
+  # --uuid` in docs/runbooks/desktop-luks-reinstall.md.
+  boot.initrd.luks.devices = {
+    cryptroot.device = "/dev/disk/by-uuid/623c9215-9115-490f-a6db-af328ac799f2";
+    cryptswap.device = "/dev/disk/by-uuid/e34fd448-69a3-42ce-ae85-d0356dd11740";
+  };
+
   fileSystems."/" = {
-    device = "/dev/disk/by-uuid/ed12e4ea-5204-4daf-87b4-944d2f97c5a4";
+    device = "/dev/mapper/cryptroot";
     fsType = "btrfs";
   };
 
@@ -64,9 +71,7 @@
     ];
   };
 
-  swapDevices = [
-    { device = "/dev/disk/by-uuid/369c6748-e2b5-4e5b-995f-4871b64a3b5c"; }
-  ];
+  swapDevices = [ { device = "/dev/mapper/cryptswap"; } ];
 
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 }

@@ -18,7 +18,7 @@ AMD desktop workstation. It is the daily development and gaming machine and the 
 |---|---|
 | Role | `desktop-node` plus `hardware/navi-desktop` |
 | Hardware | AMD CPU with microcode updates enabled, AMD GPU (`programs.corectrl` is enabled), ultra-wide display, UEFI with Lanzaboote Secure Boot (`modules/features/secure-boot.nix`; enabling it in the firmware is a manual procedure, see [`secure-boot.md`](../runbooks/secure-boot.md)). GRUB from `modules/features/boot.nix` is forced off |
-| Disks | Btrfs mounts plus a vfat boot partition and a swap device, declared in `hosts/navi/hardware-configuration.nix`. There is no `disko-config.nix` |
+| Disks | Root Btrfs (holds `/home`) on LUKS2 `cryptroot` and swap on LUKS2 `cryptswap`, both unlocked by one passphrase at boot. A vfat boot partition. `/mnt/Games`, `/mnt/Vidya` and `/mnt/Vault` are separate Btrfs filesystems and are not encrypted. Declared in `hosts/navi/hardware-configuration.nix`. There is no `disko-config.nix`. Reinstall steps: [Encrypt the desktop disks](../runbooks/desktop-luks-reinstall.md) |
 | Entry point | `hosts/navi/configuration.nix` |
 | Deploy | Local `sudo nixos-rebuild switch --flake .#navi`. Not in `deployHosts` |
 | Addresses | Tailscale address `fleet.navi.ip`, LAN address `fleet.navi.lanIp` |

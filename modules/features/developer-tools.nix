@@ -18,6 +18,11 @@
       lazygit
       gh
       delta
+
+      tree
+      procs
+      zip
+      p7zip
     ];
   };
 }

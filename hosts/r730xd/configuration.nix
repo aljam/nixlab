@@ -94,7 +94,6 @@ in
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {
       alias = "${derezzedPack}/";
     };
-
     "/" = {
       alias = "${derezzedPack}/";
     };
@@ -160,6 +159,7 @@ in
 
   modules.features.disk-health = {
     enable = true;
+    autoDiscover = true;
 
     devices = [
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }

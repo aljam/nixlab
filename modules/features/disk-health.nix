@@ -33,6 +33,17 @@ let
       printf '%s%s %s\n' "$metric" "$labels" "$value" >> "$tmp"
     }
 
+    devices_file="$(mktemp)"
+    cp "$DEVICES_FILE" "$devices_file"
+
+    if [[ "''${AUTO_DISCOVER}" == "1" ]]; then
+      ${smartctl} --scan-open --json \
+        | ${jq} -r '.devices[]? | [(.type // "-"), .name] | @tsv' \
+        >> "$devices_file"
+    fi
+
+    sort -u -o "$devices_file" "$devices_file"
+
     while IFS=$'\t' read -r device_type device_path; do
       type_args=""
       if [[ "$device_type" != "-" ]]; then
@@ -54,7 +65,9 @@ let
 
       add_metric disk_health_smart_status \
         "{device=\"$device_label\"}" "$smart_status"
-    done < "$DEVICES_FILE"
+    done < "$devices_file"
+
+    rm -f "$devices_file"
 
     while IFS=$'\t' read -r pool health; do
       case "$health" in
@@ -101,6 +114,16 @@ in
 
   options.modules.features.disk-health = {
     enable = lib.mkEnableOption "SMART and ZFS disk-health monitoring";
+
+    autoDiscover = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Discover SMART-capable devices at exporter runtime with
+        `smartctl --scan-open`. This includes MegaRAID physical disks when the
+        controller exposes them to smartctl.
+      '';
+    };
 
     devices = lib.mkOption {
       type =
@@ -174,6 +197,7 @@ in
 
         Environment = [
           "DEVICES_FILE=${deviceList}"
+          "AUTO_DISCOVER=${if cfg.autoDiscover then "1" else "0"}"
         ];
 
         NoNewPrivileges = true;

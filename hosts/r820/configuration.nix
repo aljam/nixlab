@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -11,6 +12,7 @@
     ../../modules/roles/server-core.nix
     ../../modules/features/libvirt.nix
     ../../modules/features/postgres.nix
+    ../../modules/features/disk-health.nix
   ];
 
   environment.systemPackages = with pkgs; [
@@ -87,4 +89,9 @@
   # Only members of `users` may connect to the Nix daemon. Nobody besides
   # root is a trusted user.
   nix.settings.allowed-users = [ "@users" ];
+
+  modules.features.disk-health = {
+    enable = true;
+    autoDiscover = true;
+  };
 }

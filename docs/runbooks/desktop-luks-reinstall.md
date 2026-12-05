@@ -72,7 +72,7 @@ One new UUID per LUKS container:
 uuidgen   # one per container: navi needs two (root, swap), oryx three (root, home, swap)
 ```
 
-The draft pull requests for the hosts already carry a set of UUIDs and the matching `luksFormat` commands. One host per pull request (`AGENTS.md`). Each changes `hosts/<host>/hardware-configuration.nix` like this:
+The draft pull requests for the hosts ([navi #982](https://github.com/aljam/nixlab/pull/982), [oryx #983](https://github.com/aljam/nixlab/pull/983)) already carry a set of UUIDs and the matching `luksFormat` commands. One host per pull request (`AGENTS.md`). Each changes `hosts/<host>/hardware-configuration.nix` like this:
 
 ```nix
 boot.initrd.luks.devices = {

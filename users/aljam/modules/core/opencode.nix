@@ -40,13 +40,21 @@ let
     exec ${lib.getExe desktopPackage} "$@"
   '';
 
+  # Upstream prod icon (128×128). Compute the hash once with:
+  #   nix-prefetch-url https://raw.githubusercontent.com/anomalyco/opencode/dev/packages/desktop/icons/prod/128x128.png
+  opencodeIcon = pkgs.fetchurl {
+    url = "https://raw.githubusercontent.com/anomalyco/opencode/dev/packages/desktop/icons/prod/128x128.png";
+    sha256 = "0000000000000000000000000000000000000000000000000000"; # replace me
+  };
+
   settings = {
     "$schema" = "https://opencode.ai/config.json";
 
     model = "perplexity-agent/anthropic/claude-sonnet-5-5";
 
+    # Default to auto-accept (allow) everything that is not explicitly denied.
     permission = {
-      "*" = "ask";
+      "*" = "allow";
 
       bash = {
         "git status *" = "allow";
@@ -57,6 +65,12 @@ let
         "git commit *" = "ask";
         "git push *" = "deny";
       };
+    };
+
+    # Keep more of shell/edit output inline so the parts are useful when expanded.
+    tool_output = {
+      max_lines = 5000;
+      max_bytes = 262144;
     };
 
     provider = {
@@ -74,6 +88,10 @@ let
         models = {
           "anthropic/claude-sonnet-5-5" = {
             name = "Claude Sonnet 5.5";
+            # Request reasoning summaries from the provider when available.
+            options = {
+              reasoningSummary = "auto";
+            };
           };
         };
       };
@@ -130,12 +148,15 @@ in
     (lib.hiPrio opencodeDesktop)
   ];
 
+  # Install upstream icon into the hicolor theme so the desktop entry can find it.
+  home.file.".local/share/icons/hicolor/128x128/apps/ai.opencode.desktop.png".source = opencodeIcon;
+
   xdg.desktopEntries.opencode-desktop = {
     name = "OpenCode Desktop";
     genericName = "AI Coding Agent";
     comment = "OpenCode desktop app (launched with API keys loaded)";
     exec = "opencode-desktop %U";
-    icon = "opencode-desktop";
+    icon = "ai.opencode.desktop"; # matches upstream Linux packaging
     terminal = false;
     categories = [
       "Development"

@@ -40,11 +40,10 @@ let
     exec ${lib.getExe desktopPackage} "$@"
   '';
 
-  # Upstream prod icon (128×128). Compute the hash once with:
-  #   nix-prefetch-url https://raw.githubusercontent.com/anomalyco/opencode/dev/packages/desktop/icons/prod/128x128.png
+  # Upstream prod icon (128×128).
   opencodeIcon = pkgs.fetchurl {
     url = "https://raw.githubusercontent.com/anomalyco/opencode/dev/packages/desktop/icons/prod/128x128.png";
-    sha256 = "0000000000000000000000000000000000000000000000000000"; # replace me
+    sha256 = "sha256-nrVtBZgIMHB8i4IisY61DEVQ1nxaN+/7J5NnlftySTg=";
   };
 
   settings = {

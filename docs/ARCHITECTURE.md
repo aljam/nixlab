@@ -80,11 +80,12 @@ There is no Colmena, deploy-rs, devShell, overlay output or NixOS module output 
 
 | Path | Purpose |
 |---|---|
-| `flake.nix` | Inputs, the `mkHost` helper, `nixosConfigurations`, `apps` (`deploy`, `deploy-plan`), `packages` (two VM tests), `checks` (50), `formatter` |
+| `flake.nix` | Inputs, the `mkHost` helper, `nixosConfigurations`, `apps` (`deploy`, `deploy-plan`), `packages` (two VM tests and the installer ISO), `checks` (50), `formatter` |
 | `flake.lock` | Pinned inputs. Currently missing the `pulsemeeter` pin ([KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin)) |
 | `hosts/<host>/` | Host-specific configuration: `configuration.nix`, `hardware-configuration.nix`, `disko-config.nix` (servers with ZFS), `gaming.nix` (desktops), `stickers/` (`r730xd`) |
 | `modules/roles/` | Host archetypes: `common.nix` (all hosts), `server-core.nix`, `desktop-node.nix`, `media-node.nix`, `storage-node.nix` |
 | `modules/features/` | 80 entries: one concern per file or directory. Options live under `modules.features.<name>`, `roles.*`, `networking.*` and `services.nixlab.*` |
+| `modules/installer/` | The recovery installer image (`packages.x86_64-linux.installer-iso`). Not imported by any host |
 | `modules/hardware/` | `dell-poweredge.nix` (IPMI fan control), `navi-desktop.nix`, `system76-laptop.nix` |
 | `users/aljam/` | The administrator account: NixOS side `nixos.nix`, Home Manager side `home.nix`, `home-gui.nix`, `modules/` |
 | `users/pervitiner/` | Second account, imported by `r730` only |

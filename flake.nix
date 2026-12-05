@@ -239,6 +239,13 @@
         };
       };
 
+      # Recovery installer image. Deliberately not a nixosConfigurations entry:
+      # deploy, the host CI matrix and the per-host SOPS checks never see it.
+      installerSystem = lib.nixosSystem {
+        inherit system;
+        modules = [ ./modules/installer ];
+      };
+
       deployHosts = [
         "r820"
         "r730"
@@ -286,6 +293,8 @@
       formatter.${system} = pkgs.nixfmt-tree;
 
       packages.${system} = {
+        installer-iso = installerSystem.config.system.build.isoImage;
+
         firewall-isolation = pkgs.testers.runNixOSTest ./tests/firewall.nix;
 
         admin-isolation = import ./tests/runtime-isolation.nix {

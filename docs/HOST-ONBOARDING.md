@@ -32,7 +32,7 @@ Validate before pushing with [Required validation](CONTRIBUTING.md#required-vali
 
 ## First installation (not documented)
 
-The repository does not state how a machine gets its first NixOS installation. There is no installer script, no `nixos-anywhere` or `nixos-install` invocation, and no ISO configuration. `disko` is a flake input and `r730` and `r730xd` have `disko-config.nix`, but no document describes how it is run. The first-install procedure is an open question tracked as [KG-27](KNOWN-GAPS.md#kg-27-deploy-tooling-gaps).
+The repository has no installer script and no `nixos-anywhere` invocation. [Recovery media](RECOVERY.md#recovery-media) records the standard NixOS flow with the flake's installer image and `disko`, which `r730` and `r730xd` use through `disko-config.nix`. That flow has not been run end to end on these hosts, so the first-install procedure remains an open question tracked as [KG-27](KNOWN-GAPS.md#kg-27-deploy-tooling-gaps).
 
 What the repository does show, and what follows from it:
 

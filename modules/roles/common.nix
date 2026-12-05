@@ -51,6 +51,7 @@
       "icecast_admin_password"
       "icecast_relay_password"
       "icecast_source_password"
+      "homepage-auth-env"
     ];
 
     # `aljam_password` configures the interactive user account through

@@ -61,6 +61,7 @@ Facts about the lock:
 | `formatter.x86_64-linux` | `pkgs.nixfmt-tree` | `nix fmt` formats; `nix fmt -- --ci` verifies |
 | `packages.x86_64-linux.firewall-isolation` | `runNixOSTest ./tests/firewall.nix` | VM test; not in `checks`, so `nix flake check` does not build it. `vm-tests.yml` does |
 | `packages.x86_64-linux.admin-isolation` | `tests/runtime-isolation.nix` with `test = "admin-isolation"` | Same as above |
+| `packages.x86_64-linux.installer-iso` | `modules/installer` on `nixos-minimal` | Recovery installer image. Not a host: it is not in `nixosConfigurations`, so deploy, the host CI matrix and the per-host SOPS checks never see it. [Recovery](RECOVERY.md) |
 | `apps.x86_64-linux.deploy` | Guarded deploy over SSH | [Deployment](DEPLOYMENT.md) |
 | `apps.x86_64-linux.deploy-plan` | Same guards, prints targets, never connects | [Deployment](DEPLOYMENT.md) |
 | `checks.x86_64-linux.*` | 50 checks | [Testing and CI](TESTING-AND-CI.md) |

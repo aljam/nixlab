@@ -40,7 +40,7 @@ nix fmt
 # Fast evaluation only: no checks are built
 nix flake check --no-build --print-build-logs
 
-# Everything, exactly like the security workflow. Builds all 51 checks including VM tests
+# Everything, exactly like the security workflow. Builds all 48 checks including VM tests
 nix flake check --show-trace
 
 # One check, with the build log
@@ -91,8 +91,7 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 | `public-service-hardening` | Eval | Security baseline for services published through the HAProxy gateway |
 | `public-endpoint-inventory` | Eval | Structure and consistency of `docs/public-endpoints.json` |
 | `public-service-recovery-drill` | Eval | The repository keeps the controls needed to recover public services |
-| `deploy-guard` | Eval | Deploy and plan apps refuse unsafe states, and `deploy-plan` never connects or invokes `deploy-rebuild` |
-| `deploy-behavior` | Eval | Behaviour of the `deploy` app against stubbed `git` and `ssh` using `tests/fixtures/deploy` |
+| `deploy-behavior` | Eval | Deploy and plan apps refuse unsafe states, `deploy-plan` never connects or invokes `deploy-rebuild`, and the `deploy` app behaves against stubbed `git` and `ssh` using `tests/fixtures/deploy` |
 | `sops-recovery` | Eval | Static, non-decrypting check of SOPS creation-rule coverage and recipient authorisation. `tests/sops-recovery-check.py` receives `.sops.yaml` and the `secrets/` directory as inputs, so any change to either invalidates the derivation |
 | `postgresql-database-isolation` | VM | Per-database users cannot reach each other's databases |
 | `postgresql-auth` | VM | PostgreSQL authentication rules (from `runtime-isolation.nix`) |
@@ -113,8 +112,7 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 | `drift-detection` | VM | The drift collector notices a stopped service |
 | `nix-gc-policy`, `nix-gc-observability` | VM | Garbage-collection retention policy and metrics |
 | `host-baseline` | VM | The `nixlab-host-baseline` collector runs inside its sandbox, reports a hardened `sshd` as healthy, writes the baseline metrics, and node exporter serves them. It asserts that the audit and failed-unit metrics are present, not their values (the VM has no audit module). Registered by [#940](https://github.com/aljam/nixlab/pull/940) |
-| `tailscale-health` | VM | The Tailscale health units exist |
-| `tailscale-observability-vm` | VM | The health service writes `tailscaled_*` metrics |
+| `tailscale-health` | VM | The Tailscale health units exist, and the health service writes `tailscaled_*` metrics |
 | `tailscale-observability` | Eval | Required Tailscale alert, metric and dashboard names exist |
 | `power-profiles` | Eval | Hosts using the `power-profiles` feature wire it correctly |
 | `secure-boot` | Eval | Hosts that enable `secureBoot` have Lanzaboote on, GRUB and `systemd-boot` off, keys outside the Nix store and a configuration limit |
@@ -131,7 +129,7 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 
 All are VM tests. Each creates representative data, backs it up, destroys it and restores it. They validate the recovery procedure, not production backups.
 
-`alertmanager-restore-drill`, `bazarr-restore-drill`, `grafana-restore-drill`, `homepage-restore-drill`, `jellyfin-restore-drill`, `jellyseerr-restore-drill`, `lidarr-restore-drill`, `loki-restore-drill`, `matrix-restore-drill`, `media-stack-restore-drill`, `peertube-restore-drill`, `postgresql-restore-drill`, `prometheus-restore-drill`, `prowlarr-restore-drill`, `qbittorrent-restore-drill`, `radio-restore-drill`, `shoko-restore-drill`, `sonarr-radarr-restore-drill`, `vaultwarden-restore-drill`.
+`alertmanager-restore-drill`, `bazarr-restore-drill`, `grafana-restore-drill`, `homepage-restore-drill`, `jellyfin-restore-drill`, `jellyseerr-restore-drill`, `lidarr-restore-drill`, `loki-restore-drill`, `matrix-restore-drill`, `peertube-restore-drill`, `postgresql-restore-drill`, `prometheus-restore-drill`, `prowlarr-restore-drill`, `qbittorrent-restore-drill`, `radio-restore-drill`, `shoko-restore-drill`, `sonarr-radarr-restore-drill`, `vaultwarden-restore-drill`.
 
 Procedures: [Backups](BACKUPS.md), [`runbooks/restic-restore-drill.md`](runbooks/restic-restore-drill.md), [`runbooks/postgresql-restore-drill.md`](runbooks/postgresql-restore-drill.md).
 
@@ -163,7 +161,7 @@ All workflows use `ubuntu-latest`. Third-party actions are pinned to full commit
 | Workflow | Trigger | Jobs and gates | Blocks merge? |
 |---|---|---|---|
 | `ci.yml` | PR, push to `main`, manual | `changes` (path filter); `format` (`nix fmt -- --ci`, `continue-on-error: true`); `nix-check` (`nix flake check --no-build`, then evaluates every host `drvPath`; skipped on PRs that touch no Nix-related path); `select-hosts`; `build-hosts` (push and manual only, matrix over the selected hosts, pushes closures to `aljam`); `summary`; `promote` (push to `main` only, fast-forwards the `release` branch that hosts pull, after `summary` passes) | Unknown. Branch protection is not visible. `format` is advisory because of `continue-on-error` ([KG-32](KNOWN-GAPS.md#kg-32-ci-gates-are-partly-advisory)) |
-| `security.yml` | PR, push to `main`, weekly (Mon 03:23) | `gitleaks`; `security-invariants` (pinned actions, SSH key comments, explicit SOPS rules, recipients, file consistency, usage, host authorisation, `check-security-invariants.py`); `sops-recovery-drill` (`--all`, keyless); `nix` named "Evaluate Nix checks" (`nix flake check --show-trace`, builds all 49 checks) | Unknown. The job name "Evaluate Nix checks" is the one PR #932 says the `Protect main` ruleset requires. Unverified |
+| `security.yml` | PR, push to `main`, weekly (Mon 03:23) | `gitleaks`; `security-invariants` (pinned actions, SSH key comments, explicit SOPS rules, recipients, file consistency, usage, host authorisation, `check-security-invariants.py`); `sops-recovery-drill` (`--all`, keyless); `nix` named "Evaluate Nix checks" (`nix flake check --show-trace`, builds all 48 checks) | Unknown. The job name "Evaluate Nix checks" is the one PR #932 says the `Protect main` ruleset requires. Unverified |
 | `vm-tests.yml` | Nightly 04:00 UTC, manual | Matrix: `checks.x86_64-linux.monitoring-health`, `packages.x86_64-linux.firewall-isolation`, `packages.x86_64-linux.admin-isolation`. 45-minute timeout, `fail-fast: false` | No. Runs after merge |
 | `cache-warm.yml` | Manual | Builds and pushes all five host closures | No |
 | `cachix-hygiene.yml` | Manual | Builds closures and runs `scripts/cachix-hygiene.sh` ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)) | No |

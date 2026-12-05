@@ -29,6 +29,7 @@
     mdadm
 
     # Backup and data recovery
+    openssh
     restic
     rsync
 

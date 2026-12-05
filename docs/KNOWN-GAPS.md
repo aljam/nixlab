@@ -50,28 +50,30 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 16 | [KG-19](#kg-19-unproven-direct-exposure-of-livekit) | LiveKit 7881/tcp is published on all addresses | Medium | Unverified | S | none |
 | 17 | [KG-06](#kg-06-two-fan-controllers-write-the-same-ipmi-register-on-r730) | Two fan controllers on `r730` | Medium | Unverified | S | none |
 | 18 | [KG-34](#kg-34-gateway-configuration-is-outside-the-repository) | pfSense, HAProxy and DNS are not in the repository | Medium | Certain | L | none |
-| 19 | [KG-23](#kg-23-tailscale-policy-is-undocumented) | Tailscale ACLs and subnet routes are undocumented | Medium | Certain | M | none |
-| 20 | [KG-33](#kg-33-pervitiner-has-wheel-but-no-password) | `pervitiner` is in `wheel` without a password | Medium | Unverified | S | none |
-| 21 | [KG-30](#kg-30-coverage-limits) | Several checks pass without checking anything | Medium | Certain | M | Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`. Merged [#915](https://github.com/aljam/nixlab/pull/915) added the Loki rule check |
-| 22 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | SMART metrics cover one of 24 disks | Medium | Certain | S | none |
-| 23 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Recyclarr is imported, disabled and empty | Low | Certain | S | none |
-| 24 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Desktop kernel cache is not configured | Low | Unverified | S | none |
-| 25 | [KG-36](#kg-36-blackbox-probes-accept-only-http-200) | Probes accept only 200, inventory allows 401 and 302 | Medium | Possible | S | none |
+| 19 | [KG-38](#kg-38-desktop-disks-are-not-encrypted) | Desktop disks and swap are not encrypted | Medium | Certain | L | none |
+| 20 | [KG-23](#kg-23-tailscale-policy-is-undocumented) | Tailscale ACLs and subnet routes are undocumented | Medium | Certain | M | none |
+| 21 | [KG-33](#kg-33-pervitiner-has-wheel-but-no-password) | `pervitiner` is in `wheel` without a password | Medium | Unverified | S | none |
+| 22 | [KG-30](#kg-30-coverage-limits) | Several checks pass without checking anything | Medium | Certain | M | Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`. Merged [#915](https://github.com/aljam/nixlab/pull/915) added the Loki rule check |
+| 23 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | SMART metrics cover one of 24 disks | Medium | Certain | S | none |
+| 24 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Recyclarr is imported, disabled and empty | Low | Certain | S | none |
+| 25 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Desktop kernel cache is not configured | Low | Unverified | S | none |
+| 26 | [KG-36](#kg-36-blackbox-probes-accept-only-http-200) | Probes accept only 200, inventory allows 401 and 302 | Medium | Possible | S | none |
 
 ### Low
 
 | Rank | ID | Gap | Impact | Likelihood | Effort | Pending PR |
 |---|---|---|---|---|---|---|
-| 26 | [KG-11](#kg-11-restartunits-names-that-may-not-match-actual-units) | `restartUnits` names may not match real units | Low | Unverified | S | none |
-| 27 | [KG-35](#kg-35-allow-listed-root-secrets-without-declarations) | Allow-listed root secrets without declarations | Low | Certain | S | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the mail entries |
-| 28 | [KG-21](#kg-21-private-addresses-in-documentation) | Private addresses in documentation | Low | Certain | S | none |
-| 29 | [KG-13](#kg-13-sops-policy-is-defined-in-three-places) | SOPS policy lives in three places | Low | Certain | M | none |
-| 30 | [KG-29](#kg-29-orphan-modules-and-unregistered-tests) | Orphan modules and unregistered tests | Low | Certain | M | Open [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`. Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#940](https://github.com/aljam/nixlab/pull/940) repaired, enabled and registered `host-baseline`. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937), [#938](https://github.com/aljam/nixlab/pull/938) removed others |
-| 31 | [KG-15](#kg-15-ten-placeholder-runbooks) | Ten runbooks are placeholders | Low | Certain | M | none |
-| 32 | [KG-10](#kg-10-two-power-managers-on-oryx) | Two power managers on `oryx` | Low | Unverified | S | none |
-| 33 | [KG-12](#kg-12-hard-coded-addresses-in-modules) | Literal addresses outside `networking.fleet` | Low | Certain | S | none |
-| 34 | [KG-28](#kg-28-hard-coded-host-lists) | Host lists repeated in code | Low | Certain | M | none |
-| 35 | [KG-14](#kg-14-duplicated-documentation-and-stale-examples) | Duplicated documents and stale examples | Low | Certain | S | partly fixed here |
+| 27 | [KG-11](#kg-11-restartunits-names-that-may-not-match-actual-units) | `restartUnits` names may not match real units | Low | Unverified | S | none |
+| 28 | [KG-35](#kg-35-allow-listed-root-secrets-without-declarations) | Allow-listed root secrets without declarations | Low | Certain | S | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the mail entries |
+| 29 | [KG-21](#kg-21-private-addresses-in-documentation) | Private addresses in documentation | Low | Certain | S | none |
+| 30 | [KG-39](#kg-39-hyprland-idle-lock-is-not-enabled) | Hyprland has no idle lock: the config sits in an unreferenced module | Low | Certain | S | none |
+| 31 | [KG-13](#kg-13-sops-policy-is-defined-in-three-places) | SOPS policy lives in three places | Low | Certain | M | none |
+| 32 | [KG-29](#kg-29-orphan-modules-and-unregistered-tests) | Orphan modules and unregistered tests | Low | Certain | M | Open [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`. Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#940](https://github.com/aljam/nixlab/pull/940) repaired, enabled and registered `host-baseline`. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937), [#938](https://github.com/aljam/nixlab/pull/938) removed others |
+| 33 | [KG-15](#kg-15-ten-placeholder-runbooks) | Ten runbooks are placeholders | Low | Certain | M | none |
+| 34 | [KG-10](#kg-10-two-power-managers-on-oryx) | Two power managers on `oryx` | Low | Unverified | S | none |
+| 35 | [KG-12](#kg-12-hard-coded-addresses-in-modules) | Literal addresses outside `networking.fleet` | Low | Certain | S | none |
+| 36 | [KG-28](#kg-28-hard-coded-host-lists) | Host lists repeated in code | Low | Certain | M | none |
+| 37 | [KG-14](#kg-14-duplicated-documentation-and-stale-examples) | Duplicated documents and stale examples | Low | Certain | S | partly fixed here |
 
 ## Entries
 
@@ -319,6 +321,19 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 - Open question: whether `aljam` or `cache.nixos.org` already contains the kernel.
 - Recommendation: if a desktop compiles the kernel, add the maintainer's substituter and key to `nix-cache.nix` after confirming them against upstream.
 
+### KG-38 Desktop disks are not encrypted
+
+- Evidence: neither `hosts/navi/hardware-configuration.nix` nor `hosts/oryx/hardware-configuration.nix` declares LUKS. Both mount Btrfs and a vfat boot partition, and use a plain swap partition (`swapDevices` with a `by-uuid` device). Lanzaboote Secure Boot protects the boot chain, not the data ([Secure Boot](runbooks/secure-boot.md)).
+- Impact: anyone holding a desktop disk can read `/home`. The local Restic repository of the `/home` backup sits on the same disk, so it is exposed too. `oryx` is a laptop, so loss or theft is the realistic case. Hibernation is not configured (no resume device), which is the safe state while swap is unencrypted: a hibernation image would write memory, secrets included, to the clear.
+- Recommendation: encrypt the disks at the next reinstall and put swap inside the encrypted volume. Converting an existing Btrfs install in place is not a repository change. This is a recommendation, not a decision.
+
+### KG-39 Hyprland idle lock is not enabled
+
+- Evidence: `hypridle` and `hyprlock` are configured only in `users/aljam/modules/desktop/hyprland-rice.nix`, which nothing imports ([2026-12-04 review](code-reviews/2026-12-04-kiss-dry-review.md)). Evaluating `home-manager.users.aljam.services.hypridle.enable` and `programs.hyprlock.enable` gives `false` on both `navi` and `oryx`. `modules/features/hyprland.nix` still sets `security.pam.services.hyprlock`, and the active `hyprland.nix` has no lock binding.
+- Impact: a Hyprland session never locks by itself. The Plasma session is a separate case. This repository does not declare a Plasma screen locker, so KDE's own default applies, and it was not checked on a host.
+- Open question: which session each desktop runs day to day.
+- Recommendation: if Hyprland is used on its own, add a small idle-lock module to `home-gui.nix` and drop the copy in the unreferenced file. If it is not, remove the unused PAM entry. Either way, test the unlock on the machine before relying on it.
+
 ## Open questions index
 
 Questions the repository cannot answer. Each needs a person or a host.
@@ -335,4 +350,5 @@ Questions the repository cannot answer. Each needs a person or a host.
 | Do Prometheus probes use the inventory's expected statuses? | `r730xd` | KG-36 |
 | Does a normal desktop rebuild find the CachyOS kernel in a cache? | A desktop | KG-37 |
 | What is the first-install procedure for a new host? | Owner | KG-27 |
+| Which session does each desktop run day to day, and does Plasma lock on idle? | Owner, on a desktop | KG-39 |
 | Which stale Qwen, mail and pgAdmin entries remain in encrypted secrets? | Owner, with SOPS | [Pending changes](PENDING-CHANGES.md#stale-encrypted-secrets) |

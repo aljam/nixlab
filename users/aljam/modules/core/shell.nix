@@ -17,6 +17,18 @@
     enable = true;
     interactiveShellInit = ''
       set -g fish_greeting ""
+
+      function __nix_alias_browser_widget
+          set -l tmp (mktemp)
+          command nix-alias-browser -out $tmp </dev/tty >/dev/tty
+          if test -s $tmp
+              commandline -r -- (string collect < $tmp)
+          end
+          rm -f $tmp
+          commandline -f repaint
+      end
+
+      bind \\ej __nix_alias_browser_widget
     '';
     shellAliases = {
       ls = "eza --icons";

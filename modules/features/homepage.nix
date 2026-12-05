@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  mkSecret,
   ...
 }:
 let
@@ -20,12 +21,28 @@ in
     # Allow the pfSense HAProxy gateway to reach the dashboard backend.
     networking.proxyBackendPorts = [ 8082 ];
 
+    # Homepage v2+ built-in authentication gate (KG-24).
+    # The secret file must contain:
+    #   HOMEPAGE_AUTH_ENABLED=true
+    #   HOMEPAGE_AUTH_SECRET=<openssl rand -base64 32>
+    #   HOMEPAGE_EXTERNAL_URL=https://home.derezzed.info
+    #   HOMEPAGE_AUTH_PASSWORD=<strong password>
+    sops.secrets.homepage-auth-env = mkSecret {
+      name = "homepage-auth-env";
+      sopsFile = ../../secrets/media.yaml;
+      owner = "root";
+      group = "root";
+      restartUnits = [ "homepage-dashboard.service" ];
+    };
+
     services.homepage-dashboard = {
       enable = true;
 
       # Homepage rejects requests with an unlisted Host header. Allow the
       # public HAProxy hostname and the direct LAN backend address.
       allowedHosts = "home.derezzed.info,192.168.1.2:8082";
+
+      environmentFiles = [ config.sops.secrets.homepage-auth-env.path ];
 
       settings = {
         title = "Derezzed";

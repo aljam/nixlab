@@ -2,11 +2,11 @@
 
 This document inventories authentication boundaries for services exposed through the public gateway.
 
-The Port column is the backend port on `r730xd` that the gateway forwards to (`networking.proxyBackendPorts` in the service modules). Homepage is 8082 (`modules/features/homepage.nix`) and Autobrr is 7474 (`modules/features/autobrr.nix`); earlier revisions of this table listed 8080 and 9696. The authentication columns and review dates are an operational record that the repository cannot verify. Gateway behaviour, the full public inventory and the exposure risks are in [Networking](NETWORKING.md#public-services). Homepage is public without authentication ([KG-24](KNOWN-GAPS.md#kg-24-public-homepage-without-authentication)).
+The Port column is the backend port on `r730xd` that the gateway forwards to (`networking.proxyBackendPorts` in the service modules). Homepage is 8082 (`modules/features/homepage.nix`) and Autobrr is 7474 (`modules/features/autobrr.nix`); earlier revisions of this table listed 8080 and 9696. The authentication columns and review dates are an operational record that the repository cannot verify. Gateway behaviour, the full public inventory and the exposure risks are in [Networking](NETWORKING.md#public-services). Homepage now requires the built-in password gate (KG-24 addressed; secret must be populated).
 
 | Public hostname | Service | Port | Authentication | Administrative access | Self-registration | MFA | API keys | Last reviewed |
 |---|---|---:|---|---|---|---|---|---|
-| `home.derezzed.info` | Homepage | 8082 | None | None | N/A | N/A | None | 2026-11-01 |
+| `home.derezzed.info` | Homepage | 8082 | Password (Homepage built-in) | None | N/A | N/A | None | 2026-12-05 |
 | `jellyfin.derezzed.info` | Jellyfin | 8096 | Local accounts | Dedicated administrator account | Disabled | Not supported | Five expected integration keys | 2026-11-01 |
 | `seerr.derezzed.info` | Jellyseerr/Overseerr | 5055 | Local accounts | Dedicated administrator account | Admin-controlled | Not supported | None | 2026-11-01 |
 | `radarr.derezzed.info` | Radarr | 7878 | Application authentication | Public, authenticated | N/A | Not supported | Protected | 2026-11-01 |

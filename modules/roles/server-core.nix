@@ -12,6 +12,13 @@ let
   # Use proxy IP from fleet config as gateway.
   # This must be explicit: a silent fallback can hide topology drift.
   gateway = config.networking.fleet.proxy.ip;
+
+  # Servers are administered from the declared desktop LAN addresses. Tailscale
+  # addresses are not included because servers do not participate in Tailscale.
+  sshAllowedSources = [
+    "${config.networking.fleet.navi.lanIp}/32"
+    "${config.networking.fleet.oryx.lanIp}/32"
+  ];
 in
 {
   imports = [
@@ -39,6 +46,8 @@ in
   # Servers run libvirt headlessly and are managed from an authorized desktop.
   modules.features.libvirt.remoteManagement.enable = true;
   modules.features.libvirt.adminUsers = [ "aljam" ];
+
+  modules.features.ssh.allowedSources = sshAllowedSources;
 
   networking.interfaces.eno1.ipv4.addresses = [
     {

@@ -1,27 +1,30 @@
-# SSH access and brute-force protection.
-#
-# SSH access is key-only and group-based. Members of `wheel` may log in with
-# public keys; when the deploy user feature is enabled, members of `deploy`
-# may also log in.
-#
-# Adding a user to `wheel` intentionally grants SSH access and administrative
-# privileges.
-#
-# Password authentication, empty passwords, direct root login, interactive
-# keyboard authentication, and X11, TCP, and agent forwarding are disabled.
-#
-# Fail2ban constrains repeated key probing, connection abuse, and noisy
-# authentication attempts. It is not a password-brute-force control because
-# password authentication is disabled.
 {
   config,
   lib,
   ...
 }:
 
+let
+  cfg = config.modules.features.ssh;
+
+  allowedSources = lib.unique cfg.allowedSources;
+in
 {
+  options.modules.features.ssh = {
+    allowedSources = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = ''
+        Source CIDRs allowed to open SSH connections. An empty list retains the
+        platform default of allowing SSH from any source.
+      '';
+    };
+  };
+
   services.openssh = {
     enable = true;
+    openFirewall = lib.mkIf (allowedSources != [ ]) false;
+
     settings = {
       PasswordAuthentication = false;
       PermitEmptyPasswords = false;
@@ -63,6 +66,12 @@
       ];
     };
   };
+
+  networking.firewall.extraInputRules = lib.mkIf (allowedSources != [ ]) (
+    lib.concatMapStringsSep "\n" (
+      source: "ip saddr ${source} tcp dport 22 accept"
+    ) allowedSources
+  );
 
   services.fail2ban = {
     enable = true;

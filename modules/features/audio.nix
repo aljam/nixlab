@@ -9,4 +9,8 @@
     alsa.support32Bit = true; # Required for 32-bit audio in Fightcade/Wine
     pulse.enable = true;
   };
+
+  environment.systemPackages = with pkgs; [
+    easyeffects
+  ];
 }

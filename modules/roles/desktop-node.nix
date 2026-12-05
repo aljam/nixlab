@@ -33,6 +33,7 @@
     ../../modules/features/tailscale-health.nix
     ../../modules/features/opencode-secret.nix
     ../../modules/features/yubikey.nix
+    ../../modules/features/peripherals.nix
     ../../modules/features/secure-boot.nix
   ];
 
@@ -89,20 +90,20 @@
   modules.features.opencodeSecret.enable = true;
 
   modules.features.yubikey.enable = true;
+  modules.features.peripherals.enable = true;
 
   modules.features.virtualbox.enable = true;
 
   modules.features.packetTracer.enable = true;
 
   modules.features.developerTools.enable = true;
-  modules.features.diskUtilities.enable = true;
 
   programs.gen1recomp = {
     enable = true;
 
     # Verified with:
     # nix store prefetch-file --json \
-    #   'https://github.com/bryanthaboi/gen1recomp/releases/download/v0.2.57/gen1recomp.love'
+    # 'https://github.com/bryanthaboi/gen1recomp/releases/download/v0.2.57/gen1recomp.love'
     hash = "sha256-lj9oPiWmrNPvNyYb+GbEmrdfqn00jzwxQfbXVoTg+40=";
   };
 

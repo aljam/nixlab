@@ -30,6 +30,7 @@ Documentation describes `main` at `abb49ec` from static reading. Behaviour propo
 | Fix a cache or build problem | [Cachix](../CACHIX.md), [Troubleshooting](TROUBLESHOOTING.md#cachix-and-cache-issues) |
 | Debug something that is broken | [Troubleshooting](TROUBLESHOOTING.md) |
 | Turn on Secure Boot on a desktop | [`runbooks/secure-boot.md`](runbooks/secure-boot.md) |
+| Encrypt a desktop's disks | [`runbooks/desktop-luks-reinstall.md`](runbooks/desktop-luks-reinstall.md) |
 | Respond to an alert | [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md), [Runbook](RUNBOOK.md) |
 | Recover from loss or compromise | [Recovery](RECOVERY.md), [`runbooks/host-compromise-recovery.md`](runbooks/host-compromise-recovery.md), [`runbooks/sops-secret-compromise.md`](runbooks/sops-secret-compromise.md) |
 | Contribute a change | [Contributing](CONTRIBUTING.md) |

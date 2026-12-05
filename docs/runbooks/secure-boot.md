@@ -16,7 +16,7 @@ What it does not do: there is no disk encryption on either desktop ([KG-38](../K
 
 ## Order matters
 
-The merge, not the firmware change, is the dangerous step. `system.autoUpgrade` on each desktop runs `switch` daily at 04:00 from `main`. If the change for a host merges before that host has its keys, the bootloader install fails, the upgrade stops, and the machine stays on its old generation. That is safe and loud, but avoidable. Do Step 1 on the host before its pull request merges.
+The merge, not the firmware change, is the dangerous step. `system.autoUpgrade` on each desktop runs `switch` daily at 04:00 from `release`, which CI moves to each `main` commit that passes ([Updates](../UPDATES.md)). If the change for a host merges before that host has its keys, the bootloader install fails, the upgrade stops, and the machine stays on its old generation. That is safe and loud, but avoidable. Do Step 1 on the host before its pull request merges.
 
 ## Step 0: Preflight
 

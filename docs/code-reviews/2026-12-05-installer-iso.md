@@ -34,10 +34,12 @@ installation media of its own, so a rebuild from bare metal starts from whatever
 
 ## Validation
 
-- `nix flake check --no-build` passes and `nix eval .#nixosConfigurations --apply builtins.attrNames` still lists
-  only the five hosts.
-- `nix build .#installer-iso` builds the image.
-- Not done: booting the image. See the PR description for the manual check.
+- `nix build .#installer-iso` builds a 1.5 GB image.
+- `nix eval .#nixosConfigurations --apply builtins.attrNames` still lists only the five hosts, and
+  `nix eval .#packages.x86_64-linux --apply builtins.attrNames` lists the two VM tests and `installer-iso`.
+- `nix fmt` changes nothing.
+- Not run: a full `nix flake check`, because evaluating all 50 checks exceeded the 8 GB of the review sandbox
+  (CI runs it), and booting the image. See the PR description for the manual check.
 
 ## Rollback
 

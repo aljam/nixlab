@@ -36,7 +36,7 @@ let
     devices_file="$(mktemp)"
     cp "$DEVICES_FILE" "$devices_file"
 
-    if [[ "${AUTO_DISCOVER}" == "1" ]]; then
+    if [[ "''${AUTO_DISCOVER}" == "1" ]]; then
       ${smartctl} --scan-open --json \
         | ${jq} -r '.devices[]? | [(.type // "-"), .name] | @tsv' \
         >> "$devices_file"

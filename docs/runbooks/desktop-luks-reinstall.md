@@ -24,8 +24,8 @@ Status: plan only. Nothing here has been run. The commands follow the [NixOS man
 | Layout | Keep the existing partitions. Keep the ESP as it is. Re-create only the root (and on `oryx` the `/home`) filesystems inside LUKS2 | The ESP UUID, the firmware boot entries and the enrolled Secure Boot keys stay valid. Fewer moving parts than repartitioning |
 | One container per Btrfs filesystem | `cryptroot` on both hosts, `crypthome` on `oryx` | `oryx` has `/` and `/home` on separate filesystems ([`hardware-configuration.nix`](../../hosts/oryx/hardware-configuration.nix)). Leaving `/home` out would encrypt everything except the data that matters |
 | Passphrase | One strong passphrase for both containers on a host | systemd checks the kernel keyring before asking again, so one prompt is expected. If the second prompt appears, type it twice |
-| Swap | Random key at every boot, no hibernation | `swapDevices.*.randomEncryption.enable`. The [option description](https://search.nixos.org/options?channel=unstable&show=swapDevices.*.randomEncryption.enable&query=randomEncryption) warns against hibernating with it, and hibernation is off by design |
-| Device paths | Swap by `by-partuuid`, containers by the LUKS UUID I choose in advance | The swap UUID is erased on every boot, so only the partition UUID is stable. A UUID chosen up front means the configuration can be written, reviewed and built by CI before the disk is touched |
+| Swap | A third LUKS2 container, `cryptswap`, with the same passphrase. No hibernation | Every identifier in the configuration is then one that is generated up front, so the host change can be written and built before the disk is touched. A random-key swap (`swapDevices.*.randomEncryption`) would need the swap partition's PARTUUID, which only the host knows, and its [option description](https://search.nixos.org/options?channel=unstable&show=swapDevices.*.randomEncryption.enable&query=randomEncryption) warns against hibernating with it. Hibernation stays off: there is no `resumeDevice`. If you want it later, it is a separate change |
+| Device paths | Containers by a LUKS UUID chosen in advance (`cryptsetup luksFormat --uuid`) | The UUID is part of the configuration before the disk exists, so the host pull request can be reviewed and built by CI first. The installer finds partitions by PARTUUID, which is only ever typed on the command line |
 | Filesystem names | `/dev/mapper/cryptroot` and `/dev/mapper/crypthome` | Same form as the NixOS manual. No Btrfs UUID is needed in the configuration |
 | Unlock | Passphrase only | TPM2 or FIDO2 unlock is a later, separate change. Writing a new `dbx` changes PCR 7 ([Secure Boot](secure-boot.md#step-7-verify)), so seal nothing to a PCR yet |
 | TRIM through the container | Off (`allowDiscards` unset) | The [crypttab manual](https://www.freedesktop.org/software/systemd/man/latest/crypttab.html) says discard has security implications. The cost on a desktop NVMe drive is small. Revisit if write speed drops |
@@ -37,8 +37,8 @@ Take the UUIDs from `hardware-configuration.nix` and check them against `lsblk -
 
 | Host | Erased and re-created | Kept as is |
 |---|---|---|
-| `navi` | Root Btrfs `ed12e4ea-5204-4daf-87b4-944d2f97c5a4` (holds `/` and `/home`). Swap `369c6748-e2b5-4e5b-995f-4871b64a3b5c` is wiped and then encrypted at each boot | ESP `0DFC-F1C6`. `/mnt/Games` `c68af57a-274f-408d-bdd9-58f7c203bb02`, `/mnt/Vidya` `7e38280a-0946-4d28-b888-b08e0601a2d6`, `/mnt/Vault` `f357ff7f-f97a-4b54-98d0-d3178311c7e5` |
-| `oryx` | Root Btrfs `ffd0752b-fc1e-4817-bc61-c791bb776693`. `/home` Btrfs `67663c3b-a685-40cf-934f-589ab8c0e422`. Swap `20c099d7-baed-4e2e-bf54-adc9d966cd62` is wiped and then encrypted at each boot | ESP `4218-E857` |
+| `navi` | Root Btrfs `ed12e4ea-5204-4daf-87b4-944d2f97c5a4` (holds `/` and `/home`). Swap `369c6748-e2b5-4e5b-995f-4871b64a3b5c` is wiped and re-created as an encrypted swap container | ESP `0DFC-F1C6`. `/mnt/Games` `c68af57a-274f-408d-bdd9-58f7c203bb02`, `/mnt/Vidya` `7e38280a-0946-4d28-b888-b08e0601a2d6`, `/mnt/Vault` `f357ff7f-f97a-4b54-98d0-d3178311c7e5` |
+| `oryx` | Root Btrfs `ffd0752b-fc1e-4817-bc61-c791bb776693`. `/home` Btrfs `67663c3b-a685-40cf-934f-589ab8c0e422`. Swap `20c099d7-baed-4e2e-bf54-adc9d966cd62` is wiped and re-created as an encrypted swap container | ESP `4218-E857` |
 
 Whether the two `oryx` filesystems are partitions of one drive or two drives is not in the repository. Phase 0 finds out.
 
@@ -69,31 +69,29 @@ Write down the partition behind each UUID in the table above, as a `/dev/disk/by
 One new UUID per LUKS container:
 
 ```bash
-uuidgen   # run once per container: navi needs one, oryx needs two
+uuidgen   # one per container: navi needs two (root, swap), oryx three (root, home, swap)
 ```
 
-Open one pull request per host (one host per PR, `AGENTS.md`). In `hosts/<host>/hardware-configuration.nix`:
+The draft pull requests for the hosts already carry a set of UUIDs and the matching `luksFormat` commands. One host per pull request (`AGENTS.md`). Each changes `hosts/<host>/hardware-configuration.nix` like this:
 
 ```nix
-boot.initrd.luks.devices."cryptroot".device = "/dev/disk/by-uuid/<UUID chosen for root>";
+boot.initrd.luks.devices = {
+  cryptroot.device = "/dev/disk/by-uuid/<UUID chosen for root>";
+  cryptswap.device = "/dev/disk/by-uuid/<UUID chosen for swap>";
+};
 
 fileSystems."/" = {
   device = "/dev/mapper/cryptroot";
   fsType = "btrfs";
 };
 
-swapDevices = [
-  {
-    device = "/dev/disk/by-partuuid/<PARTUUID of the swap partition>";
-    randomEncryption.enable = true;
-  }
-];
+swapDevices = [ { device = "/dev/mapper/cryptswap"; } ];
 ```
 
-On `oryx` add the same pair for home and point `/home` at it:
+On `oryx` add a third container for home and point `/home` at it:
 
 ```nix
-boot.initrd.luks.devices."crypthome".device = "/dev/disk/by-uuid/<UUID chosen for home>";
+boot.initrd.luks.devices.crypthome.device = "/dev/disk/by-uuid/<UUID chosen for home>";
 
 fileSystems."/home" = {
   device = "/dev/mapper/crypthome";
@@ -171,7 +169,8 @@ Set the variables from the Phase 0 inventory, then check each one. A wrong path 
 ROOT_PART=/dev/disk/by-partuuid/<root partition>
 SWAP_PART=/dev/disk/by-partuuid/<swap partition>
 ESP=/dev/disk/by-uuid/<ESP UUID from the table>
-LUKS_ROOT_UUID=<UUID chosen in Phase 0>
+LUKS_ROOT_UUID=<root UUID from the host pull request>
+LUKS_SWAP_UUID=<swap UUID from the host pull request>
 
 lsblk -f "$ROOT_PART" "$SWAP_PART" "$ESP"   # compare with the table
 ```
@@ -185,7 +184,13 @@ blkdiscard -f "$SWAP_PART"      # the old swap holds memory pages from the old s
 cryptsetup luksFormat --type luks2 --uuid "$LUKS_ROOT_UUID" "$ROOT_PART"
 cryptsetup open "$ROOT_PART" cryptroot
 mkfs.btrfs /dev/mapper/cryptroot
+
+cryptsetup luksFormat --type luks2 --uuid "$LUKS_SWAP_UUID" "$SWAP_PART"
+cryptsetup open "$SWAP_PART" cryptswap
+mkswap /dev/mapper/cryptswap
 ```
+
+Use the same passphrase for every container on the host.
 
 Discarding an SSD gives no guarantee that every old block is unreadable. If the old disk contents are still a concern, a whole-disk secure erase (`nvme format --ses=1`) is the stronger step. It also removes the ESP and the other partitions, so partitions, the ESP UUID in the configuration and the firmware boot entries would need re-creating. This plan does not do that.
 
@@ -193,14 +198,14 @@ Discarding an SSD gives no guarantee that every old block is unreadable. If the 
 
 ```bash
 HOME_PART=/dev/disk/by-partuuid/<home partition>
-LUKS_HOME_UUID=<second UUID chosen in Phase 0>
+LUKS_HOME_UUID=<home UUID from the host pull request>
 blkdiscard -f "$HOME_PART"
 cryptsetup luksFormat --type luks2 --uuid "$LUKS_HOME_UUID" "$HOME_PART"
 cryptsetup open "$HOME_PART" crypthome
 mkfs.btrfs /dev/mapper/crypthome
 ```
 
-Back up each LUKS header. A damaged header makes the data unrecoverable, and a backup of it is a few megabytes:
+Back up each LUKS header (repeat for `$SWAP_PART`, and `$HOME_PART` on `oryx`). A damaged header makes the data unrecoverable, and a backup of it is a few megabytes:
 
 ```bash
 cryptsetup luksHeaderBackup "$ROOT_PART" --header-backup-file /run/media/<user>/<drive>/<host>-cryptroot.header
@@ -247,7 +252,7 @@ Then:
 ```bash
 ls /mnt/boot/EFI/Linux      # one image per generation; remove leftovers from the old system by hand
 umount -R /mnt
-cryptsetup close cryptroot  # and crypthome on oryx
+cryptsetup close cryptroot  # and cryptswap, plus crypthome on oryx
 ```
 
 ## Phase 4: First boot
@@ -261,9 +266,9 @@ cryptsetup close cryptroot  # and crypthome on oryx
 ## Verify
 
 ```bash
-lsblk -f                                   # crypto_LUKS under the root partition (and home on oryx), swap shows as crypt
+lsblk -f                                   # crypto_LUKS on the root and swap partitions (and home on oryx)
 sudo cryptsetup status cryptroot           # type LUKS2, cipher aes-xts-plain64
-swapon --show                             # swap on /dev/mapper/..., no hibernation
+swapon --show                             # /dev/mapper/cryptswap. Hibernation is not configured
 sudo bootctl status | grep -i 'secure boot'   # enabled (user)
 sudo sbctl status
 systemctl --failed

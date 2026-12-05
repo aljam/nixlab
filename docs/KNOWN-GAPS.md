@@ -325,7 +325,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 - Evidence: neither `hosts/navi/hardware-configuration.nix` nor `hosts/oryx/hardware-configuration.nix` declares LUKS. Both mount Btrfs and a vfat boot partition, and use a plain swap partition (`swapDevices` with a `by-uuid` device). Lanzaboote Secure Boot protects the boot chain, not the data ([Secure Boot](runbooks/secure-boot.md)).
 - Impact: anyone holding a desktop disk can read `/home`. The local Restic repository of the `/home` backup sits on the same disk, so it is exposed too. `oryx` is a laptop, so loss or theft is the realistic case. Hibernation is not configured (no resume device), which is the safe state while swap is unencrypted: a hibernation image would write memory, secrets included, to the clear.
-- Recommendation: reinstall each desktop once with LUKS2 under the Btrfs filesystems and random-key swap, restoring `/home` from Restic. The steps are in [Encrypt the desktop disks](runbooks/desktop-luks-reinstall.md). Converting an existing Btrfs install in place is not possible. This is a recommendation, not a decision.
+- Recommendation: reinstall each desktop once with LUKS2 under the Btrfs filesystems and the swap partition, restoring `/home` from Restic. The steps are in [Encrypt the desktop disks](runbooks/desktop-luks-reinstall.md). Converting an existing Btrfs install in place is not possible. This is a recommendation, not a decision.
 
 ### KG-39 Hyprland idle lock is not enabled
 

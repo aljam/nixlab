@@ -14,6 +14,7 @@ Review order follows `AGENTS.md`: security first, then KISS, then DRY. The chang
 | F4 | MEDIUM | Missing state | The SSH host key (SOPS identity), `/var/lib/sbctl` and `/var/lib/tailscale` are not in the flake | Plan: Phase 0.4, Phase 3 |
 | F5 | LOW | Fact check | Scripted stage 1 is removed in the pinned nixpkgs, so the initrd is systemd based and unlocks through `systemd-cryptsetup` | Plan: Decisions |
 | F6 | LOW | Stale documentation | `secure-boot.md` said the nightly upgrade runs from `main` | Fixed in this change |
+| F7 | LOW | Design change | The swap partition's PARTUUID is not in the repository, so swap is a LUKS container with a chosen UUID instead of a random-key swap | Plan: Decisions |
 
 ## F1. The merge is the dangerous step
 
@@ -47,4 +48,9 @@ Review order follows `AGENTS.md`: security first, then KISS, then DRY. The chang
 
 - Relative links and heading anchors in `docs/` resolve.
 - The UUIDs in the plan match `hosts/navi/hardware-configuration.nix` and `hosts/oryx/hardware-configuration.nix`.
-- Reading the pinned nixpkgs source confirms that `randomEncryption` exists with the by-partuuid warning, that `crypttabExtraOpts` and `allowDiscards` are LUKS device options, and that scripted stage 1 is removed.
+- Reading the pinned nixpkgs source confirms that `randomEncryption` carries a by-partuuid warning (the reason it is not used), that `crypttabExtraOpts` and `allowDiscards` are LUKS device options, and that scripted stage 1 is removed.
+
+## F7. Swap needs no identifier from the host
+
+- Evidence: `hardware-configuration.nix` records only the swap filesystem UUID. The `randomEncryption` option warns that UUIDs and labels are erased on every boot and recommends `by-partuuid`, which only the host can report.
+- Fix: swap is a LUKS container like the others. Its UUID is chosen in advance and the passphrase is cached by systemd for the second and third container. The trade-off is that swap contents persist across boots, encrypted. It also keeps hibernation possible as a later, separate change.

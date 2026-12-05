@@ -16,7 +16,6 @@
     ../../modules/features/nas-mount.nix
     ../../modules/features/networking-tools.nix
     ../../modules/features/developer-tools.nix
-    ../../modules/features/disk-utilities.nix
     ../../modules/features/gaming.nix
     ../../modules/features/gaming-performance.nix
     ../../modules/features/power-profiles.nix
@@ -97,14 +96,13 @@
   modules.features.packetTracer.enable = true;
 
   modules.features.developerTools.enable = true;
-  modules.features.diskUtilities.enable = true;
 
   programs.gen1recomp = {
     enable = true;
 
     # Verified with:
     # nix store prefetch-file --json \
-    #   'https://github.com/bryanthaboi/gen1recomp/releases/download/v0.2.57/gen1recomp.love'
+    # 'https://github.com/bryanthaboi/gen1recomp/releases/download/v0.2.57/gen1recomp.love'
     hash = "sha256-lj9oPiWmrNPvNyYb+GbEmrdfqn00jzwxQfbXVoTg+40=";
   };
 

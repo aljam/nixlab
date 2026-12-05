@@ -3,59 +3,323 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="Derezzed Radio — internet radio visualizer." />
   <title>Derezzed Radio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffe600%22%2F%3E%3Cstop%20offset%3D%220.55%22%20stop-color%3D%22%23ff2bd6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ff2b6b%22%2F%3E%3C%2FlinearGradient%3E%3Cmask%20id%3D%22m%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22white%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%2236%22%20width%3D%2264%22%20height%3D%223%22%20fill%3D%22black%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%2244%22%20width%3D%2264%22%20height%3D%224%22%20fill%3D%22black%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%2253%22%20width%3D%2264%22%20height%3D%225%22%20fill%3D%22black%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%230a0612%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2227%22%20r%3D%2218%22%20fill%3D%22url%28%23g%29%22%20mask%3D%22url%28%23m%29%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2252%22%20width%3D%2246%22%20height%3D%222%22%20fill%3D%22%2300f0ff%22%2F%3E%3C%2Fsvg%3E" />
   <style>
-    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-    canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; }
+    :root {
+      color-scheme: dark;
+      --bg: #0a0612;
+      --fg: #00f0ff;
+      --muted: #8b7bd8;
+      --accent: #ff2bd6;
+      --accent2: #ffe600;
+      --border: #2a1a4a;
+      --panel: rgba(14, 8, 28, 0.82);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      overflow: hidden;
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      filter: saturate(1.2) contrast(1.05);
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.6) 100%);
+    }
 
     .scanlines {
       position: fixed;
       inset: 0;
-      z-index: 1;
+      z-index: 2;
       pointer-events: none;
       background: repeating-linear-gradient(
         to bottom,
-        transparent 0,
+        transparent 0px,
         transparent 2px,
-        rgb(0 0 0 / 18%) 2px,
-        rgb(0 0 0 / 18%) 3px
+        rgba(0, 0, 0, 0.32) 3px,
+        rgba(0, 0, 0, 0.32) 4px
       );
+      animation: scanlines-drift 0.35s linear infinite;
     }
 
-    .scanlines.hidden { display: none; }
+    .scanlines.hidden, .scanbeam.hidden { display: none; }
+
+    @keyframes scanlines-drift {
+      from { background-position: 0 0; }
+      to { background-position: 0 4px; }
+    }
+
+    .scanbeam {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 12vh;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(to bottom, transparent, rgba(0, 240, 255, 0.07), transparent);
+      animation: scanbeam-move 5.5s linear infinite;
+    }
+
+    @keyframes scanbeam-move {
+      from { top: -15%; }
+      to { top: 105%; }
+    }
+
+    #title-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem 1rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.18);
+      color: var(--fg);
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-shadow: 0 0 6px rgba(0, 240, 255, 0.55);
+      backdrop-filter: blur(4px);
+    }
+
+    #title-bar .brand {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    #title-bar .separator {
+      color: var(--accent);
+      text-shadow: 0 0 6px rgba(255, 43, 214, 0.7);
+    }
+
+    #station-title {
+      color: var(--accent);
+      text-shadow: 0 0 6px rgba(255, 43, 214, 0.7);
+      position: relative;
+      display: inline-block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #station-title .glitch {
+      position: relative;
+      display: inline-block;
+    }
+
+    #station-title .glitch::before,
+    #station-title .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #station-title .glitch::before {
+      color: var(--fg);
+      text-shadow: 0 0 6px rgba(0, 240, 255, 0.9);
+      clip-path: inset(0 0 55% 0);
+      animation: glitch-top 2.8s infinite steps(1);
+    }
+
+    #station-title .glitch::after {
+      color: var(--accent2);
+      text-shadow: 0 0 6px rgba(255, 230, 0, 0.9);
+      clip-path: inset(58% 0 0 0);
+      animation: glitch-bottom 3.4s infinite steps(1);
+    }
+
+    @keyframes glitch-top {
+      0%, 88%, 100% { transform: translate(0, 0); opacity: 0.7; }
+      89% { transform: translate(-3px, -1px); opacity: 0.9; }
+      91% { transform: translate(2px, 1px); opacity: 0.6; }
+      93% { transform: translate(-2px, 0); opacity: 0.85; }
+      95% { transform: translate(0, 0); opacity: 0.7; }
+    }
+
+    @keyframes glitch-bottom {
+      0%, 78%, 100% { transform: translate(0, 0); opacity: 0.7; }
+      79% { transform: translate(3px, 1px); opacity: 0.9; }
+      82% { transform: translate(-2px, -1px); opacity: 0.6; }
+      84% { transform: translate(2px, 0); opacity: 0.85; }
+      86% { transform: translate(0, 0); opacity: 0.7; }
+    }
 
     #now-playing {
       position: fixed;
       left: 1rem;
-      top: 1rem;
-      z-index: 2;
+      top: 3.25rem;
+      z-index: 4;
       max-width: min(38rem, calc(100vw - 2rem));
-      color: #fff;
-      font: 14px system-ui, sans-serif;
-      background: rgba(0, 0, 0, .55);
-      padding: .75rem 1rem;
-      border-radius: .5rem;
-      text-shadow: 0 2px 8px rgb(0 0 0 / 70%);
+      color: var(--fg);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 0.75rem 1rem;
+      text-shadow: 0 0 6px rgba(0, 240, 255, 0.55);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.18), inset 0 0 22px rgba(0, 240, 255, 0.05);
+      backdrop-filter: blur(4px);
       pointer-events: none;
     }
 
-    #track { font-weight: 700; font-size: 1.05rem; }
-    #dj { opacity: .85; margin-top: .15rem; }
+    #track {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
-    #recent { margin-top: .6rem; opacity: .8; }
-    #recent-title { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; opacity: .8; }
-    #recent-list { margin: .2rem 0 0; padding: 0; list-style: none; }
-    #recent-list li { margin-top: .1rem; }
+    #track .glitch {
+      position: relative;
+      display: inline-block;
+    }
+
+    #track .glitch::before,
+    #track .glitch::after {
+      content: attr(data-text);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    #track .glitch::before {
+      color: var(--accent);
+      text-shadow: 0 0 6px rgba(255, 43, 214, 0.9);
+      clip-path: inset(0 0 55% 0);
+      animation: glitch-top 2.6s infinite steps(1);
+    }
+
+    #track .glitch::after {
+      color: var(--accent2);
+      text-shadow: 0 0 6px rgba(255, 230, 0, 0.9);
+      clip-path: inset(58% 0 0 0);
+      animation: glitch-bottom 3.1s infinite steps(1);
+    }
+
+    #dj {
+      color: var(--muted);
+      text-shadow: none;
+      margin-top: 0.15rem;
+      font-size: 0.85rem;
+    }
+
+    #recent { margin-top: 0.6rem; opacity: 0.8; }
+    #recent-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-shadow: none;
+    }
+    #recent-list { margin: 0.2rem 0 0; padding: 0; list-style: none; }
+    #recent-list li { margin-top: 0.1rem; color: var(--muted); text-shadow: none; font-size: 0.8rem; }
+    #recent-list li::before { content: "> "; color: var(--accent); }
 
     #controls {
-      position: fixed; left: 1rem; bottom: 1rem; z-index: 2;
-      display: flex; gap: .5rem; align-items: center;
-      font: 14px system-ui, sans-serif; color: #fff;
-      background: rgba(0,0,0,.55); padding: .6rem .75rem; border-radius: .5rem;
+      position: fixed;
+      left: 1rem;
+      bottom: 1rem;
+      z-index: 4;
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+      flex-wrap: wrap;
+      max-width: calc(100vw - 2rem);
+      color: var(--fg);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 0.6rem 0.75rem;
+      text-shadow: 0 0 6px rgba(0, 240, 255, 0.55);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.18), inset 0 0 22px rgba(0, 240, 255, 0.05);
+      backdrop-filter: blur(4px);
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
     }
-    #controls a { color: #fff; }
-    button, select, input[type="range"] { font: inherit; }
-    #volume { width: 7rem; }
+
+    #controls a {
+      color: var(--fg);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border);
+      transition: color 0.15s, border-color 0.15s, text-shadow 0.15s;
+    }
+
+    #controls a:hover {
+      color: var(--accent2);
+      border-bottom-color: var(--accent2);
+      text-shadow: 0 0 6px rgba(255, 230, 0, 0.8);
+    }
+
+    button, select, input[type="range"] {
+      font: inherit;
+      letter-spacing: inherit;
+    }
+
+    #volume { width: 7rem; accent-color: var(--fg); }
+
+    #controls button,
+    #controls select {
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      border-radius: 2px;
+      padding: 0.3rem 0.6rem;
+      cursor: pointer;
+      text-shadow: 0 0 6px rgba(0, 240, 255, 0.55);
+      transition: border-color 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+    #controls button:hover,
+    #controls select:hover {
+      border-color: var(--accent);
+      color: var(--accent2);
+      box-shadow: 0 0 8px rgba(255, 43, 214, 0.35);
+    }
+
+    #controls select {
+      background: var(--panel);
+      text-transform: uppercase;
+    }
+
+    #controls select option {
+      background: var(--bg);
+      color: var(--fg);
+    }
 
     #play {
       width: 2.5rem;
@@ -63,26 +327,73 @@
       display: grid;
       place-items: center;
       padding: 0;
-      border: 0;
-      border-radius: 50%;
-      background: rgb(255 255 255 / 15%);
-      color: #fff;
-      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: rgba(255, 43, 214, 0.12);
+      color: var(--accent);
+      text-shadow: 0 0 6px rgba(255, 43, 214, 0.9);
+      box-shadow: 0 0 10px rgba(255, 43, 214, 0.3);
     }
 
-    #play:hover { background: rgb(255 255 255 / 25%); }
+    #play:hover {
+      border-color: var(--accent);
+      color: var(--accent2);
+      box-shadow: 0 0 14px rgba(255, 43, 214, 0.55);
+    }
+
     #play svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
     #play .icon-pause { display: none; }
     #play.playing .icon-play { display: none; }
     #play.playing .icon-pause { display: block; }
+
+    #controls label {
+      color: var(--muted);
+      text-shadow: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      cursor: pointer;
+    }
+
+    #controls input[type="checkbox"] { accent-color: var(--accent); }
+
+    #status {
+      color: var(--accent2);
+      text-shadow: 0 0 6px rgba(255, 230, 0, 0.6);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-size: 0.7rem;
+      min-width: 6rem;
+    }
+
+    @media (max-width: 640px) {
+      #title-bar { font-size: 0.65rem; padding: 0.4rem 0.6rem; }
+      #now-playing { top: 2.75rem; padding: 0.6rem 0.75rem; }
+      #track { font-size: 0.9rem; }
+      #controls { font-size: 0.7rem; gap: 0.4rem; padding: 0.5rem; }
+      #status { min-width: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scanlines, .scanbeam, #station-title .glitch::before, #station-title .glitch::after, #track .glitch::before, #track .glitch::after {
+        animation: none;
+      }
+    }
   </style>
 </head>
 <body>
   <canvas id="visualizer"></canvas>
   <div class="scanlines" aria-hidden="true"></div>
+  <div class="scanbeam" aria-hidden="true"></div>
+
+  <header id="title-bar">
+    <span class="brand">Derezzed Radio</span>
+    <span class="separator">//</span>
+    <span id="station-title"><span class="glitch" data-text="ALL MUSIC">ALL MUSIC</span></span>
+  </header>
 
   <div id="now-playing">
-    <div id="track">Derezzed Radio</div>
+    <div id="track"><span class="glitch" data-text="Derezzed Radio">Derezzed Radio</span></div>
     <div id="dj"></div>
     <div id="recent" hidden>
       <div id="recent-title">Recently played</div>
@@ -132,11 +443,13 @@
     const playlistLink = document.getElementById("playlist-link");
     const scanlinesToggle = document.getElementById("scanlines-toggle");
     const scanlines = document.querySelector(".scanlines");
+    const scanbeam = document.querySelector(".scanbeam");
     const trackElement = document.getElementById("track");
     const djElement = document.getElementById("dj");
     const recentElement = document.getElementById("recent");
     const recentList = document.getElementById("recent-list");
     const volumeControl = document.getElementById("volume");
+    const stationTitle = document.getElementById("station-title");
 
     let audioContext;
     let analyser;
@@ -191,10 +504,14 @@
     // name used by the playlists and stream headers.
     let mediaKey = "";
 
+    function stationLabel(station) {
+      return station === "all-music" ? "All Music" : station;
+    }
+
     function updateMediaSession(entry = {}) {
       if (!("mediaSession" in navigator)) return;
 
-      const station = currentStation === "all-music" ? "All Music" : currentStation;
+      const station = stationLabel(currentStation);
       const metadata = {
         title: entry.title?.trim() || `Derezzed Radio - ${station}`,
         artist: entry.artist?.trim() || "Derezzed Radio",
@@ -206,6 +523,19 @@
       if (key === mediaKey) return;
       mediaKey = key;
       navigator.mediaSession.metadata = new MediaMetadata(metadata);
+    }
+
+    // Reflect the current station in the title bar and the browser tab.
+    function updateStationTitle() {
+      const label = stationLabel(currentStation).toUpperCase();
+      const glitch = stationTitle.querySelector(".glitch");
+      if (glitch) {
+        glitch.textContent = label;
+        glitch.setAttribute("data-text", label);
+      } else {
+        stationTitle.textContent = label;
+      }
+      document.title = `Derezzed Radio — ${stationLabel(currentStation)}`;
     }
 
     function metadataUrls(station) {
@@ -279,6 +609,7 @@
       currentStation = station;
       playlistLink.href = station === "all-music" ? "/all-music.m3u" : `/${station}.m3u`;
 
+      updateStationTitle();
       updateMediaSession();
       refreshMetadata();
 
@@ -294,6 +625,7 @@
         // configured. The dropdown and per-station playlist link are hidden.
         stationSelect.hidden = true;
         playlistLink.hidden = true;
+        updateStationTitle();
         return;
       }
 
@@ -314,6 +646,16 @@
       setStation("all-music");
     }
 
+    function setTrack(text) {
+      const glitch = trackElement.querySelector(".glitch");
+      if (glitch) {
+        glitch.textContent = text;
+        glitch.setAttribute("data-text", text);
+      } else {
+        trackElement.textContent = text;
+      }
+    }
+
     function updateNowPlaying() {
       const { nowPlaying } = metadataUrls(currentStation);
 
@@ -325,7 +667,7 @@
           const dj = metadata.dj?.trim();
 
           updateMediaSession(metadata);
-          trackElement.textContent = formatTrack(metadata) || "Derezzed Radio";
+          setTrack(formatTrack(metadata) || "Derezzed Radio");
           djElement.textContent = dj ? `DJ: ${dj}` : "";
         })
         .catch(() => {});
@@ -440,7 +782,9 @@
     });
 
     scanlinesToggle.addEventListener("change", () => {
-      scanlines.classList.toggle("hidden", !scanlinesToggle.checked);
+      const hidden = !scanlinesToggle.checked;
+      scanlines.classList.toggle("hidden", hidden);
+      scanbeam.classList.toggle("hidden", hidden);
     });
 
     audio.addEventListener("playing", () => (status.textContent = "Playing"));

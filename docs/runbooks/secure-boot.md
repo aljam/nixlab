@@ -12,7 +12,7 @@ Run every command on the host you are converting, one host at a time. Do `navi` 
 | Firmware does not check what it boots | Firmware boots only images signed with keys you created and enrolled |
 | Nothing to protect | Signing key lives in `/var/lib/sbctl`, root-readable, outside the Nix store and the repository |
 
-What it does not do: there is no disk encryption on either desktop. Anyone with the disk can read it, and anyone who gets into the firmware setup can switch Secure Boot off. Set a firmware administrator password at the end ([Step 8](#step-8-finish)). Lanzaboote's own [security requirements](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/explanation/security-requirements.md) recommend both a firmware password and full-disk encryption.
+What it does not do: there is no disk encryption on either desktop ([KG-38](../KNOWN-GAPS.md#kg-38-desktop-disks-are-not-encrypted)). Anyone with the disk can read it, and anyone who gets into the firmware setup can switch Secure Boot off. Set a firmware administrator password at the end ([Step 8](#step-8-finish)). Lanzaboote's own [security requirements](https://github.com/nix-community/lanzaboote/blob/v1.2.0/docs/explanation/security-requirements.md) recommend both a firmware password and full-disk encryption.
 
 ## Order matters
 

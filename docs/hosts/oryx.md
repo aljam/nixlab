@@ -41,6 +41,8 @@ Differences from `navi`:
 
 `system76-laptop.nix` disables `services.power-profiles-daemon`, but `hosts/oryx/configuration.nix` forces it back on with `lib.mkForce true` while `hardware.system76.power-daemon` is also enabled. Two power managers run side by side. This is an open question: it may be intended (the `power-profiles` feature wraps `powerprofilesctl`), but the repository does not say how the two interact. See [KG-10](../KNOWN-GAPS.md#kg-10-two-power-managers-on-oryx).
 
+Sleep and lid: the repository sets no lid or sleep policy, so `systemd-logind` keeps its defaults (suspend on lid close; not checked on the host). Hibernation is not configured: there is no resume device, and swap is a plain partition on an unencrypted disk ([KG-38](../KNOWN-GAPS.md#kg-38-desktop-disks-are-not-encrypted)). Wake-on-LAN is not configured and nothing in the repository needs it.
+
 ## Network exposure
 
 Identical to [navi](navi.md#network-exposure): iptables firewall, Steam ports, SSH, and Tailscale-only node exporter exposure. As a laptop, `oryx` also joins untrusted networks. The Steam and SSH ports are open on every non-trusted interface, so on a foreign network they are reachable by that network. Recommendation: confirm that this is acceptable or restrict them per interface. This is a recommendation, not a repository fact.

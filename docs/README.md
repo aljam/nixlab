@@ -58,7 +58,7 @@ Written as one set. Each concept has one authoritative page and the others link 
 | [`TESTING-AND-CI.md`](TESTING-AND-CI.md) | Checks, tests, workflows, coverage limits |
 | [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | Symptoms, causes, diagnostic commands |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Conventions, validation, pull requests |
-| [`KNOWN-GAPS.md`](KNOWN-GAPS.md) | Ranked gaps and recommendations (KG-01 to KG-37) |
+| [`KNOWN-GAPS.md`](KNOWN-GAPS.md) | Ranked gaps and recommendations (KG-01 to KG-39) |
 | [`PENDING-CHANGES.md`](PENDING-CHANGES.md) | What each open pull request changes in these documents |
 
 ## Operational documents

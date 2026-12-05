@@ -67,10 +67,9 @@
       }
 
       {
-        assertion = lib.all (
-          dataset:
-          lib.elem "storage" (dataset.useTemplate or [ ])
-        ) (builtins.attrValues config.modules.features.sanoid.datasets);
+        assertion = lib.all (dataset: lib.elem "storage" (dataset.useTemplate or [ ])) (
+          builtins.attrValues config.modules.features.sanoid.datasets
+        );
         message = "Every configured Sanoid dataset must use the storage retention template.";
       }
     ];

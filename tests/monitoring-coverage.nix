@@ -63,7 +63,9 @@ let
   criticalServiceUncovered = lib.filter (
     report:
     report.prometheusServerEnabled
-    && !lib.any (candidate: candidate.driftMonitoringEnabled && candidate.criticalUnits != [ ]) hostReports
+    && !lib.any (
+      candidate: candidate.driftMonitoringEnabled && candidate.criticalUnits != [ ]
+    ) hostReports
   ) hostReports;
 
   errors =

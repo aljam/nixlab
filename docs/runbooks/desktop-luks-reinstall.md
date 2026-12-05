@@ -29,7 +29,7 @@ Status: plan only. Nothing here has been run. The commands follow the [NixOS man
 | Filesystem names | `/dev/mapper/cryptroot` and `/dev/mapper/crypthome` | Same form as the NixOS manual. No Btrfs UUID is needed in the configuration |
 | Unlock | Passphrase only | TPM2 or FIDO2 unlock is a later, separate change. Writing a new `dbx` changes PCR 7 ([Secure Boot](secure-boot.md#step-7-verify)), so seal nothing to a PCR yet |
 | TRIM through the container | Off (`allowDiscards` unset) | The [crypttab manual](https://www.freedesktop.org/software/systemd/man/latest/crypttab.html) says discard has security implications. The cost on a desktop NVMe drive is small. Revisit if write speed drops |
-| Other disks on `navi` | `/mnt/Games`, `/mnt/Vidya`, `/mnt/Vault` are not touched | They are separate filesystems that this plan neither needs nor protects. Decide separately whether `Vault` should be encrypted |
+| Scope | Only the disks that hold the operating system and `/home` are encrypted. `/mnt/Games`, `/mnt/Vidya` and `/mnt/Vault` on `navi` are left alone | Owner decision: the OS disks are the ones that need protecting. Those three keep their current filesystems and mounts |
 
 ## What is erased and what is kept
 
@@ -292,5 +292,5 @@ Rolling back after Phase 2 means repeating the install with an unencrypted layou
 
 - Mark KG-38 closed and drop the "no disk encryption" sentence in [Secure Boot](secure-boot.md). Update the `Disks` row in `docs/hosts/navi.md` and `docs/hosts/oryx.md`.
 - Enrol a recovery key on each container so a forgotten passphrase is not fatal: `sudo systemd-cryptenroll --recovery-key <partition>`. Print it and keep it offline.
-- Consider, in separate changes, TPM2 unlock, `allowDiscards`, encrypting `/mnt/Vault`, and making the installer image import `modules/features/nix-cache.nix` so Phase 3 needs no extra options.
+- Consider, in separate changes, TPM2 unlock, `allowDiscards`, and making the installer image import `modules/features/nix-cache.nix` so Phase 3 needs no extra options.
 - Restic still writes its repository to the same disk ([KG-04](../KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)). Encryption protects a stolen disk, not a dead one.

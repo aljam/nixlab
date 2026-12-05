@@ -40,7 +40,7 @@ Review order follows `AGENTS.md`: security first, then KISS, then DRY. The chang
 
 - No host configuration. The two per-host pull requests come when the plan is executed, because they need UUIDs chosen first and must not merge early.
 - I could not rehearse any of this: the review sandbox has no KVM and no graphical session. The plan says to rehearse in a VM first.
-- `/mnt/Games`, `/mnt/Vidya` and `/mnt/Vault` on `navi` stay unencrypted. They are separate filesystems and a separate decision.
+- `/mnt/Games`, `/mnt/Vidya` and `/mnt/Vault` on `navi` stay unencrypted. The owner decided that only the disks holding the operating system and `/home` need encrypting.
 - TPM2 unlock, `allowDiscards` and an installer image with the project caches are listed as follow-ups, not part of this plan.
 
 ## Validation

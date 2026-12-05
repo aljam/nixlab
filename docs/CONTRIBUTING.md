@@ -70,7 +70,7 @@ Additional validation by change type:
 | Secrets, SOPS wiring, recipients | `bash scripts/sops-recovery-drill.sh --all` and `nix build -L .#checks.x86_64-linux.sops-recovery`. Update `.sops.yaml`, `sopsApprovedFiles` in `modules/features/sops.nix` and `scripts/sops_policy.py` together ([Secrets](SECRETS.md#add-a-secret)) |
 | Firewall, ports, public services | `nix build -L .#checks.x86_64-linux.nftables-input-rules .#checks.x86_64-linux.service-exposure .#checks.x86_64-linux.public-service-hardening`; update [Networking](NETWORKING.md) |
 | Monitoring, alerts, dashboards | `nix build -L .#checks.x86_64-linux.monitoring-coverage .#checks.x86_64-linux.alert-routing`; update [Monitoring](MONITORING.md) |
-| Deploy tooling | `nix build -L .#checks.x86_64-linux.deploy-guard .#checks.x86_64-linux.deploy-behavior` |
+| Deploy tooling | `nix build -L .#checks.x86_64-linux.deploy-behavior` |
 | Workflows | `python3 scripts/check-action-pins.py`; actions must be pinned to full commit SHAs |
 | Public endpoints | Edit `docs/public-endpoints.json`, then `nix build -L .#checks.x86_64-linux.public-endpoint-inventory`. `scripts/check-public-endpoints.sh` needs `curl` and `jq` and contacts the real endpoints |
 | A new module or option | Add or extend a check ([Add a test](TESTING-AND-CI.md#add-a-test)) |

@@ -30,5 +30,15 @@
         machine.succeed(
             "systemctl cat nixlab-tailscale-health.service | grep -q '/var/lib/node-exporter/textfile/tailscale.prom'"
         )
+
+    with subtest("Tailscale health service runs and writes metrics"):
+        machine.succeed("systemctl start nixlab-tailscale-health.service")
+        machine.succeed("test -s /var/lib/node-exporter/textfile/tailscale.prom")
+
+    with subtest("Tailscale metrics expose at least one tailscaled_ metric"):
+        machine.succeed("grep -q '^tailscaled_' /var/lib/node-exporter/textfile/tailscale.prom")
+
+    with subtest("Tailscale metric names for debugging"):
+        machine.execute("grep '^tailscaled_' /var/lib/node-exporter/textfile/tailscale.prom")
   '';
 }

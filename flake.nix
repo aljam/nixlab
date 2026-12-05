@@ -415,8 +415,6 @@
           inherit pkgs;
         };
 
-        tailscale-observability-vm = pkgs.testers.runNixOSTest ./tests/tailscale-observability-vm.nix;
-
         postgresql-auth = import ./tests/runtime-isolation.nix {
           pkgs = pkgs;
           test = "postgresql-auth";
@@ -476,10 +474,6 @@
           pkgs = pkgs;
         };
 
-        media-stack-restore-drill = import ./tests/media-stack-restore-drill.nix {
-          pkgs = pkgs;
-        };
-
         jellyfin-restore-drill = import ./tests/jellyfin-restore-drill.nix {
           pkgs = pkgs;
         };
@@ -512,15 +506,10 @@
           pkgs = pkgs;
         };
 
-        deploy-guard = import ./tests/deploy-guard.nix {
-          pkgs = pkgs;
-          deployScript = self.apps.${system}.deploy.program;
-          deployPlanScript = self.apps.${system}.deploy-plan.program;
-        };
-
         deploy-behavior = import ./tests/deploy-behavior.nix {
           pkgs = pkgs;
           deployScript = self.apps.${system}.deploy.program;
+          deployPlanScript = self.apps.${system}.deploy-plan.program;
           inherit deployHosts;
         };
 

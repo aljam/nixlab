@@ -23,8 +23,28 @@
 
   home-manager.users.pervitiner = import ../../users/pervitiner/home.nix;
 
+  modules.features.sanoid = {
+    enable = true;
+
+    datasets = {
+      "r730pool/root" = {
+        useTemplate = [ "storage" ];
+        recursive = true;
+      };
+      "r730pool/nix" = {
+        useTemplate = [ "storage" ];
+        recursive = true;
+      };
+      "r730pool/home" = {
+        useTemplate = [ "storage" ];
+        recursive = true;
+      };
+    };
+  };
+
   modules.features.disk-health = {
     enable = true;
+    autoDiscover = true;
 
     devices = [
       { path = "/dev/disk/by-id/wwn-0x5000c5007dd3fee3"; }

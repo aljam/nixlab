@@ -16,6 +16,7 @@
     ../../modules/features/nas-mount.nix
     ../../modules/features/networking-tools.nix
     ../../modules/features/developer-tools.nix
+    ../../modules/features/disk-utilities.nix
     ../../modules/features/gaming.nix
     ../../modules/features/gaming-performance.nix
     ../../modules/features/power-profiles.nix

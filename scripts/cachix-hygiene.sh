@@ -76,12 +76,12 @@ unreferenced_count=$(wc -l < "$report_dir/unreferenced-local-paths.txt")
   echo "## Local-store candidates"
   echo
   echo "These paths are present in the local Nix store but are not reachable from"
-  echo "the supplied closures. Review them before running `nix store gc`; they may"
+  echo "the supplied closures. Review them before running \`nix store gc\`; they may"
   echo "still be referenced by another host, a development shell, or a running system."
   echo
   echo "- Unreferenced local paths: $unreferenced_count"
   echo
-  echo "The complete list is available at `cachix-hygiene/unreferenced-local-paths.txt`."
+  echo "The complete list is available at \`cachix-hygiene/unreferenced-local-paths.txt\`."
 } >> "$report_file"
 
 echo "Report written to $report_file"

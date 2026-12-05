@@ -25,6 +25,7 @@
 
   modules.features.disk-health = {
     enable = true;
+    autoDiscover = true;
 
     devices = [
       { path = "/dev/disk/by-id/wwn-0x5000c5007dd3fee3"; }

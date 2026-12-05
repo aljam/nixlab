@@ -4,6 +4,23 @@
   pkgs,
   ...
 }:
+let
+  allowedHosts =
+    if config.services.nixlab.loki.allowedHosts == [ ]
+    then builtins.attrNames config.networking.fleet
+    else config.services.nixlab.loki.allowedHosts;
+
+  allowedRules = lib.concatMapStringsSep "\n" (host:
+    let
+      ip = config.networking.fleet.${host}.ip or null;
+    in
+    lib.optionalString (ip != null) ''
+      ip saddr ${ip} tcp dport 3100 accept comment "Loki from ${host}"
+    ''
+  ) allowedHosts;
+
+  unknownHosts = lib.filter (host: !(config.networking.fleet ? ${host})) allowedHosts;
+in
 {
   options.services.nixlab.loki = {
     enable = lib.mkEnableOption "Loki log aggregation server";
@@ -14,6 +31,12 @@
       description = "Address on which Loki listens for Alloy and Grafana clients.";
     };
 
+    allowedHosts = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Fleet host names permitted to connect to Loki. An empty list permits every host declared in networking.fleet.";
+    };
+
     retentionPeriod = lib.mkOption {
       type = lib.types.str;
       default = "720h";
@@ -22,6 +45,13 @@
   };
 
   config = lib.mkIf config.services.nixlab.loki.enable {
+    assertions = [
+      {
+        assertion = unknownHosts == [ ];
+        message = "services.nixlab.loki.allowedHosts contains hosts that are not declared in networking.fleet: ${lib.concatStringsSep ", " unknownHosts}";
+      }
+    ];
+
     roles.security.systemdHardenedServices = [ "loki" ];
 
     services.loki = {
@@ -94,8 +124,6 @@
 
     networking.firewall.extraInputRules =
       lib.mkIf (config.services.nixlab.loki.listenAddress != "127.0.0.1")
-        ''
-          ip saddr ${config.networking.subnets.lan}.0/24 tcp dport 3100 accept comment "Loki from LAN"
-        '';
+        allowedRules;
   };
 }

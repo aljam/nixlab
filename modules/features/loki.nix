@@ -6,11 +6,13 @@
 }:
 let
   allowedHosts =
-    if config.services.nixlab.loki.allowedHosts == [ ]
-    then builtins.attrNames config.networking.fleet
-    else config.services.nixlab.loki.allowedHosts;
+    if config.services.nixlab.loki.allowedHosts == [ ] then
+      builtins.attrNames config.networking.fleet
+    else
+      config.services.nixlab.loki.allowedHosts;
 
-  allowedRules = lib.concatMapStringsSep "\n" (host:
+  allowedRules = lib.concatMapStringsSep "\n" (
+    host:
     let
       ip = config.networking.fleet.${host}.ip or null;
     in
@@ -122,8 +124,8 @@ in
       ReadWritePaths = [ "/var/lib/loki" ];
     };
 
-    networking.firewall.extraInputRules =
-      lib.mkIf (config.services.nixlab.loki.listenAddress != "127.0.0.1")
-        allowedRules;
+    networking.firewall.extraInputRules = lib.mkIf (
+      config.services.nixlab.loki.listenAddress != "127.0.0.1"
+    ) allowedRules;
   };
 }

@@ -158,6 +158,10 @@ in
 
     services.smartd.enable = true;
 
+    environment.systemPackages = with pkgs; [
+      gsmartcontrol
+    ];
+
     systemd.services.disk-health-exporter = {
       description = "Publish SMART and ZFS disk-health metrics for node_exporter";
       after = [ "multi-user.target" ];

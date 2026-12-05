@@ -26,13 +26,21 @@
   boot.kernelModules = [ "kvm-intel" ];
   boot.extraModulePackages = [ ];
 
+  # LUKS2 containers. The UUIDs are the ones given to `cryptsetup luksFormat
+  # --uuid` in docs/runbooks/desktop-luks-reinstall.md.
+  boot.initrd.luks.devices = {
+    cryptroot.device = "/dev/disk/by-uuid/d5dce2b1-74e0-4d34-b14d-78a63848533a";
+    crypthome.device = "/dev/disk/by-uuid/4aec3ee2-8527-44c5-b06d-ef0403772442";
+    cryptswap.device = "/dev/disk/by-uuid/28f5b3a9-f7a5-4843-96d8-db9a0fac5cba";
+  };
+
   fileSystems."/" = {
-    device = "/dev/disk/by-uuid/ffd0752b-fc1e-4817-bc61-c791bb776693";
+    device = "/dev/mapper/cryptroot";
     fsType = "btrfs";
   };
 
   fileSystems."/home" = {
-    device = "/dev/disk/by-uuid/67663c3b-a685-40cf-934f-589ab8c0e422";
+    device = "/dev/mapper/crypthome";
     fsType = "btrfs";
   };
 
@@ -45,9 +53,7 @@
     ];
   };
 
-  swapDevices = [
-    { device = "/dev/disk/by-uuid/20c099d7-baed-4e2e-bf54-adc9d966cd62"; }
-  ];
+  swapDevices = [ { device = "/dev/mapper/cryptswap"; } ];
 
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 }

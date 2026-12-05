@@ -18,7 +18,7 @@ System76 laptop with NVIDIA Optimus. Portable workstation and gaming machine. It
 |---|---|
 | Role | `desktop-node` plus `hardware/system76-laptop` plus `nixos-hardware.system76` |
 | Hardware | System76 Oryx Pro `oryp11`, Intel CPU (`kvm-intel`, microcode updates), NVIDIA discrete GPU in PRIME sync mode, 1920x1200 panel, System76 Open Firmware, UEFI with Lanzaboote Secure Boot (`modules/features/secure-boot.nix`; the firmware step is manual, see [`secure-boot.md`](../runbooks/secure-boot.md#oryx)). GRUB from `modules/features/boot.nix` is forced off |
-| Disks | Btrfs mounts, a vfat boot partition and a swap device in `hosts/oryx/hardware-configuration.nix`. There is no `disko-config.nix` |
+| Disks | Root Btrfs on LUKS2 `cryptroot`, `/home` Btrfs on LUKS2 `crypthome` and swap on LUKS2 `cryptswap`, all unlocked by one passphrase at boot. A vfat boot partition. Declared in `hosts/oryx/hardware-configuration.nix`. There is no `disko-config.nix`. Reinstall steps: [Encrypt the desktop disks](../runbooks/desktop-luks-reinstall.md) |
 | Entry point | `hosts/oryx/configuration.nix` |
 | Deploy | Local `sudo nixos-rebuild switch --flake .#oryx`. Not in `deployHosts` |
 
@@ -41,7 +41,7 @@ Differences from `navi`:
 
 `system76-laptop.nix` disables `services.power-profiles-daemon`, but `hosts/oryx/configuration.nix` forces it back on with `lib.mkForce true` while `hardware.system76.power-daemon` is also enabled. Two power managers run side by side. This is an open question: it may be intended (the `power-profiles` feature wraps `powerprofilesctl`), but the repository does not say how the two interact. See [KG-10](../KNOWN-GAPS.md#kg-10-two-power-managers-on-oryx).
 
-Sleep and lid: the repository sets no lid or sleep policy, so `systemd-logind` keeps its defaults (suspend on lid close; not checked on the host). Hibernation is not configured: there is no resume device, and swap is a plain partition on an unencrypted disk ([KG-38](../KNOWN-GAPS.md#kg-38-desktop-disks-are-not-encrypted)). Wake-on-LAN is not configured and nothing in the repository needs it.
+Sleep and lid: the repository sets no lid or sleep policy, so `systemd-logind` keeps its defaults (suspend on lid close; not checked on the host). Hibernation is not configured: there is no resume device. Swap is inside LUKS2, so enabling hibernation later would be safe, but it is a separate change. Wake-on-LAN is not configured and nothing in the repository needs it.
 
 ## Network exposure
 

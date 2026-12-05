@@ -181,7 +181,6 @@ in
         ./prometheus/rules/haproxy-rules.yml
         ./prometheus/rules/nix-gc-rules.yml
         ./prometheus/rules/storage-capacity-rules.yml
-        ./prometheus/rules/upstream-network-rules.yml
         ./prometheus/rules/tailscale-rules.yml
       ];
 

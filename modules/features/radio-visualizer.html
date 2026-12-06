@@ -194,11 +194,28 @@
       font-size: 1.05rem;
       letter-spacing: 0.02em;
       position: relative;
-      display: inline-block;
       max-width: 100%;
       overflow: hidden;
-      text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    #track .track-scroll {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    #track .track-scroll.is-scrolling {
+      animation: track-scroll 18s linear infinite;
+    }
+
+    #track .track-separator {
+      padding: 0 2rem;
+      color: var(--accent);
+    }
+
+    @keyframes track-scroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
     }
 
     #track .glitch {
@@ -375,7 +392,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .scanlines, .scanbeam, #station-title .glitch::before, #station-title .glitch::after, #track .glitch::before, #track .glitch::after {
+      .scanlines, .scanbeam, #station-title .glitch::before, #station-title .glitch::after, #track .glitch::before, #track .glitch::after, #track .track-scroll.is-scrolling {
         animation: none;
       }
     }
@@ -393,7 +410,7 @@
   </header>
 
   <div id="now-playing">
-    <div id="track"><span class="glitch" data-text="Derezzed Radio">Derezzed Radio</span></div>
+    <div id="track"><span class="track-scroll"><span class="glitch" data-text="Derezzed Radio">Derezzed Radio</span></span></div>
     <div id="dj"></div>
     <div id="recent" hidden>
       <div id="recent-title">Recently played</div>
@@ -653,13 +670,39 @@
       setStation("all-music");
     }
 
+    function makeTrackCopy(text) {
+      const copy = document.createElement("span");
+      copy.className = "glitch";
+      copy.textContent = text;
+      copy.setAttribute("data-text", text);
+      return copy;
+    }
+
     function setTrack(text) {
-      const glitch = trackElement.querySelector(".glitch");
-      if (glitch) {
-        glitch.textContent = text;
-        glitch.setAttribute("data-text", text);
-      } else {
+      const scroll = trackElement.querySelector(".track-scroll");
+      if (!scroll) {
         trackElement.textContent = text;
+        return;
+      }
+
+      scroll.classList.remove("is-scrolling");
+      scroll.replaceChildren();
+
+      const primary = makeTrackCopy(text);
+      scroll.append(primary);
+
+      // Scroll only when one copy cannot fit. Duplicate it with a separator so the
+      // CSS translation of -50% produces a seamless loop.
+      if (primary.getBoundingClientRect().width > trackElement.clientWidth) {
+        const separator = document.createElement("span");
+        separator.className = "track-separator";
+        separator.textContent = "•";
+
+        scroll.append(separator, makeTrackCopy(text));
+
+        // Restart the marquee whenever the track metadata changes.
+        void scroll.offsetWidth;
+        scroll.classList.add("is-scrolling");
       }
     }
 

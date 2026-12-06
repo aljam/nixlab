@@ -19,8 +19,8 @@ let
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
 
-    find ${cfg.musicDir} -type f \
-      \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \) \
+    find ${cfg.musicDir} -type f \\
+      \\( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \\) \\
       | sort > /run/radio/all-music.m3u
 
     if [ "$(wc -l < /run/radio/all-music.m3u)" -eq 0 ]; then

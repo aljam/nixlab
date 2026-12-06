@@ -24,7 +24,9 @@
     widgetId = request.widgetId;
 
     let response;
-    if (request.action === "visibility") {
+    if (request.action === "supported_api_versions") {
+      response = { supported_versions: ["0.0.1"] };
+    } else if (request.action === "visibility") {
       response = {};
     } else if (request.action === "capabilities") {
       response = { capabilities: ["m.sticker"] };
@@ -38,8 +40,11 @@
   };
 
   function sendSticker(content) {
-    const data = { ...content };
-    delete data.id;
+    const data = {
+      content: { ...content },
+      name: content.body,
+    };
+    delete data.content.id;
 
     window.parent.postMessage({
       api: "fromWidget",

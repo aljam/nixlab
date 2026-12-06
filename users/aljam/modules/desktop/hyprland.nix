@@ -6,20 +6,20 @@
 }:
 
 {
+  home.packages = with pkgs; [
+    wl-clipboard
+    cliphist
+    grim
+    slurp
+    wlogout
+  ];
+
   wayland.windowManager.hyprland = {
     enable = lib.mkDefault true;
 
     # UWSM owns Hyprland session startup through the NixOS module.
     # Enabling Home Manager's systemd integration would conflict with UWSM.
     systemd.enable = false;
-
-    home.packages = with pkgs; [
-      wl-clipboard
-      cliphist
-      grim
-      slurp
-      wlogout
-    ];
 
     settings = {
       monitor = ",preferred,auto,1";

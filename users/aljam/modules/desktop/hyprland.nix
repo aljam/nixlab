@@ -80,6 +80,7 @@
 
       bind = [
         "$mainMod, Return, exec, kitty"
+        "$mainMod, D, exec, rofi -show drun"
         "$mainMod, Q, killactive"
         "$mainMod, M, exit"
         "$mainMod, E, exec, dolphin"
@@ -123,6 +124,24 @@
         "float,class:^(blueman-manager)$"
         "float,class:^(nm-connection-editor)$"
       ];
+    };
+  };
+
+  programs.waybar.enable = true;
+
+  programs.rofi.enable = true;
+
+  services.mako = {
+    enable = true;
+
+    settings = {
+      font = "Inter 10";
+      background-color = "#1e1e2e";
+      text-color = "#cdd6f4";
+      border-color = "#89b4fa";
+      border-size = 2;
+      border-radius = 10;
+      default-timeout = 5000;
     };
   };
 }

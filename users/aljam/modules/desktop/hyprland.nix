@@ -29,7 +29,7 @@
         gaps_out = 10;
         border_size = 2;
         "col.active_border" = "rgba(89b4faee) rgba(94e2d5ee) 45deg";
-        "col.inactive_border" = "rgba(313244aa)";
+        "col.inactive_border" = "rgba(94e2d5ee) 45deg";
         layout = "dwindle";
       };
 
@@ -58,13 +58,13 @@
 
         animation = [
           "windows, 1, 6, wind, slide"
-          "windowsIn, 1, 6, winIn, slide"
+          "windowsIn, 1, 6, wind, slide"
           "windowsOut, 1, 8, winOut, slide"
           "windowsMove, 1, 5, wind, slide"
-          "border, 1, 1, liner"
+          "border, 1, 1, liner, loop"
           "borderangle, 1, 30, liner, loop"
           "fade, 1, 7, default"
-          "workspaces, 1, 5, wind"
+          "workspaces, 1, 5, wind, slide"
         ];
       };
 
@@ -73,8 +73,8 @@
         follow_mouse = 1;
         touchpad = {
           natural_scroll = true;
+          sensitivity = 0;
         };
-        sensitivity = 0;
       };
 
       gestures = {
@@ -154,5 +154,11 @@
       border-radius = 10;
       default-timeout = 5000;
     };
+  };
+
+  # Keep Plasma's native notification daemon in KDE sessions. Mako remains
+  # available for Hyprland, which sets XDG_CURRENT_DESKTOP=Hyprland.
+  systemd.user.services.mako = {
+    Unit.ConditionEnvironment = "XDG_CURRENT_DESKTOP=Hyprland";
   };
 }

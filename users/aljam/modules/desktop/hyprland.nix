@@ -156,9 +156,11 @@
     };
   };
 
-  # Keep Plasma's native notification daemon in KDE sessions. Mako remains
-  # available for Hyprland, which sets XDG_CURRENT_DESKTOP=Hyprland.
-  systemd.user.services.mako = {
-    Unit.ConditionEnvironment = "XDG_CURRENT_DESKTOP=Hyprland";
-  };
+  # Restrict the packaged mako user service to Hyprland sessions without
+  # replacing its ExecStart or other upstream unit settings.
+  xdg.configFile."systemd/user/mako.service.d/10-hyprland-only.conf".text = ''
+    [Service]
+    ExecCondition=
+    ExecCondition=/bin/sh -c '[ "$XDG_CURRENT_DESKTOP" = Hyprland ]'
+  '';
 }

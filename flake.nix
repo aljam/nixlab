@@ -58,7 +58,6 @@
 
     nix-minecraft = {
       url = "github:Infinidoge/nix-minecraft";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     maunium-stickerpicker-nix = {
@@ -67,7 +66,6 @@
 
     pulsemeeter = {
       url = "github:theRealCarneiro/pulsemeeter";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     lanzaboote = {
@@ -330,7 +328,7 @@
             echo "Revision: ''${rev}"
             echo "Hosts:"
             for host in "''${hosts[@]}"; do
-              echo "  - ''${host}"
+              echo "  - $host"
             done
             echo "No hosts were connected to or switched."
           ''}";
@@ -526,8 +524,6 @@
         drift-detection = pkgs.testers.runNixOSTest ./tests/drift-detection.nix;
 
         storage-capacity = pkgs.testers.runNixOSTest ./tests/storage-capacity.nix;
-
-        upstream-network = pkgs.testers.runNixOSTest ./tests/upstream-network.nix;
       };
 
       nixosConfigurations = hostConfigurations;

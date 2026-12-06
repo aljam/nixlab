@@ -94,7 +94,6 @@ in
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {
       alias = "${derezzedPack}/";
     };
-
     "/" = {
       alias = "${derezzedPack}/";
     };
@@ -158,8 +157,24 @@ in
 
   services.nixlab.grafana.lokiUrl = "http://${config.networking.fleet.r730xd.ip}:3100";
 
+  modules.features.sanoid = {
+    enable = true;
+
+    datasets = {
+      "mediapool/root" = {
+        useTemplate = [ "storage" ];
+        recursive = true;
+      };
+      "mediapool/media" = {
+        useTemplate = [ "storage" ];
+        recursive = true;
+      };
+    };
+  };
+
   modules.features.disk-health = {
     enable = true;
+    autoDiscover = true;
 
     devices = [
       { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }

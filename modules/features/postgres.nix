@@ -121,7 +121,7 @@ in
     };
 
     systemd.services.postgresql-tls-cert = {
-      description = "Generate or rotate the PostgreSQL TLS certificate";
+      description = "Bootstrap the PostgreSQL TLS certificate if absent";
       before = [ "postgresql.service" ];
       requiredBy = [ "postgresql.service" ];
       serviceConfig = {
@@ -132,47 +132,32 @@ in
         certDir=/var/lib/postgresql/tls
         install -d -m 0700 -o postgres -g postgres "$certDir"
 
-        certificate_needs_rotation=false
-
-        if [ ! -s "$certDir/server.key" ] || [ ! -s "$certDir/server.crt" ]; then
-          certificate_needs_rotation=true
-        else
-          expiry_epoch=$(
-            ${pkgs.openssl}/bin/openssl x509 \
-              -in "$certDir/server.crt" \
-              -noout -enddate \
-              | cut -d= -f2 \
-              | xargs -0 -I{} date -d "{}" +%s
-          )
-          now_epoch=$(date +%s)
-
-          # Rotate 30 days before expiry.
-          if [ "$((expiry_epoch - now_epoch))" -lt "$((30 * 24 * 60 * 60))" ]; then
-            certificate_needs_rotation=true
-          fi
+        # The deployed pfSense certificate is authoritative. This unit only
+        # creates a temporary bootstrap certificate when PostgreSQL has no
+        # usable certificate pair; it must never replace an existing pair.
+        if [ -s "$certDir/server.key" ] && [ -s "$certDir/server.crt" ]; then
+          exit 0
         fi
 
-        if [ "$certificate_needs_rotation" = true ]; then
-          temporary_key="$certDir/server.key.new"
-          temporary_cert="$certDir/server.crt.new"
+        temporary_key="$certDir/server.key.new"
+        temporary_cert="$certDir/server.crt.new"
 
-          ${pkgs.openssl}/bin/openssl req -new -x509 -days 365 -nodes \
-            -subj "/CN=${config.networking.hostName}.lan" \
-            -keyout "$temporary_key" \
-            -out "$temporary_cert"
+        ${pkgs.openssl}/bin/openssl req -new -x509 -days 365 -nodes \
+          -subj "/CN=${config.networking.hostName}.lan" \
+          -keyout "$temporary_key" \
+          -out "$temporary_cert"
 
-          chown postgres:postgres "$temporary_key" "$temporary_cert"
-          chmod 0600 "$temporary_key"
-          chmod 0640 "$temporary_cert"
+        chown postgres:postgres "$temporary_key" "$temporary_cert"
+        chmod 0600 "$temporary_key"
+        chmod 0640 "$temporary_cert"
 
-          mv "$temporary_key" "$certDir/server.key"
-          mv "$temporary_cert" "$certDir/server.crt"
-        fi
+        mv "$temporary_key" "$certDir/server.key"
+        mv "$temporary_cert" "$certDir/server.crt"
       '';
     };
 
     systemd.timers.postgresql-tls-cert = {
-      description = "Rotate the PostgreSQL TLS certificate before expiry";
+      description = "Ensure the PostgreSQL TLS certificate is present";
       wantedBy = [ "timers.target" ];
 
       timerConfig = {

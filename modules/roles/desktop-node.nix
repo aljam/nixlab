@@ -16,6 +16,7 @@
     ../../modules/features/nas-mount.nix
     ../../modules/features/networking-tools.nix
     ../../modules/features/developer-tools.nix
+    ../../modules/features/disk-utilities.nix
     ../../modules/features/gaming.nix
     ../../modules/features/gaming-performance.nix
     ../../modules/features/power-profiles.nix
@@ -32,6 +33,7 @@
     ../../modules/features/tailscale-health.nix
     ../../modules/features/opencode-secret.nix
     ../../modules/features/yubikey.nix
+    ../../modules/features/peripherals.nix
     ../../modules/features/secure-boot.nix
   ];
 
@@ -88,25 +90,25 @@
   modules.features.opencodeSecret.enable = true;
 
   modules.features.yubikey.enable = true;
+  modules.features.peripherals.enable = true;
 
   modules.features.virtualbox.enable = true;
 
   modules.features.packetTracer.enable = true;
+
+  modules.features.developerTools.enable = true;
 
   programs.gen1recomp = {
     enable = true;
 
     # Verified with:
     # nix store prefetch-file --json \
-    #   'https://github.com/bryanthaboi/gen1recomp/releases/download/v0.2.57/gen1recomp.love'
+    # 'https://github.com/bryanthaboi/gen1recomp/releases/download/v0.2.57/gen1recomp.love'
     hash = "sha256-lj9oPiWmrNPvNyYb+GbEmrdfqn00jzwxQfbXVoTg+40=";
   };
 
   # Desktops and laptops get the local libvirt GUI.
   modules.features.libvirt.gui.enable = true;
-
-  # Developer and API debugging tools for desktop hosts.
-  modules.features.developerTools.enable = true;
 
   # Use Betterbird for mail, contacts, and calendars instead of KDE PIM.
   environment.plasma6.excludePackages = with pkgs.kdePackages; [

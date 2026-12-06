@@ -16,12 +16,9 @@
     ../../modules/features/huggingface-cli.nix
     ../../modules/features/gpu-fan-control.nix
     ../../modules/features/inkling-inference.nix
-    ../../users/pervitiner/nixos.nix
   ];
 
   networking.hostId = "acccc16e"; # Required for ZFS
-
-  home-manager.users.pervitiner = import ../../users/pervitiner/home.nix;
 
   modules.features.sanoid = {
     enable = true;

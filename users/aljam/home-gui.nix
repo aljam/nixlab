@@ -10,6 +10,7 @@
     ./modules/desktop/apps.nix
     ./modules/desktop/hyprland.nix
     ./modules/desktop/kitty.nix
+    ./modules/desktop/mpv.nix
     ./modules/desktop/obs.nix
     ./modules/desktop/plasma-translucency.nix
     ./modules/desktop/plasma.nix

@@ -6,6 +6,14 @@
 }:
 
 {
+  home.packages = with pkgs; [
+    wl-clipboard
+    cliphist
+    grim
+    slurp
+    wlogout
+  ];
+
   wayland.windowManager.hyprland = {
     enable = lib.mkDefault true;
 
@@ -82,7 +90,7 @@
         "$mainMod, Return, exec, kitty"
         "$mainMod, D, exec, rofi -show drun"
         "$mainMod, Q, killactive"
-        "$mainMod, M, exit"
+        "$mainMod, M, exec, wlogout"
         "$mainMod, E, exec, dolphin"
         "$mainMod, V, togglefloating"
         "$mainMod, P, pseudo"
@@ -110,6 +118,8 @@
         "$mainMod SHIFT, 7, movetoworkspace, 7"
         "$mainMod SHIFT, 8, movetoworkspace, 8"
         "$mainMod SHIFT, 9, movetoworkspace, 9"
+        "$mainMod, Print, exec, grim -g \"$(slurp)\" - | wl-copy"
+        "$mainMod SHIFT, Print, exec, grim - | wl-copy"
         "$mainMod, mouse_down, workspace, e+1"
         "$mainMod, mouse_up, workspace, e-1"
       ];
@@ -123,6 +133,7 @@
         "float,class:^(kdenlive)$"
         "float,class:^(blueman-manager)$"
         "float,class:^(nm-connection-editor)$"
+        "float,class:^(wlogout)$"
       ];
     };
   };

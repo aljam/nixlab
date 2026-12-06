@@ -117,7 +117,7 @@
         "$mainMod SHIFT, 7, movetoworkspace, 7"
         "$mainMod SHIFT, 8, movetoworkspace, 8"
         "$mainMod SHIFT, 9, movetoworkspace, 9"
-        "$mainMod, Print, exec, grim -g "$(slurp)" - | wl-copy"
+        "$mainMod, Print, exec, grim -g \"$(slurp)\" - | wl-copy"
         "$mainMod SHIFT, Print, exec, grim - | wl-copy"
         "$mainMod, mouse_down, workspace, e+1"
         "$mainMod, mouse_up, workspace, e-1"

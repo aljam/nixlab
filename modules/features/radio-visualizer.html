@@ -529,11 +529,18 @@
       if (!("mediaSession" in navigator)) return;
 
       const station = stationLabel(currentStation);
+      const artwork = entry.artwork?.trim();
       const metadata = {
         title: entry.title?.trim() || `Derezzed Radio - ${station}`,
         artist: entry.artist?.trim() || "Derezzed Radio",
         album: `Derezzed Radio - ${station}`,
       };
+
+      if (artwork) {
+        metadata.artwork = [
+          { src: artwork, sizes: "512x512", type: "image/jpeg" },
+        ];
+      }
 
       // The page polls every 5 s; only touch the OS notification when something changed.
       const key = JSON.stringify(metadata);

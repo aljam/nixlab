@@ -11,22 +11,16 @@ let
   icecastHostname = "radio.${config.networking.myDomain}";
   icecastBind = "127.0.0.1";
 
-  # Icecast drops a listener that falls further behind than queue-size, and its
-  # documentation says queue-size must be larger than burst-size or listener
-  # connections can be aborted. In bytes, 1 MiB is about 26 s of 320 kbps audio
-  # and 4 MiB about 105 s.
   burstSize = 1048576;
   queueSize = 4194304;
 
-  # ICY stream names travel in HTTP headers, which have no charset, so keep them
-  # ASCII. Track titles are UTF-8 and are handled by the mount charset below.
   stationTitle = label: "Derezzed Radio - ${label}";
 
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
 
-    find ${cfg.musicDir} -type f \
-      \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \) \
+    find ${cfg.musicDir} -type f \\
+      \\( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \\) \\
       | sort > /run/radio/all-music.m3u
 
     if [ "$(wc -l < /run/radio/all-music.m3u)" -eq 0 ]; then
@@ -35,7 +29,6 @@ let
     fi
   '';
 
-  # Crossfade between tracks before encoding so every listener hears the same mix.
   fade =
     source:
     if cfg.crossfadeDuration > 0 then
@@ -87,9 +80,6 @@ let
 
   radioOutputs = defaultOutput + (if cfg.stations == { } then "" else "\n${stationOutputs}");
 
-  # Liquidsoap sends track metadata as UTF-8, but Icecast assumes Latin-1 for MP3
-  # mounts unless told otherwise. Without the charset, characters outside Latin-1
-  # (Japanese titles, for example) reach players as &#12510; numeric entities.
   mkMount =
     { mount, label }:
     ''
@@ -106,7 +96,6 @@ let
       </mount>
     '';
 
-  # /stream is the legacy combined-library mount.
   icecastMounts = lib.concatStringsSep "\n" (
     [
       (mkMount {
@@ -127,10 +116,35 @@ let
     set -euo pipefail
 
     station="''${RADIO_STATION:-default}"
+    cover_dir="/run/radio/covers"
+    cover_file="$cover_dir/current.jpg"
+
+    ${pkgs.coreutils}/bin/mkdir -p "$cover_dir"
+
+    artwork=""
+    if [[ -n "''${RADIO_FILENAME:-}" && -f "''${RADIO_FILENAME}" ]]; then
+      cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover.XXXXXX.jpg")
+
+      if ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \\
+        -i "''${RADIO_FILENAME}" \\
+        -map 0:v:0 -frames:v 1 -update 1 \\
+        "$cover_tmp"; then
+        ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
+        ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
+        artwork="https://${icecastHostname}/covers/current.jpg"
+      else
+        ${pkgs.coreutils}/bin/rm -f "$cover_tmp"
+      fi
+    fi
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 
-    ${pkgs.jq}/bin/jq -n --arg artist "''${RADIO_ARTIST:-}" --arg title "''${RADIO_TITLE:-}" --arg dj "''${RADIO_DJ:-}" '{artist: $artist, title: $title, dj: $dj}' > "$tmp"
+    ${pkgs.jq}/bin/jq -n \\
+      --arg artist "''${RADIO_ARTIST:-}" \\
+      --arg title "''${RADIO_TITLE:-}" \\
+      --arg dj "''${RADIO_DJ:-}" \\
+      --arg artwork "$artwork" \\
+      '{artist: $artist, title: $title, dj: $dj, artwork: $artwork}' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/now-playing-''${station}.json"
@@ -218,7 +232,8 @@ in
                 ("RADIO_STATION", station),
                 ("RADIO_ARTIST", m["artist"] ?? ""),
                 ("RADIO_TITLE", m["title"] ?? ""),
-                ("RADIO_DJ", m["dj"] ?? "")
+                ("RADIO_DJ", m["dj"] ?? ""),
+                ("RADIO_FILENAME", m["filename"] ?? "")
               ],
               rwdirs = ["/run/radio"],
               "${nowPlayingScript}"

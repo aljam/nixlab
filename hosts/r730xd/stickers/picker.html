@@ -28,6 +28,8 @@
       response = {};
     } else if (request.action === "capabilities") {
       response = { capabilities: ["m.sticker"] };
+    } else if (request.action === "notify_capabilities") {
+      response = {};
     } else {
       response = { error: { message: "Action not supported" } };
     }
@@ -36,18 +38,8 @@
   };
 
   function sendSticker(content) {
-    const data = {
-      content: { ...content },
-      name: content.body,
-    };
-    delete data.content.id;
-
-    const widgetData = {
-      ...data,
-      description: content.body,
-      file: content.filename ?? `${content.id}.png`,
-    };
-    delete widgetData.content.filename;
+    const data = { ...content };
+    delete data.id;
 
     window.parent.postMessage({
       api: "fromWidget",
@@ -55,12 +47,14 @@
       requestId: `sticker-${Date.now()}`,
       widgetId,
       data,
-      widgetData,
     }, "*");
   }
 
   fetch("index.json")
-    .then(r => r.json())
+    .then(r => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
     .then(pack => {
       const grid = document.getElementById("grid");
       for (const s of pack.stickers) {
@@ -80,6 +74,9 @@
         }));
         grid.appendChild(img);
       }
+    })
+    .catch(err => {
+      document.getElementById("hint").textContent = `Failed to load sticker index: ${err.message}`;
     });
 </script>
 </body>

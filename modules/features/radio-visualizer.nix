@@ -120,6 +120,13 @@ in
               add_header Cache-Control "no-store";
             '';
           };
+
+          "/covers/" = {
+            root = nowPlayingDir;
+            extraConfig = ''
+              add_header Cache-Control "no-store";
+            '';
+          };
         }
         // lib.concatMapAttrs (name: _: {
           "= /${name}.m3u" = {

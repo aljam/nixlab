@@ -31,7 +31,7 @@ let
         id = id;
         title = id;
         display = "https://stickers.derezzed.info/${name}";
-        url = if mxc != null then mxc else "https://stickers.derezzed.info/${name}";
+        url = "https://stickers.derezzed.info/${name}";
       }
     ) stickerFiles
   );
@@ -44,11 +44,12 @@ let
     }
   );
 
-  derezzedPack = pkgs.runCommand "derezzed-sticker-pack" { } ''
-    mkdir -p $out
-    cp -r ${./stickers}/. $out/
-    cp ${indexJson} $out/index.json
-  '';
+  derezzedPack = pkgs.runCommand "derezzed-sticker-pack" { }
+    ''
+      mkdir -p $out
+      cp -r ${./stickers}/. $out/
+      cp ${indexJson} $out/index.json
+    '';
 in
 {
   imports = [
@@ -138,13 +139,13 @@ in
     };
     jobs.vaultwarden-data = {
       repository = "/var/lib/restic-backup/repo";
-      paths = [ "/var/lib/vaultwarden" ];
+      paths = [ "/var/lib/vaultwarden-data" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
     jobs.minecraft-data = {
       repository = "/var/lib/restic-backup/repo";
-      paths = [ "/var/lib/minecraft" ];
+      paths = [ "/var/lib/minecraft-data" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
@@ -175,9 +176,5 @@ in
   modules.features.disk-health = {
     enable = true;
     autoDiscover = true;
-
-    devices = [
-      { path = "/dev/disk/by-id/wwn-0x5000c5007f451a73"; }
-    ];
   };
 }

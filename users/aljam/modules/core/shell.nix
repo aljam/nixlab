@@ -48,7 +48,7 @@
     shellAliases = {
       ls = "eza --group-directories-first --icons=auto";
       ll = "eza -al --group-directories-first --icons=auto --git";
-      lt = "eza --tree --level=2 --group-directories-first --icons=auto";
+      lt = "eza --tree --level=2 --group-directories-first --icons=auto --git";
       cat = "bat --paging=never";
       ssh = "ssh";
     };
@@ -72,7 +72,7 @@
   xdg.configFile."fastfetch/logo.txt".text = ''
                       .@hpp
                       "KKP
-            ,      ,+;n@nnw,    ,,
+            ,      ,+;n@nnw,    ,,",
          ,||ppKN|||p##KKNpp|LKp!L@|IN,
        ;L##KKPL|$#KKM"````"TE|IKm`"K@LKp
      ||#KKM` ||#KKP .*||hw,  T|I#N   T||Km
@@ -92,7 +92,6 @@
     {
       "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
       "logo": {
-        "type": "small",
         "source": "${config.xdg.configHome}/fastfetch/logo.txt",
         "padding": {
           "top": 1,

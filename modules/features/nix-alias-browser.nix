@@ -7,8 +7,7 @@
 }:
 
 {
-  options.modules.features.nixAliasBrowser.enable =
-    lib.mkEnableOption "nix-alias-browser";
+  options.modules.features.nixAliasBrowser.enable = lib.mkEnableOption "nix-alias-browser";
 
   config = lib.mkIf config.modules.features.nixAliasBrowser.enable {
     environment.systemPackages = [

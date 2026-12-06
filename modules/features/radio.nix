@@ -19,8 +19,8 @@ let
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
 
-    find ${cfg.musicDir} -type f \\
-      \\( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \\) \\
+    find ${cfg.musicDir} -type f \
+      \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \) \
       | sort > /run/radio/all-music.m3u
 
     if [ "$(wc -l < /run/radio/all-music.m3u)" -eq 0 ]; then
@@ -125,7 +125,7 @@ let
     if [[ -n "''${RADIO_FILENAME:-}" && -f "''${RADIO_FILENAME}" ]]; then
       cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover.XXXXXX.jpg")
 
-      if ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \\
+      if ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
         -i "''${RADIO_FILENAME}" \\
         -map 0:v:0 -frames:v 1 -update 1 \\
         "$cover_tmp"; then

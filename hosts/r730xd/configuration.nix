@@ -44,12 +44,11 @@ let
     }
   );
 
-  derezzedPack = pkgs.runCommand "derezzed-sticker-pack" { }
-    ''
-      mkdir -p $out
-      cp -r ${./stickers}/. $out/
-      cp ${indexJson} $out/index.json
-    '';
+  derezzedPack = pkgs.runCommand "derezzed-sticker-pack" { } ''
+    mkdir -p $out
+    cp -r ${./stickers}/. $out/
+    cp ${indexJson} $out/index.json
+  '';
 in
 {
   imports = [

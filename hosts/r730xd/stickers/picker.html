@@ -32,6 +32,10 @@
       response = { capabilities: ["m.sticker"] };
     } else if (request.action === "notify_capabilities") {
       response = {};
+    } else if (request.action === "theme_change") {
+      response = {};
+    } else if (request.action === "language_change") {
+      response = {};
     } else {
       response = { error: { message: "Action not supported" } };
     }

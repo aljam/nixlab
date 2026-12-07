@@ -116,10 +116,11 @@ let
     ) cfg.stations
   );
 
-  blankCover = pkgs.runCommand "radio-blank-cover.png" { } ''
-    ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
-      -f lavfi -i color=c=0x0a0612:s=512x512 \
-      -frames:v 1 -f image2 "$out"
+  defaultCover = pkgs.runCommand "radio-default-cover.png" { } ''
+    ${pkgs.librsvg}/bin/rsvg-convert \
+      -w 512 -h 512 \
+      ${./radio-default-cover.svg} \
+      -o "$out"
   '';
 
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
@@ -161,7 +162,10 @@ let
     fi
 
     if [[ "$cover_found" -eq 0 ]]; then
-      ${pkgs.coreutils}/bin/cp -- "${blankCover}" "$cover_tmp"
+      ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
+        -i "${defaultCover}" \
+        -map 0:v:0 -frames:v 1 -update 1 \
+        "$cover_tmp"
     fi
 
     ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"

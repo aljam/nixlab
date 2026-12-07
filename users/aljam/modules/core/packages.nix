@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 
 {
   home.packages = with pkgs; [
@@ -12,9 +12,7 @@
     xclip
     gnupg
     libxcrypt-legacy
-  ];
-
-  home.packages = [
+  ] ++ [
     inputs.jonabron.packages.x86_64-linux.urbit
   ];
 }

@@ -19,8 +19,8 @@ let
   playlistScript = pkgs.writeShellScript "radio-generate-playlist" ''
     set -euo pipefail
 
-    find ${cfg.musicDir} -type f \\
-      \\( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \\) \\
+    find ${cfg.musicDir} -type f \
+      \( -iname '*.mp3' -o -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.m4a' \) \
       | sort > /run/radio/all-music.m3u
 
     if [ "$(wc -l < /run/radio/all-music.m3u)" -eq 0 ]; then
@@ -126,8 +126,8 @@ let
       cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover.XXXXXX.jpg")
 
       if ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
-        -i "''${RADIO_FILENAME}" \\
-        -map 0:v:0 -frames:v 1 -update 1 \\
+        -i "''${RADIO_FILENAME}" \
+        -map 0:v:0 -frames:v 1 -update 1 \
         "$cover_tmp"; then
         ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
         ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
@@ -139,11 +139,11 @@ let
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 
-    ${pkgs.jq}/bin/jq -n \\
-      --arg artist "''${RADIO_ARTIST:-}" \\
-      --arg title "''${RADIO_TITLE:-}" \\
-      --arg dj "''${RADIO_DJ:-}" \\
-      --arg artwork "$artwork" \\
+    ${pkgs.jq}/bin/jq -n \
+      --arg artist "''${RADIO_ARTIST:-}" \
+      --arg title "''${RADIO_TITLE:-}" \
+      --arg dj "''${RADIO_DJ:-}" \
+      --arg artwork "$artwork" \
       '{artist: $artist, title: $title, dj: $dj, artwork: $artwork}' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"

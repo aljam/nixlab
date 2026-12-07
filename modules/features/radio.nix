@@ -126,6 +126,7 @@ let
     cover_file="$cover_dir/current-''${station}.jpg"
 
     ${pkgs.coreutils}/bin/mkdir -p "$cover_dir"
+    ${pkgs.coreutils}/bin/chmod 0755 "$cover_dir"
 
     cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover-''${station}.XXXXXX.jpg")
     cover_found=0

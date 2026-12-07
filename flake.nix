@@ -75,6 +75,10 @@
     nix-alias-browser = {
       url = "github:rezadoz/nix-alias-browser";
     };
+
+    jonabron = {
+      url = "github:silrypboltec/jonabron";
+    };
   };
 
   outputs =

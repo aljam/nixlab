@@ -120,6 +120,8 @@ let
 
     "secrets/radio.yaml" = [ "r730xd" ];
 
+    "secrets/homepage.yaml" = [ "r730xd" ];
+
     "secrets/backups.yaml" = [
       "navi"
       "oryx"
@@ -208,12 +210,12 @@ in
         + lib.concatStringsSep ", " (map (secret: secret.owner) undeclaredSecretOwners);
     }
 
-    # Prevent typos or accidental references to undeclared groups.
+    # Prevent typos or accidental references to undeclared service identities.
     {
       assertion = undeclaredSecretGroups == [ ];
       message =
         "SOPS secret owners must be declared system groups. Undeclared owners: "
-        + lib.concatStringsSep ", " (map (secret: secret.owner) undeclaredSecretOwners);
+        + lib.concatStringsSep ", " (map (secret: secret.group) undeclaredSecretGroups);
     }
 
     # Ensure credential rotation reaches the service consuming the secret.

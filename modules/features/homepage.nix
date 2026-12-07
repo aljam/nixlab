@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  mkSecret,
   ...
 }:
 let
@@ -12,6 +13,12 @@ let
       href = "https://${service}.derezzed.info";
     };
   };
+
+  mkExternalLink = name: href: description: icon: {
+    ${name} = {
+      inherit description href icon;
+    };
+  };
 in
 {
   options.modules.features.homepage.enable = lib.mkEnableOption "Homepage dashboard";
@@ -20,8 +27,46 @@ in
     # Allow the pfSense HAProxy gateway to reach the dashboard backend.
     networking.proxyBackendPorts = [ 8082 ];
 
+    # Homepage uses a systemd DynamicUser, so its authentication environment
+    # is rendered as a root-owned SOPS template. Systemd reads it before
+    # dropping privileges; the dashboard process never receives the plaintext
+    # secret file directly.
+    sops.secrets = {
+      homepage_auth_password = mkSecret {
+        name = "homepage_auth_password";
+        sopsFile = ../../secrets/homepage.yaml;
+        owner = "root";
+        group = "root";
+        restartUnits = [ "homepage-dashboard.service" ];
+      };
+
+      homepage_auth_secret = mkSecret {
+        name = "homepage_auth_secret";
+        sopsFile = ../../secrets/homepage.yaml;
+        owner = "root";
+        group = "root";
+        restartUnits = [ "homepage-dashboard.service" ];
+      };
+    };
+
+    sops.templates.homepage-auth-env = {
+      owner = "root";
+      group = "root";
+      mode = "0400";
+      content = ''
+        HOMEPAGE_AUTH_ENABLED=true
+        HOMEPAGE_AUTH_SECRET=${config.sops.placeholder.homepage_auth_secret}
+        HOMEPAGE_EXTERNAL_URL=https://home.derezzed.info
+        HOMEPAGE_AUTH_PASSWORD=${config.sops.placeholder.homepage_auth_password}
+      '';
+    };
+
     services.homepage-dashboard = {
       enable = true;
+
+      environmentFiles = [
+        config.sops.templates.homepage-auth-env.path
+      ];
 
       # Homepage rejects requests with an unlisted Host header. Allow the
       # public HAProxy hostname and the direct LAN backend address.
@@ -33,6 +78,11 @@ in
         color = "slate";
         headerStyle = "clean";
         layout = {
+          "General" = {
+            style = "row";
+            columns = 2;
+          };
+
           "Media & Requests" = {
             style = "row";
             columns = 4;
@@ -59,11 +109,18 @@ in
       # service must be keyed by its display name.
       services = [
         {
+          "General" = [
+            (mkExternalLink "Derezzed" "https://derezzed.info" "Personal Site" "https://icons.duckduckgo.com/ip3/derezzed.info.ico")
+            (mkLink "Urbit" "urbit" "Urbit" "https://icons.duckduckgo.com/ip3/urbit.derezzed.info.ico")
+          ];
+        }
+
+        {
           "Media & Requests" = [
             (mkLink "Jellyfin" "jellyfin" "Media Streaming" "jellyfin.png")
             (mkLink "Seerr" "seerr" "Media Requests" "seerr.png")
             (mkLink "PeerTube" "peertube" "Self-hosted Video" "peertube.png")
-            (mkLink "Radio" "radio" "Internet Radio" "radio.png")
+            (mkLink "Radio" "radio" "Internet Radio" "https://icons.duckduckgo.com/ip3/radio.derezzed.info.ico")
           ];
         }
 

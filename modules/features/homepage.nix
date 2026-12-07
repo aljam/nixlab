@@ -368,7 +368,9 @@ in
       services = [
         {
           "General" = [
-            (mkExternalLink "Derezzed" "https://derezzed.info" "Personal Site" "https://icons.duckduckgo.com/ip3/derezzed.info.ico")
+            (mkExternalLink "Derezzed" "https://derezzed.info" "Personal Site"
+              "https://icons.duckduckgo.com/ip3/derezzed.info.ico"
+            )
             (mkLink "Urbit" "urbit" "Urbit" "https://icons.duckduckgo.com/ip3/urbit.derezzed.info.ico")
           ];
         }

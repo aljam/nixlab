@@ -73,7 +73,6 @@ let
     9115 # Prometheus Blackbox exporter
     9093 # Alertmanager
     3100 # Loki
-    8181 # Urbit
   ];
 
   exposedInternalPorts = lib.intersectLists internalOnlyPorts config.networking.proxyBackendPorts;

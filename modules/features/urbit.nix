@@ -6,7 +6,9 @@
 }:
 
 {
-    users.users.urbit = {
+  networking.proxyBackendPorts = [ 8181 ];
+
+  users.users.urbit = {
       isSystemUser = true;
       group = "urbit";
       home = "/var/lib/urbit";
@@ -19,9 +21,11 @@
   systemd.services.urbit = {
     description = "Aljam's Ship";
     after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
   
     serviceConfig = {
+      Type = "simple";
       User = "urbit";
       Group = "urbit";
       StateDirectory = "urbit";
@@ -29,6 +33,7 @@
       ExecStart = "/var/lib/urbit/hasdun-sartect/.run -b 0.0.0.0 --http-port 8181";
       Restart = "on-failure";
       RestartSec = 10;
+      
       NoNewPrivileges = true;
       PrivateTmp = true;
       ProtectSystem = "strict";

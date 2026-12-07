@@ -112,6 +112,12 @@ let
     ) cfg.stations
   );
 
+  blankCover = pkgs.runCommand "radio-blank-cover.png" { } ''
+    ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
+      -f lavfi -i color=c=0x0a0612:s=512x512 \
+      -frames:v 1 -f image2 "$out"
+  '';
+
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
     set -euo pipefail
 
@@ -121,21 +127,41 @@ let
 
     ${pkgs.coreutils}/bin/mkdir -p "$cover_dir"
 
-    artwork=""
-    if [[ -n "''${RADIO_FILENAME:-}" && -f "''${RADIO_FILENAME}" ]]; then
-      cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover-''${station}.XXXXXX.jpg")
+    cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover-''${station}.XXXXXX.jpg")
+    cover_found=0
 
+    if [[ -n "''${RADIO_FILENAME:-}" && -f "''${RADIO_FILENAME}" ]]; then
       if ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
         -i "''${RADIO_FILENAME}" \
         -map 0:v:0 -frames:v 1 -update 1 \
         "$cover_tmp"; then
-        ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
-        ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
-        artwork="https://${icecastHostname}/covers/current-''${station}.jpg"
-      else
-        ${pkgs.coreutils}/bin/rm -f "$cover_tmp"
+        cover_found=1
       fi
     fi
+
+    if [[ "$cover_found" -eq 0 && -n "''${RADIO_FILENAME:-}" ]]; then
+      track_dir=$(${pkgs.coreutils}/bin/dirname -- "''${RADIO_FILENAME}")
+
+      for candidate in cover.jpeg cover.jpg cover.png folder.jpeg folder.jpg folder.png; do
+        if [[ -f "$track_dir/$candidate" ]]; then
+          if ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
+            -i "$track_dir/$candidate" \
+            -map 0:v:0 -frames:v 1 -update 1 \
+            "$cover_tmp"; then
+            cover_found=1
+            break
+          fi
+        fi
+      done
+    fi
+
+    if [[ "$cover_found" -eq 0 ]]; then
+      ${pkgs.coreutils}/bin/cp -- "${blankCover}" "$cover_tmp"
+    fi
+
+    ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
+    ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
+    artwork="https://${icecastHostname}/covers/current-''${station}.jpg"
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 

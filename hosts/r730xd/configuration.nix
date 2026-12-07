@@ -72,7 +72,7 @@ in
 
   networking.hostId = "d2083fdc"; # Required for ZFS
 
-  networking.proxyBackendPorts = [ 80 ];
+  networking.proxyBackendPorts = [ 80 8181 ];
 
   services.resolved.enable = true;
 

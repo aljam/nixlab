@@ -24,10 +24,12 @@ let
       file,
       label,
       mount,
+      coverStation,
     }:
     pkgs.writeText file ''
       #EXTM3U
       #PLAYLIST:Derezzed Radio - ${label}
+      #EXTIMG:https://radio.${config.networking.myDomain}/covers/current-${coverStation}.jpg
       #EXTINF:-1,Derezzed Radio - ${label}
       https://radio.${config.networking.myDomain}/${mount}
     '';
@@ -40,6 +42,7 @@ let
       file = "${name}.m3u";
       label = name;
       mount = name;
+      coverStation = name;
     }
   ) radioStations;
 
@@ -48,6 +51,7 @@ let
     file = "all-music.m3u";
     label = "All Music";
     mount = "stream";
+    coverStation = "default";
   };
 
   listenAddress = config.networking.servicesBindAddress;

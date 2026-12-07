@@ -66,6 +66,7 @@ in
     ../../modules/features/restic-backup.nix
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
+    ../../modules/features/urbit.nix
   ];
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];

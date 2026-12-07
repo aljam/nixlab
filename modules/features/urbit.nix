@@ -30,7 +30,7 @@
       Group = "urbit";
       StateDirectory = "urbit";
       WorkingDirectory = "/var/lib/urbit";
-      ExecStart = "${lib.getExe inputs.jonabron.packages.x86_64-linux.urbit} -b 0.0.0.0 --http-port 8181 /var/lib/urbit/hasdun-sartec";
+      ExecStart = "${lib.getExe inputs.jonabron.packages.x86_64-linux.urbit} -t -b 0.0.0.0 --http-port 8181 /var/lib/urbit/hasdun-sartec";
       Restart = "on-failure";
       RestartSec = 10;
       

@@ -51,6 +51,8 @@
       "icecast_admin_password"
       "icecast_relay_password"
       "icecast_source_password"
+      "homepage_auth_password"
+      "homepage_auth_secret"
     ];
 
     # `aljam_password` configures the interactive user account through
@@ -96,7 +98,6 @@
       LC_NAME = "en_CA.UTF-8";
       LC_NUMERIC = "en_CA.UTF-8";
       LC_PAPER = "en_CA.UTF-8";
-      LC_TELEPHONE = "en_CA.UTF-8";
       LC_TIME = "en_CA.UTF-8";
     };
 

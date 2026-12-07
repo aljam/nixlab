@@ -73,6 +73,13 @@ creation_rules:
           - *aljam
           - *r730xd
 
+  # Homepage dashboard authentication.
+  - path_regex: secrets/homepage\.yaml$
+    key_groups:
+      - age:
+          - *aljam
+          - *r730xd
+
   # Local Restic backup repository password.
   - path_regex: secrets/backups\.yaml$
     key_groups:

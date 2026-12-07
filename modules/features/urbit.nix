@@ -16,7 +16,7 @@
       Group = "urbit";
       StateDirectory = "urbit";
       WorkingDirectory = "/var/lib/urbit";
-      ExecStart = "/var/lib/urbit/hasdun-sartect/.run -b 127.0.0.1 --http-port 8181";
+      ExecStart = "/var/lib/urbit/hasdun-sartect/.run -b 0.0.0.0 --http-port 8181";
       Restart = "on-failure";
       RestartSec = 10;
       NoNewPrivileges = true;

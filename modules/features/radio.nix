@@ -53,6 +53,8 @@ let
         genre = "${name}",
         url = "https://${icecastHostname}/${name}",
         password = "${config.sops.placeholder.icecast_source_password}",
+        send_icy_metadata = true,
+        icy_metadata = ["song", "title", "artist", "album", "genre", "date", "dj"],
         ${name}Stream
       )
     '') cfg.stations
@@ -74,6 +76,8 @@ let
       genre = "All Music",
       url = "https://${icecastHostname}/stream",
       password = "${config.sops.placeholder.icecast_source_password}",
+      send_icy_metadata = true,
+      icy_metadata = ["song", "title", "artist", "album", "genre", "date", "dj"],
       defaultStream
     )
   '';
@@ -112,10 +116,11 @@ let
     ) cfg.stations
   );
 
-  blankCover = pkgs.runCommand "radio-blank-cover.png" { } ''
-    ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
-      -f lavfi -i color=c=0x0a0612:s=512x512 \
-      -frames:v 1 -f image2 "$out"
+  defaultCover = pkgs.runCommand "radio-default-cover.png" { } ''
+    ${pkgs.librsvg}/bin/rsvg-convert \
+      -w 512 -h 512 \
+      ${./radio-default-cover.svg} \
+      -o "$out"
   '';
 
   nowPlayingScript = pkgs.writeShellScript "radio-now-playing" ''
@@ -157,12 +162,17 @@ let
     fi
 
     if [[ "$cover_found" -eq 0 ]]; then
-      ${pkgs.coreutils}/bin/cp -- "${blankCover}" "$cover_tmp"
+      ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
+        -i "${defaultCover}" \
+        -map 0:v:0 -frames:v 1 -update 1 \
+        "$cover_tmp"
     fi
 
     ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
     ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
-    artwork="https://${icecastHostname}/covers/current-''${station}.jpg"
+
+    cover_rev=$(${pkgs.coreutils}/bin/stat -c %Y "$cover_file")
+    artwork="https://${icecastHostname}/covers/current-''${station}.jpg?v=''${cover_rev}"
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 

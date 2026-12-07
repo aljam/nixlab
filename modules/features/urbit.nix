@@ -6,6 +6,16 @@
 }:
 
 {
+    users.users.urbit = {
+      isSystemUser = true;
+      group = "urbit";
+      home = "/var/lib/urbit";
+      createHome = true;
+      description = "Urbit ship service user";
+  };
+  
+  users.groups.urbit = { };
+
   systemd.services.urbit = {
     description = "Aljam's Ship";
     after = [ "network-online.target" ];

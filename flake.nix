@@ -96,6 +96,7 @@
       nix-flatpak,
       nixos-hardware,
       llama-cpp,
+      jonabron,
       ...
     }@inputs:
     let

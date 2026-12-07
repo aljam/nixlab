@@ -166,7 +166,9 @@ let
 
     ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
     ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
-    artwork="https://${icecastHostname}/covers/current-''${station}.jpg"
+
+    cover_rev=$(${pkgs.coreutils}/bin/stat -c %Y "$cover_file")
+    artwork="https://${icecastHostname}/covers/current-''${station}.jpg?v=''${cover_rev}"
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 

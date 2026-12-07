@@ -117,13 +117,13 @@ let
 
     station="''${RADIO_STATION:-default}"
     cover_dir="/run/radio/covers"
-    cover_file="$cover_dir/current.jpg"
+    cover_file="$cover_dir/current-''${station}.jpg"
 
     ${pkgs.coreutils}/bin/mkdir -p "$cover_dir"
 
     artwork=""
     if [[ -n "''${RADIO_FILENAME:-}" && -f "''${RADIO_FILENAME}" ]]; then
-      cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover.XXXXXX.jpg")
+      cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover-''${station}.XXXXXX.jpg")
 
       if ${pkgs.ffmpeg}/bin/ffmpeg -nostdin -hide_banner -loglevel error -y \
         -i "''${RADIO_FILENAME}" \
@@ -131,7 +131,7 @@ let
         "$cover_tmp"; then
         ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
         ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
-        artwork="https://${icecastHostname}/covers/current.jpg"
+        artwork="https://${icecastHostname}/covers/current-''${station}.jpg"
       else
         ${pkgs.coreutils}/bin/rm -f "$cover_tmp"
       fi

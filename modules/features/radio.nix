@@ -53,6 +53,8 @@ let
         genre = "${name}",
         url = "https://${icecastHostname}/${name}",
         password = "${config.sops.placeholder.icecast_source_password}",
+        send_icy_metadata = true,
+        icy_metadata = ["song", "title", "artist", "album", "genre", "date", "dj"],
         ${name}Stream
       )
     '') cfg.stations
@@ -74,6 +76,8 @@ let
       genre = "All Music",
       url = "https://${icecastHostname}/stream",
       password = "${config.sops.placeholder.icecast_source_password}",
+      send_icy_metadata = true,
+      icy_metadata = ["song", "title", "artist", "album", "genre", "date", "dj"],
       defaultStream
     )
   '';

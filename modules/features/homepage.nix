@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  mkSecret,
   ...
 }:
 let
@@ -26,8 +27,46 @@ in
     # Allow the pfSense HAProxy gateway to reach the dashboard backend.
     networking.proxyBackendPorts = [ 8082 ];
 
+    # Homepage uses a systemd DynamicUser, so its authentication environment
+    # is rendered as a root-owned SOPS template. Systemd reads it before
+    # dropping privileges; the dashboard process never receives the plaintext
+    # secret file directly.
+    sops.secrets = {
+      homepage_auth_password = mkSecret {
+        name = "homepage_auth_password";
+        sopsFile = ../../secrets/homepage.yaml;
+        owner = "root";
+        group = "root";
+        restartUnits = [ "homepage-dashboard.service" ];
+      };
+
+      homepage_auth_secret = mkSecret {
+        name = "homepage_auth_secret";
+        sopsFile = ../../secrets/homepage.yaml;
+        owner = "root";
+        group = "root";
+        restartUnits = [ "homepage-dashboard.service" ];
+      };
+    };
+
+    sops.templates.homepage-auth-env = {
+      owner = "root";
+      group = "root";
+      mode = "0400";
+      content = ''
+        HOMEPAGE_AUTH_ENABLED=true
+        HOMEPAGE_AUTH_SECRET=${config.sops.placeholder.homepage_auth_secret}
+        HOMEPAGE_EXTERNAL_URL=https://home.derezzed.info
+        HOMEPAGE_AUTH_PASSWORD=${config.sops.placeholder.homepage_auth_password}
+      '';
+    };
+
     services.homepage-dashboard = {
       enable = true;
+
+      environmentFiles = [
+        config.sops.templates.homepage-auth-env.path
+      ];
 
       # Homepage rejects requests with an unlisted Host header. Allow the
       # public HAProxy hostname and the direct LAN backend address.

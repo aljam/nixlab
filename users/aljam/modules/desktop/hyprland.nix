@@ -38,6 +38,7 @@ in
     slurp
     wlogout
     awww
+    blueman
     waybarVd
   ];
 
@@ -127,6 +128,7 @@ in
           hl.exec_cmd("awww-daemon")
           hl.exec_cmd("wallpaper-cycle")
           hl.exec_cmd("waybar")
+          hl.exec_cmd("blueman-applet")
         end)
 
         hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))

@@ -1,5 +1,4 @@
 {
-  inputs,
   config,
   lib,
   pkgs,
@@ -216,6 +215,7 @@ in
       mainBar = {
         layer = "top";
         position = "bottom";
+        output = "DP-2";
         height = 44;
         margin-top = 0;
         margin-bottom = 10;
@@ -292,7 +292,7 @@ in
           };
           format = "{icon} {capacity}%";
           format-charging = "󰂄 {capacity}%";
-          format-plugged = "󰚥 {capacity}%";
+          format-plugged = "󰂚 {capacity}%";
           interval = 30;
         };
 
@@ -319,10 +319,9 @@ in
 
             format = {
               months = "<span foreground='#89b4fa'><b>{}</b></span>";
-              days = "{}";
-              weeks = "<span foreground='#6c7086'><b>W{}</b></span>";
+              days = "<span foreground='#89b4fa'><b>{}</b></span>";
+              weeks = "<span foreground='#89b4fa'><b>{}</b></span>";
               weekdays = "<span foreground='#89b4fa'><b>{}</b></span>";
-              today = "<span foreground='#f38ba8'><b><u>{}</u></b></span>";
             };
           };
         };

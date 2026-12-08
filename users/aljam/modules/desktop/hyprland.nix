@@ -170,13 +170,15 @@ in
           hl.exec_cmd("hyprctl dispatch movetoworkspacesilent special:magic")
         end)
 
+        -- Screenshots: Print selects a region, Shift+Print captures the screen.
+        -- Both save to ~/Pictures/Screenshots and copy the image to the clipboard.
         hl.bind(
-          mainMod .. " + Print",
-          hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy')
+          "Print",
+          hl.dsp.exec_cmd([[sh -c 'mkdir -p "$HOME/Pictures/Screenshots" && f="$HOME/Pictures/Screenshots/$(date +%F_%H-%M-%S).png" && grim -g "$(slurp)" "$f" && wl-copy < "$f"']])
         )
         hl.bind(
-          mainMod .. " + SHIFT + Print",
-          hl.dsp.exec_cmd("grim - | wl-copy")
+          "SHIFT + Print",
+          hl.dsp.exec_cmd([[sh -c 'mkdir -p "$HOME/Pictures/Screenshots" && f="$HOME/Pictures/Screenshots/$(date +%F_%H-%M-%S).png" && grim "$f" && wl-copy < "$f"']])
         )
 
         hl.bind(

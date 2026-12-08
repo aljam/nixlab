@@ -1,4 +1,5 @@
 {
+  inputs,
   config,
   lib,
   pkgs,
@@ -18,6 +19,10 @@
     enable = lib.mkDefault true;
     configType = "lua";
 
+    plugins = [
+      inputs.hyprland-virtual-desktops.packages.${pkgs.stdenv.hostPlatform.system}.virtual-desktops
+    ];
+
     # UWSM owns Hyprland session startup through the NixOS module.
     # Enabling Home Manager's systemd integration would conflict with UWSM.
     systemd.enable = false;
@@ -31,7 +36,20 @@
       content = ''
         local mainMod = "SUPER"
 
-        hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+        -- LG TV on the left, Samsung ultrawide monitor on the right.
+        hl.monitor({
+          output = "HDMI-A-1",
+          mode = "3840x2160@60",
+          position = "0x0",
+          scale = 1,
+        })
+
+        hl.monitor({
+          output = "DP-2",
+          mode = "3440x1440@165",
+          position = "3440x0",
+          scale = 1,
+        })
 
         hl.config({
           general = {
@@ -68,6 +86,15 @@
             force_default_wallpaper = 0,
             disable_hyprland_logo = true,
           },
+
+          plugin = {
+            virtual_desktops = {
+              cycleworkspaces = 0,
+              rememberlayout = "size",
+              notifyinit = 0,
+              monitor_order = "HDMI-A-1,DP-2",
+            },
+          },
         })
 
         hl.on("hyprland.start", function()
@@ -90,14 +117,25 @@
         hl.bind(mainMod .. " + up", hl.dsp.focus({ direction = "u" }))
         hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "d" }))
 
-        for workspace = 1, 9 do
-          local id = tostring(workspace)
-          hl.bind(mainMod .. " + " .. id, hl.dsp.focus({ workspace = id }))
-          hl.bind(
-            mainMod .. " + SHIFT + " .. id,
-            hl.dsp.window.move({ workspace = id })
-          )
+        for vdesk = 1, 9 do
+          local id = tostring(vdesk)
+
+          hl.bind(mainMod .. " + " .. id, function()
+            hl.plugin.virtual_desktops.vdesk(id)
+          end)
+
+          hl.bind(mainMod .. " + SHIFT + " .. id, function()
+            hl.plugin.virtual_desktops.movetodesk(id)
+          end)
         end
+
+        hl.bind(mainMod .. " + S", function()
+          hl.exec_cmd("hyprctl dispatch togglespecialworkspace magic")
+        end)
+
+        hl.bind(mainMod .. " + SHIFT + S", function()
+          hl.exec_cmd("hyprctl dispatch movetoworkspacesilent special:magic")
+        end)
 
         hl.bind(
           mainMod .. " + Print",
@@ -147,9 +185,41 @@
     };
   };
 
-  programs.waybar.enable = true;
+  programs.waybar = {
+    enable = true;
+
+    settings = {
+      mainBar = {
+        layer = "top";
+        position = "bottom";
+
+        modules-left = [
+          "hyprland/workspaces"
+          "hyprland/window"
+        ];
+
+        modules-right = [
+          "tray"
+          "pulseaudio"
+          "network"
+          "clock"
+        ];
+
+        "hyprland/workspaces" = {
+          format = "{name}";
+          show-special = true;
+          on-click = "activate";
+        };
+      };
+    };
+  };
 
   programs.rofi.enable = true;
+
+  programs.plasma.kwin.virtualDesktops = {
+    number = 9;
+    rows = 3;
+  };
 
   services.mako = {
     enable = true;

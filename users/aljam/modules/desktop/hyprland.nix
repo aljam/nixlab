@@ -19,14 +19,10 @@ let
 
     while true; do
       if [ -d "$wallpaper_dir" ]; then
-        wallpaper=$(find "$wallpaper_dir" -maxdepth 1 -type f \\
-          | grep -Ei '\\.(jpg|jpeg|png)$' \\
-          | shuf -n 1)
+        wallpaper=$(find "$wallpaper_dir" -maxdepth 1 -type f | grep -Ei '[.](jpg|jpeg|png)$' | shuf -n 1)
 
         if [ -n "$wallpaper" ]; then
-          awww img "$wallpaper" \\
-            --transition-type fade \\
-            --transition-duration "$transition_seconds"
+          awww img "$wallpaper" --transition-type fade --transition-duration "$transition_seconds"
         fi
       fi
 

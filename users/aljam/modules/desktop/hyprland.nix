@@ -328,10 +328,10 @@ in
 
   xdg.configFile."rofi/config.rasi".text = ''
     configuration {
-      modi = "drun,window";
-      show-icons = true;
-      font = "Inter 12";
-      terminal = "kitty";
+      modi: "drun,window";
+      show-icons: true;
+      font: "Inter 12";
+      terminal: "kitty";
     }
 
     * {
@@ -355,7 +355,7 @@ in
     }
 
     entry {
-      placeholder = "Search";
+      placeholder: "Search";
       placeholder-color: #6c7086;
     }
 
@@ -371,7 +371,7 @@ in
       padding: 8px;
     }
 
-    element selected {
+    element selected.normal {
       background-color: rgba(137, 180, 250, 0.18);
       text-color: #cdd6f4;
     }

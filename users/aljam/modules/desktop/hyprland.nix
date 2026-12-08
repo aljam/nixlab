@@ -6,6 +6,10 @@
   ...
 }:
 
+let
+  system = pkgs.stdenv.hostPlatform.system;
+  waybarVd = inputs.waybar-vd.packages.${system}.waybar-vd;
+in
 {
   home.packages = with pkgs; [
     wl-clipboard
@@ -13,6 +17,7 @@
     grim
     slurp
     wlogout
+    waybarVd
   ];
 
   wayland.windowManager.hyprland = {
@@ -20,7 +25,7 @@
     configType = "lua";
 
     plugins = [
-      inputs.hyprland-virtual-desktops.packages.${pkgs.stdenv.hostPlatform.system}.virtual-desktops
+      inputs.hyprland-virtual-desktops.packages.${system}.virtual-desktops
     ];
 
     # UWSM owns Hyprland session startup through the NixOS module.
@@ -88,7 +93,7 @@
           },
 
           plugin = {
-            virtual_desktops = {
+            ["virtual_desktops"] = {
               cycleworkspaces = 0,
               rememberlayout = "size",
               notifyinit = 0,
@@ -192,9 +197,10 @@
       mainBar = {
         layer = "top";
         position = "bottom";
+        height = 44;
 
         modules-left = [
-          "hyprland/workspaces"
+          "cffi/virtual-desktops"
           "hyprland/window"
         ];
 
@@ -205,13 +211,68 @@
           "clock"
         ];
 
-        "hyprland/workspaces" = {
-          format = "{name}";
-          show-special = true;
-          on-click = "activate";
+        "cffi/virtual-desktops" = {
+          module_path = "${waybarVd}/lib/libwaybar_vd.so";
+          format = "{id}";
+          show_empty = true;
+          separator = " ";
+          sort_by = "number";
         };
       };
     };
+
+    style = ''
+      * {
+        font-family: "Inter";
+        font-size: 14px;
+        min-height: 0;
+      }
+
+      window#waybar {
+        background-color: rgba(30, 30, 46, 0.85);
+        border: 1px solid rgba(137, 180, 250, 0.20);
+        border-radius: 12px;
+        color: #cdd6f4;
+      }
+
+      #waybar-vd {
+        padding: 0 6px;
+      }
+
+      #waybar-vd button {
+        background: none;
+        border: none;
+        box-shadow: none;
+        padding: 2px 10px;
+        margin: 0 2px;
+        border-radius: 8px;
+        color: #6c7086;
+        font-weight: normal;
+        transition: all 0.15s ease;
+      }
+
+      #waybar-vd button.vdesk-focused {
+        background-color: rgba(137, 180, 250, 0.22);
+        color: #cdd6f4;
+        font-weight: bold;
+      }
+
+      #waybar-vd button.hover {
+        background-color: rgba(137, 180, 250, 0.12);
+        color: #cdd6f4;
+      }
+
+      #window {
+        color: #a6adc8;
+      }
+
+      #clock,
+      #network,
+      #pulseaudio,
+      #tray {
+        color: #cdd6f4;
+      }
+    '';
   };
 
   programs.rofi.enable = true;

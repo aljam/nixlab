@@ -417,23 +417,34 @@ in
     }
 
     * {
-      background-color: rgba(11, 11, 17, 0.96);
+      background-color: transparent;
       text-color: #cdd6f4;
-      border-color: rgba(137, 180, 250, 0.35);
-      border-radius: 14px;
-      border-width: 1px;
     }
 
     window {
       width: 700px;
       padding: 16px;
+      background-color: rgba(11, 11, 17, 0.96);
+      border: 1px;
+      border-color: rgba(137, 180, 250, 0.35);
+      border-radius: 14px;
+    }
+
+    mainbox {
+      background-color: transparent;
     }
 
     inputbar {
+      children: [ prompt, entry ];
+      spacing: 8px;
       background-color: rgba(24, 24, 37, 0.96);
       border-radius: 10px;
       padding: 10px;
       margin: 0 0 12px 0;
+    }
+
+    prompt {
+      text-color: #89b4fa;
     }
 
     entry {
@@ -442,15 +453,19 @@ in
     }
 
     listview {
-      background-color: transparent;
-      border: none;
+      border: 0;
       spacing: 4px;
     }
 
     element {
-      background-color: transparent;
       border-radius: 10px;
       padding: 8px;
+    }
+
+    element normal.normal,
+    element alternate.normal {
+      background-color: transparent;
+      text-color: #cdd6f4;
     }
 
     element selected.normal {
@@ -461,6 +476,10 @@ in
     element-icon {
       size: 28px;
       margin: 0 12px 0 0;
+    }
+
+    element-text {
+      text-color: inherit;
     }
   '';
 

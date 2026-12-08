@@ -31,15 +31,15 @@
       content = ''
         local mainMod = "SUPER"
 
-        hl.config({
-          monitor = ",preferred,auto,1",
+        hl.monitor(",preferred,auto,1")
 
+        hl.config({
           general = {
             gaps_in = 5,
             gaps_out = 10,
             border_size = 2,
-            ["col.active_border"] = "rgba(89b4faee) rgba(94e2d5ee) 45deg",
-            ["col.inactive_border"] = "rgba(94e2d5ee) 45deg",
+            ["col.active_border"] = "rgba(89b4faee)",
+            ["col.inactive_border"] = "rgba(94e2d5ee)",
             layout = "dwindle",
           },
 
@@ -61,12 +61,7 @@
             follow_mouse = 1,
             touchpad = {
               natural_scroll = true,
-              sensitivity = 0,
             },
-          },
-
-          gestures = {
-            workspace_swipe = true,
           },
 
           misc = {

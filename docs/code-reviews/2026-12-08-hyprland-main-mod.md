@@ -1,28 +1,25 @@
-# Hyprland Lua configuration review — 2026-12-08
+# Hyprland Lua configuration corrections — 2026-12-08
 
-## Root cause
+## Context
 
-Hyprland 0.55 and later use Lua configuration (`hyprland.lua`) rather than hyprlang. Home Manager generated Lua from the module's hyprlang-style `settings`, including an invalid `$mainMod` variable. Lua rejected it with:
+The Lua migration in the prior Hyprland configuration change loads successfully, but Hyprland rejects four settings at runtime:
 
 ```text
-/home/aljam/.config/hypr/hyprland.lua:5: <name> expected near '$'
+unknown config key 'monitor'
+error setting 'general.col.inactive_border': invalid color "rgba(94e2d5ee) 45deg"
+error setting 'general.col.active_border': invalid color "rgba(89b4faee) rgba(94e2d5ee) 45deg"
+unknown config key 'input.touchpad.sensitivity'
+unknown config key 'gestures.workspace_swipe'
 ```
 
 ## Change
 
-- Set `wayland.windowManager.hyprland.configType = "lua"`.
-- Clear `settings` so Home Manager no longer emits hyprlang-style statements into Lua.
-- Add an autoloaded `main.lua` through `extraLuaFiles`.
-- Use valid Lua variables and `hl.bind` / `hl.dsp.*` APIs.
+- Move monitor configuration out of `hl.config` and use `hl.monitor(",preferred,auto,1")`.
+- Replace the invalid border gradients with single-color values.
+- Remove unsupported `input.touchpad.sensitivity`.
+- Remove unsupported `gestures.workspace_swipe`.
 
-## Intentional scope reduction
-
-This change restores a working Hyprland session and the core keybindings. It temporarily omits:
-
-- Custom animation bezier curves and animation entries.
-- `windowrulev2` floating rules.
-
-These should be migrated only after the session is stable, using Hyprland's Lua APIs.
+No keybindings, UWSM integration, or other settings are changed.
 
 ## Validation
 
@@ -33,9 +30,4 @@ hyprctl configerrors
 Hyprland --verify-config
 ```
 
-Then confirm:
-
-- Hyprland starts.
-- `SUPER + Return` opens Kitty.
-- `SUPER + D` opens Rofi.
-- Workspace and window-management binds work.
+The expected result is no configuration errors from `main.lua`.

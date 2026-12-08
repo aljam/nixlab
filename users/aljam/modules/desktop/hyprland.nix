@@ -22,6 +22,8 @@
     systemd.enable = false;
 
     settings = {
+      "$mainMod" = "SUPER";
+
       monitor = ",preferred,auto,1";
 
       general = {

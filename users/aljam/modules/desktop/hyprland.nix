@@ -125,7 +125,7 @@ in
 
         hl.on("hyprland.start", function()
           hl.exec_cmd("awww-daemon")
-          hl.exec_cmd("wallpaper-cycle")
+          hl.exec_cmd("for i in $(seq 1 10); do awww query >/dev/null 2>&1 && break; sleep 1; done; wallpaper-cycle")
           hl.exec_cmd("waybar")
         end)
 

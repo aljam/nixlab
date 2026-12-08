@@ -88,7 +88,7 @@
           },
 
           plugin = {
-            virtual_desktops = {
+            ["virtual_desktops"] = {
               cycleworkspaces = 0,
               rememberlayout = "size",
               notifyinit = 0,
@@ -192,6 +192,7 @@
       mainBar = {
         layer = "top";
         position = "bottom";
+        height = 44;
 
         modules-left = [
           "hyprland/workspaces"
@@ -212,6 +213,43 @@
         };
       };
     };
+
+    style = ''
+      * {
+        font-family: "Inter";
+        font-size: 14px;
+        min-height: 0;
+      }
+
+      window#waybar {
+        background-color: rgba(30, 30, 46, 0.85);
+        border: 1px solid rgba(137, 180, 250, 0.20);
+        border-radius: 12px;
+        color: #cdd6f4;
+      }
+
+      #workspaces button {
+        color: #6c7086;
+        border-radius: 8px;
+        padding: 0 12px;
+      }
+
+      #workspaces button.active {
+        background-color: rgba(137, 180, 250, 0.22);
+        color: #cdd6f4;
+      }
+
+      #window {
+        color: #a6adc8;
+      }
+
+      #clock,
+      #network,
+      #pulseaudio,
+      #tray {
+        color: #cdd6f4;
+      }
+    '';
   };
 
   programs.rofi.enable = true;

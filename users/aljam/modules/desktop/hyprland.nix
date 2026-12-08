@@ -20,11 +20,11 @@ let
     while true; do
       if [ -d "$wallpaper_dir" ]; then
         wallpaper=$(find "$wallpaper_dir" -maxdepth 1 -type f \\
-          \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \\) \\
+          | grep -Ei '\\.(jpg|jpeg|png)$' \\
           | shuf -n 1)
 
         if [ -n "$wallpaper" ]; then
-          swww img "$wallpaper" \\
+          awww img "$wallpaper" \\
             --transition-type fade \\
             --transition-duration "$transition_seconds"
         fi
@@ -41,7 +41,7 @@ in
     grim
     slurp
     wlogout
-    swww
+    awww
     waybarVd
   ];
 
@@ -128,7 +128,7 @@ in
         })
 
         hl.on("hyprland.start", function()
-          hl.exec_cmd("swww-daemon")
+          hl.exec_cmd("awww-daemon")
           hl.exec_cmd("wallpaper-cycle")
           hl.exec_cmd("waybar")
         end)

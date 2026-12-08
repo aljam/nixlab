@@ -6,6 +6,10 @@
   ...
 }:
 
+let
+  system = pkgs.stdenv.hostPlatform.system;
+  waybarVd = inputs.waybar-vd.packages.${system}.waybar-vd;
+in
 {
   home.packages = with pkgs; [
     wl-clipboard
@@ -13,6 +17,7 @@
     grim
     slurp
     wlogout
+    waybarVd
   ];
 
   wayland.windowManager.hyprland = {
@@ -20,7 +25,7 @@
     configType = "lua";
 
     plugins = [
-      inputs.hyprland-virtual-desktops.packages.${pkgs.stdenv.hostPlatform.system}.virtual-desktops
+      inputs.hyprland-virtual-desktops.packages.${system}.virtual-desktops
     ];
 
     # UWSM owns Hyprland session startup through the NixOS module.
@@ -195,7 +200,7 @@
         height = 44;
 
         modules-left = [
-          "hyprland/workspaces"
+          "cffi/virtual-desktops"
           "hyprland/window"
         ];
 
@@ -206,10 +211,12 @@
           "clock"
         ];
 
-        "hyprland/workspaces" = {
-          format = "{name}";
-          show-special = true;
-          on-click = "activate";
+        "cffi/virtual-desktops" = {
+          module_path = "${waybarVd}/lib/libwaybar_vd.so";
+          format = "{id}";
+          show_empty = true;
+          separator = " ";
+          sort_by = "number";
         };
       };
     };
@@ -228,14 +235,30 @@
         color: #cdd6f4;
       }
 
-      #workspaces button {
-        color: #6c7086;
-        border-radius: 8px;
-        padding: 0 12px;
+      #waybar-vd {
+        padding: 0 6px;
       }
 
-      #workspaces button.active {
+      #waybar-vd button {
+        background: none;
+        border: none;
+        box-shadow: none;
+        padding: 2px 10px;
+        margin: 0 2px;
+        border-radius: 8px;
+        color: #6c7086;
+        font-weight: normal;
+        transition: all 0.15s ease;
+      }
+
+      #waybar-vd button.vdesk-focused {
         background-color: rgba(137, 180, 250, 0.22);
+        color: #cdd6f4;
+        font-weight: bold;
+      }
+
+      #waybar-vd button.hover {
+        background-color: rgba(137, 180, 250, 0.12);
         color: #cdd6f4;
       }
 

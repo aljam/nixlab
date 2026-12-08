@@ -9,6 +9,30 @@
 let
   system = pkgs.stdenv.hostPlatform.system;
   waybarVd = inputs.waybar-vd.packages.${system}.waybar-vd;
+
+  wallpaper-cycle = pkgs.writeShellScript "wallpaper-cycle" ''
+    set -euo pipefail
+
+    wallpaper_dir="$HOME/Pictures/bg"
+    transition_seconds=2
+    interval_seconds=300
+
+    while true; do
+      if [ -d "$wallpaper_dir" ]; then
+        wallpaper=$(find "$wallpaper_dir" -maxdepth 1 -type f \\
+          \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \\) \\
+          | shuf -n 1)
+
+        if [ -n "$wallpaper" ]; then
+          swww img "$wallpaper" \\
+            --transition-type fade \\
+            --transition-duration "$transition_seconds"
+        fi
+      fi
+
+      sleep "$interval_seconds"
+    done
+  '';
 in
 {
   home.packages = with pkgs; [
@@ -17,6 +41,7 @@ in
     grim
     slurp
     wlogout
+    swww
     waybarVd
   ];
 
@@ -103,7 +128,8 @@ in
         })
 
         hl.on("hyprland.start", function()
-          hl.exec_cmd("hyprpaper")
+          hl.exec_cmd("swww-daemon")
+          hl.exec_cmd("wallpaper-cycle")
           hl.exec_cmd("waybar")
         end)
 
@@ -174,20 +200,9 @@ in
     };
   };
 
-  services.hyprpaper = {
-    enable = true;
-
-    settings = {
-      splash = false;
-
-      wallpaper = [
-        {
-          monitor = "";
-          path = "~/Pictures/bg";
-          fit_mode = "cover";
-        }
-      ];
-    };
+  home.file.".local/bin/wallpaper-cycle" = {
+    source = wallpaper-cycle;
+    executable = true;
   };
 
   programs.waybar = {
@@ -198,11 +213,18 @@ in
         layer = "top";
         position = "bottom";
         height = 44;
+        margin-top = 0;
+        margin-bottom = 10;
+        margin-left = 10;
+        margin-right = 10;
+        spacing = 8;
 
         modules-left = [
           "cffi/virtual-desktops"
           "hyprland/window"
         ];
+
+        modules-center = [ ];
 
         modules-right = [
           "tray"
@@ -218,6 +240,27 @@ in
           separator = " ";
           sort_by = "number";
         };
+
+        "hyprland/window" = {
+          max-length = 48;
+          separate-outputs = true;
+        };
+
+        clock = {
+          format = "{:%H:%M}";
+          tooltip-format = "{:%A, %d %B %Y}";
+        };
+
+        network = {
+          format-wifi = "󰤨 {essid}";
+          format-ethernet = "󰈀 {ipaddr}";
+          format-disconnected = "󰤭";
+        };
+
+        pulseaudio = {
+          format = "{icon} {volume}%";
+          format-muted = "󰝟";
+        };
       };
     };
 
@@ -229,9 +272,9 @@ in
       }
 
       window#waybar {
-        background-color: rgba(30, 30, 46, 0.85);
+        background-color: rgba(17, 17, 27, 0.88);
         border: 1px solid rgba(137, 180, 250, 0.20);
-        border-radius: 12px;
+        border-radius: 14px;
         color: #cdd6f4;
       }
 
@@ -243,9 +286,9 @@ in
         background: none;
         border: none;
         box-shadow: none;
-        padding: 2px 10px;
+        padding: 3px 12px;
         margin: 0 2px;
-        border-radius: 8px;
+        border-radius: 10px;
         color: #6c7086;
         font-weight: normal;
         transition: all 0.15s ease;
@@ -264,18 +307,84 @@ in
 
       #window {
         color: #a6adc8;
+        padding-right: 10px;
       }
 
-      #clock,
-      #network,
+      #tray,
       #pulseaudio,
-      #tray {
+      #network,
+      #clock {
         color: #cdd6f4;
+        padding: 0 10px;
+      }
+
+      #pulseaudio.muted {
+        color: #f38ba8;
+      }
+
+      #network.disconnected {
+        color: #f38ba8;
       }
     '';
   };
 
   programs.rofi.enable = true;
+
+  xdg.configFile."rofi/config.rasi".text = ''
+    configuration {
+      modi = "drun,window";
+      show-icons = true;
+      font = "Inter 12";
+      terminal = "kitty";
+    }
+
+    * {
+      background-color: rgba(11, 11, 17, 0.96);
+      text-color: #cdd6f4;
+      border-color: rgba(137, 180, 250, 0.35);
+      border-radius: 14px;
+      border-width: 1px;
+    }
+
+    window {
+      width: 700px;
+      padding: 16px;
+    }
+
+    inputbar {
+      background-color: rgba(24, 24, 37, 0.96);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 0 0 12px 0;
+    }
+
+    entry {
+      placeholder = "Search";
+      placeholder-color: #6c7086;
+    }
+
+    listview {
+      background-color: transparent;
+      border: none;
+      spacing: 4px;
+    }
+
+    element {
+      background-color: transparent;
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    element selected {
+      background-color: rgba(137, 180, 250, 0.18);
+      text-color: #cdd6f4;
+    }
+
+    element-icon {
+      size: 28px;
+      margin: 0 12px 0 0;
+    }
+  '';
 
   programs.plasma.kwin.virtualDesktops = {
     number = 9;

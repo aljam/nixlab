@@ -18,7 +18,7 @@
       ExecStart =
         "${pkgs.kdePackages.kscreen}/bin/kscreen-doctor "
         + "output.HDMI-A-1.position.0,0 "
-        + "output.DP-2.position.3440,0";
+        + "output.DP-2.position.3840,0";
       Restart = "on-failure";
       RestartSec = "2s";
     };

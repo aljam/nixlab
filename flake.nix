@@ -43,6 +43,11 @@
       url = "github:hyprwm/Hyprland";
     };
 
+    hyprland-virtual-desktops = {
+      url = "github:levnikmyskin/hyprland-virtual-desktops";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nur = {
       url = "github:nix-community/NUR";
     };

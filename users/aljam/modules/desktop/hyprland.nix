@@ -70,6 +70,11 @@
           },
         })
 
+        hl.on("hyprland.start", function()
+          hl.exec_cmd("hyprpaper")
+          hl.exec_cmd("waybar")
+        end)
+
         hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))
         hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("rofi -show drun"))
         hl.bind(mainMod .. " + Q", hl.dsp.window.close())
@@ -123,6 +128,22 @@
           { mouse = true }
         )
       '';
+    };
+  };
+
+  services.hyprpaper = {
+    enable = true;
+
+    settings = {
+      splash = false;
+
+      wallpaper = [
+        {
+          monitor = "";
+          path = "~/Pictures/bg";
+          fit_mode = "cover";
+        }
+      ];
     };
   };
 

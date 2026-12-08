@@ -1,35 +1,41 @@
-# Hyprland `$mainMod` review — 2026-12-08
+# Hyprland Lua configuration review — 2026-12-08
 
-## Finding
+## Root cause
 
-`users/aljam/modules/desktop/hyprland.nix` used `$mainMod` in every `bind` and `bindm` entry, but never defined the variable. Hyprland therefore could not resolve the keybindings.
+Hyprland 0.55 and later use Lua configuration (`hyprland.lua`) rather than hyprlang. Home Manager generated Lua from the module's hyprlang-style `settings`, including an invalid `$mainMod` variable. Lua rejected it with:
 
-This was already recorded as an open correctness finding in `docs/code-reviews/2026-12-04-desktop-hardware-additions.md`.
+```text
+/home/aljam/.config/hypr/hyprland.lua:5: <name> expected near '$'
+```
 
 ## Change
 
-Define the variable once in the Home Manager Hyprland settings:
+- Set `wayland.windowManager.hyprland.configType = "lua"`.
+- Clear `settings` so Home Manager no longer emits hyprlang-style statements into Lua.
+- Add an autoloaded `main.lua` through `extraLuaFiles`.
+- Use valid Lua variables and `hl.bind` / `hl.dsp.*` APIs.
 
-```nix
-"$mainMod" = "SUPER";
-```
+## Intentional scope reduction
 
-This is intentionally the smallest change. It does not alter UWSM startup, monitor configuration, keybindings, or the configuration format.
+This change restores a working Hyprland session and the core keybindings. It temporarily omits:
 
-## Out of scope
+- Custom animation bezier curves and animation entries.
+- `windowrulev2` floating rules.
 
-Do not migrate Home Manager-generated Hyprland configuration to Lua in this change. First validate that the missing variable was the actual runtime failure; a format migration would be a separate, larger change.
+These should be migrated only after the session is stable, using Hyprland's Lua APIs.
 
 ## Validation
 
 ```bash
 nixos-rebuild build --flake .#navi
-Hyprland --verify-config
+sudo nixos-rebuild switch --flake .#navi
 hyprctl configerrors
+Hyprland --verify-config
 ```
 
-If Hyprland is not running:
+Then confirm:
 
-```bash
-journalctl --user -b | grep -iE 'hyprland|uwsm|wayland|error' | tail -100
-```
+- Hyprland starts.
+- `SUPER + Return` opens Kitty.
+- `SUPER + D` opens Rofi.
+- Workspace and window-management binds work.

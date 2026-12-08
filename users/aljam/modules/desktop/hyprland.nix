@@ -29,6 +29,10 @@ let
       sleep "$interval_seconds"
     done
   '';
+
+  waybar-weather = pkgs.writeShellScript "waybar-weather" ''
+    exec ${lib.getExe pkgs.curl} -fsS 'https://wttr.in/?format=%c%t'
+  '';
 in
 {
   home.packages = with pkgs; [
@@ -222,12 +226,19 @@ in
           "hyprland/window"
         ];
 
-        modules-center = [ ];
+        modules-center = [
+          "custom/weather"
+        ];
 
         modules-right = [
           "tray"
           "pulseaudio"
           "network"
+          "cpu"
+          "temperature"
+          "memory"
+          "disk"
+          "battery"
           "clock"
         ];
 
@@ -244,9 +255,43 @@ in
           separate-outputs = true;
         };
 
-        clock = {
-          format = "{:%H:%M}";
-          tooltip-format = "{:%A, %d %B %Y}";
+        "custom/weather" = {
+          exec = "${waybar-weather}";
+          interval = 600;
+          tooltip = false;
+        };
+
+        cpu = {
+          format = "󰻠 {usage}%";
+          interval = 5;
+        };
+
+        temperature = {
+          hwmon-path = "/sys/class/thermal/thermal_zone0/temp";
+          critical-threshold = 90;
+          format = "󰔏 {temperatureC}°C";
+        };
+
+        memory = {
+          format = "󰍛 {percentage}%";
+          interval = 5;
+        };
+
+        disk = {
+          path = "/";
+          format = "󰋊 {percentage_used}%";
+          interval = 60;
+        };
+
+        battery = {
+          states = {
+            warning = 30;
+            critical = 15;
+          };
+          format = "{icon} {capacity}%";
+          format-charging = "󰂄 {capacity}%";
+          format-plugged = "󰚥 {capacity}%";
+          interval = 30;
         };
 
         network = {
@@ -258,6 +303,26 @@ in
         pulseaudio = {
           format = "{icon} {volume}%";
           format-muted = "󰝟";
+        };
+
+        clock = {
+          format = "{:%H:%M}";
+          tooltip = true;
+          tooltip-format = "<big>{:%A, %d %B %Y}</big>\n<tt>{calendar}</tt>";
+
+          calendar = {
+            mode = "month";
+            weeks-pos = "right";
+            on-scroll = 1;
+
+            format = {
+              months = "<span foreground='#89b4fa'><b>{}</b></span>";
+              days = "{}";
+              weeks = "<span foreground='#6c7086'><b>W{}</b></span>";
+              weekdays = "<span foreground='#89b4fa'><b>{}</b></span>";
+              today = "<span foreground='#f38ba8'><b><u>{}</u></b></span>";
+            };
+          };
         };
       };
     };
@@ -308,12 +373,27 @@ in
         padding-right: 10px;
       }
 
+      #custom-weather,
       #tray,
       #pulseaudio,
       #network,
+      #cpu,
+      #temperature,
+      #memory,
+      #disk,
+      #battery,
       #clock {
         color: #cdd6f4;
         padding: 0 10px;
+      }
+
+      #temperature.critical,
+      #battery.critical {
+        color: #f38ba8;
+      }
+
+      #battery.warning:not(.critical) {
+        color: #f9e2af;
       }
 
       #pulseaudio.muted {

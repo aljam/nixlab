@@ -16,6 +16,21 @@
     interval = 300;
   };
 
+  programs.plasma.window-rules = lib.optionals (osConfig.networking.hostName == "navi") [
+    {
+      description = "Place normal windows on the ultrawide";
+      match = {
+        window-types = [ "normal" ];
+      };
+      apply = {
+        screen = {
+          value = 0;
+          apply = "force";
+        };
+      };
+    }
+  ];
+
   programs.plasma.panels = [
     {
       location = "bottom";

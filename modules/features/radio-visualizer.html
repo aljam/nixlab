@@ -610,8 +610,8 @@
 
         // Refused after playback had started: a phone call or other system
         // interruption holds audio focus. Do not keep retrying, or the radio can
-        // start playing during the call. Resume when the AudioContext returns to
-        // running (call ended) or when the listener presses play.
+        // start playing during the call. Resume when the page becomes visible or
+        // focused again.
         if (hasPlayed && wantPlaying) {
           status.textContent = "Interrupted; will resume when you return";
           updatePlayButton();
@@ -635,32 +635,43 @@
 
     // A silently dropped connection raises no event; notice that playback stopped advancing.
     function checkProgress() {
-      if (!wantPlaying || audio.paused) return;
-
-      if (audio.currentTime !== lastTime) {
-        lastTime = audio.currentTime;
-        lastProgressAt = performance.now();
-      } else if (performance.now() - lastProgressAt > STALL_MS) {
-        status.textContent = "Stalled; reconnecting";
-        connect();
-      }
-    }
-
-    // Resume after a phone call or other audio-focus interruption.
-    //
-    // While the call holds audio focus, the AudioContext is suspended/interrupted and
-    // play() can still resolve, so retrying then can start audible playback during the
-    // call. Only reconnect once the context is running again; that is the closest
-    // signal the browser gives that the interruption ended.
-    function tryResume() {
       if (!wantPlaying) return;
 
-      if (audioContext && audioContext.state !== "running") {
-        audioContext.resume().catch(() => {});
+      if (!audio.paused) {
+        if (audio.currentTime !== lastTime) {
+          lastTime = audio.currentTime;
+          lastProgressAt = performance.now();
+        } else if (performance.now() - lastProgressAt > STALL_MS) {
+          status.textContent = "Stalled; reconnecting";
+          connect();
+        }
         return;
       }
 
-      if (audio.paused || audio.ended || audio.error) connect();
+      // After a phone call, replay the existing paused element instead of assigning a
+      // new src. A fresh connection can be treated as new playback and refused until
+      // the listener interacts again; play() on the paused element resumes it.
+      if (document.visibilityState === "visible") attemptResume();
+    }
+
+    // Resume after a phone call or other audio-focus interruption by replaying the
+    // existing paused element. Do not reconnect while the call holds audio focus: the
+    // page is hidden then, so this only runs once the listener returns to the page.
+    function attemptResume() {
+      if (!wantPlaying || !audio.paused) return;
+
+      if (audioContext && audioContext.state !== "running") {
+        audioContext.resume().catch(() => {});
+      }
+
+      audio.play().catch((error) => {
+        if (error.name === "NotAllowedError") {
+          status.textContent = "Interrupted; press play to resume";
+          updatePlayButton();
+          return;
+        }
+        scheduleReconnect();
+      });
     }
 
     function setStation(station) {
@@ -805,11 +816,12 @@
         analyser.connect(audioContext.destination);
 
         // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
-        // to running, the interruption is over: reconnect then. Do not reconnect while
-        // it is still suspended, or the radio can start playing during the call.
+        // to running, the interruption is over: replay the paused element then. Do not
+        // reconnect while it is still suspended, or the radio can start playing during
+        // the call.
         audioContext.addEventListener("statechange", () => {
           if (audioContext.state === "running" && wantPlaying && audio.paused) {
-            connect();
+            attemptResume();
           }
         });
 
@@ -852,9 +864,9 @@
       connect();
     }
 
-    // Pause without destroying the stream. Resume always reconnects at the live edge,
-    // so keeping the paused connection is harmless and avoids a destroy/recreate race
-    // with browser-initiated media play/pause.
+    // Pause without destroying the stream. Resume replays the paused element, so keeping
+    // the paused connection is harmless and avoids a destroy/recreate race with
+    // browser-initiated media play/pause.
     function stop() {
       wantPlaying = false;
       hasPlayed = false;
@@ -896,7 +908,7 @@
 
     // A pause while the listener still wants playback is normally a phone call or
     // other audio-focus interruption. Do not reconnect immediately: wait until the
-    // AudioContext returns to running (call ended) or the listener presses play.
+    // listener returns to the page, then replay the paused element.
     audio.addEventListener("pause", () => {
       if (!wantPlaying) return;
 
@@ -911,11 +923,11 @@
     }
 
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) tryResume();
+      if (!document.hidden) attemptResume();
     });
-    window.addEventListener("focus", tryResume);
-    window.addEventListener("pageshow", tryResume);
-    window.addEventListener("online", tryResume);
+    window.addEventListener("focus", attemptResume);
+    window.addEventListener("pageshow", attemptResume);
+    window.addEventListener("online", attemptResume);
 
     // Keep media keys and OS media controls on the same path as the play button.
     // Headphone and car next/previous controls switch radio stations. Only standard

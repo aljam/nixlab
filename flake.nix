@@ -91,7 +91,7 @@
     };
 
     sekka = {
-      url = "github:bitemyapp/sekka/94d9ef20e81ed6775ddd917d29be60dd8483aaf1";
+      url = "github:bitemyapp/sekka";
     };
   };
 

@@ -23,7 +23,11 @@
       alignment = "left";
 
       widgets = [
-        "org.kde.plasma.kicker"
+        {
+          kicker = {
+            icon = "/home/aljam/Pictures/copland.png";
+          };
+        }
         "org.kde.plasma.icontasks"
         "org.kde.plasma.systemtray"
         "org.kde.plasma.digitalclock"

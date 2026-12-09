@@ -5,25 +5,6 @@
   inputs,
   ...
 }:
-let
-  # Backport of NixOS/nixpkgs#596428 (merged to master 2026-12-02, not yet in
-  # nixos-unstable). Discord 1.0.170+ only loads its desktop modules when
-  # build_info.json sets localModulesRoot, otherwise it dies with
-  # "Cannot find module 'discord_desktop_core'". Drop this once the locked
-  # nixpkgs contains the PR.
-  discord = pkgs.discord.override {
-    unwrappedDiscord = pkgs.discord.unwrappedDiscord.overrideAttrs (old: {
-      nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.jq ];
-      postInstall = (old.postInstall or "") + ''
-        for app in $out/opt/*/; do
-          jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \\
-            "$app/resources/build_info.json" > build_info.json
-          install -m444 build_info.json "$app/resources/build_info.json"
-        done
-      '';
-    });
-  };
-in
 {
   home.packages = with pkgs; [
     inputs.nur.legacyPackages.${pkgs.stdenv.hostPlatform.system}.repos.mio.betterbird

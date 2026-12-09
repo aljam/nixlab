@@ -524,7 +524,8 @@
 
     // Name the station and track for OS media controls: KDE Connect reads this through
     // MPRIS, and a phone passes it to a Bluetooth car stereo. The album is the station
-    // name used by the playlists and stream headers.
+    // name used by the playlists and stream headers. Strip the cache-buster query so
+    // the notification sees one stable artwork URL per track.
     let mediaKey = "";
 
     function stationLabel(station) {
@@ -544,7 +545,7 @@
 
       if (artwork) {
         metadata.artwork = [
-          { src: artwork, sizes: "512x512", type: "image/jpeg" },
+          { src: artwork.split("?")[0], sizes: "512x512", type: "image/jpeg" },
         ];
       }
 
@@ -832,7 +833,11 @@
         render();
       }
 
-      await audioContext.resume();
+      // Do not await resume: on GrapheneOS Chrome an interrupted context can leave the
+      // promise unresolved after a call, which previously prevented connect() and made
+      // media play unable to resume. Start the reconnect immediately; the context
+      // resumes in the background.
+      audioContext.resume().catch(() => {});
       connect();
     }
 

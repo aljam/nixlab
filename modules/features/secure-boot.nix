@@ -41,5 +41,16 @@ in
 
     # `sbctl status`, `sbctl verify` and `sbctl enroll-keys`.
     environment.systemPackages = [ pkgs.sbctl ];
+
+    # Installing another host's configuration rewrites the ESP and firmware boot
+    # entry, and the firmware then rejects it. Stop before the bootloader install.
+    # Installer or chroot recovery: `touch /run/nixlab-skip-host-check` first.
+    system.preSwitchChecks.hostname = ''
+      if [ ! -e /run/nixlab-skip-host-check ] \
+        && [ "$(cat /proc/sys/kernel/hostname)" != "${config.networking.hostName}" ]; then
+        echo "Refusing: this configuration is for '${config.networking.hostName}', not '$(cat /proc/sys/kernel/hostname)'." >&2
+        exit 1
+      fi
+    '';
   };
 }

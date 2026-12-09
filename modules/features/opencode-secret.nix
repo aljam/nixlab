@@ -9,7 +9,7 @@
 let
   cfg = config.modules.features.opencodeSecret;
   user = config.users.users.aljam.name;
- in
+in
 {
   options.modules.features.opencodeSecret = {
     enable = lib.mkEnableOption "Perplexity API key, GitHub MCP token, Inkling API key, and Urbit login code secrets for OpenCode, plus a timer that refreshes the Urbit MCP session cookie";

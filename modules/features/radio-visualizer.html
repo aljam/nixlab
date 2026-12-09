@@ -836,14 +836,14 @@
       connect();
     }
 
+    // Pause without destroying the stream. Resume always reconnects at the live edge,
+    // so keeping the paused connection is harmless and avoids a destroy/recreate race
+    // with browser-initiated media play/pause.
     function stop() {
       wantPlaying = false;
       hasPlayed = false;
       clearTimeout(reconnectTimer);
       audio.pause();
-      // Release the connection; a paused live stream only goes stale.
-      audio.removeAttribute("src");
-      audio.load();
       updatePlayButton();
       status.textContent = "Paused";
     }
@@ -935,8 +935,16 @@
         } catch {}
       };
 
-      register("play", start);
-      register("pause", stop);
+      // Play resumes a paused stream, reconnects an interrupted one, or starts a
+      // stopped session. Pause only acts when audio is actually playing, so the
+      // browser's own pause handling and this handler cannot fight each other.
+      register("play", () => {
+        if (!wantPlaying) start();
+        else recoverIfDead();
+      });
+      register("pause", () => {
+        if (isActuallyPlaying()) stop();
+      });
       register("stop", stop);
       register("nexttrack", () => stepStation(1));
       register("previoustrack", () => stepStation(-1));

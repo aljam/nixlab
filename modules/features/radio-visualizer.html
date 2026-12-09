@@ -610,8 +610,8 @@
 
         // Refused after playback had started: a phone call or other system
         // interruption holds audio focus. Do not keep retrying, or the radio can
-        // start playing during the call. Resume when the AudioContext returns to
-        // running (call ended) or when the listener presses play.
+        // start playing during the call. Resume when the page becomes visible or
+        // focused again.
         if (hasPlayed && wantPlaying) {
           status.textContent = "Interrupted; will resume when you return";
           updatePlayButton();
@@ -655,13 +655,19 @@
     }
 
     // Resume after a phone call or other audio-focus interruption by replaying the
-    // existing paused element. Do not reconnect while the call holds audio focus: the
-    // page is hidden then, so this only runs once the listener returns to the page.
-    function attemptResume() {
+    // existing paused element. If the AudioContext is still interrupted after the
+    // resume timeout, rebuild the whole graph: on some Android Chrome versions the
+    // interrupted context never returns to running, and play() then does nothing.
+    async function attemptResume() {
       if (!wantPlaying || !audio.paused) return;
 
       if (audioContext && audioContext.state !== "running") {
-        audioContext.resume().catch(() => {});
+        await Promise.race([
+          audioContext.resume(),
+          new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
+        ]).catch(() => {});
+
+        if (audioContext.state !== "running") rebuildGraph();
       }
 
       audio.play().catch((error) => {
@@ -672,6 +678,71 @@
         }
         scheduleReconnect();
       });
+    }
+
+    // Create the AudioContext, analyser, media source and visualizer. Called on first
+    // start and again after an interruption leaves the context permanently interrupted.
+    function setupGraph() {
+      audioContext = new AudioContext();
+      analyser = audioContext.createAnalyser();
+      sourceNode = audioContext.createMediaElementSource(audio);
+
+      sourceNode.connect(analyser);
+      analyser.connect(audioContext.destination);
+
+      // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
+      // to running, the interruption is over: replay the paused element then.
+      audioContext.addEventListener("statechange", () => {
+        if (audioContext.state === "running" && wantPlaying && audio.paused) {
+          attemptResume();
+        }
+      });
+
+      resize();
+      // Buffer size is already final, so pixelRatio stays 1.
+      visualizer = butterchurn.createVisualizer(audioContext, canvas, {
+        width: canvas.width,
+        height: canvas.height,
+        pixelRatio: 1,
+      });
+
+      visualizer.connectAudio(sourceNode);
+
+      loadPreset(presetIndex);
+
+      let lastPresetChange = performance.now();
+      function render() {
+        requestAnimationFrame(render);
+
+        // A rebuilt graph nulls the old visualizer; stop the stale loop.
+        if (!visualizer) return;
+
+        resize();
+
+        if (performance.now() - lastPresetChange > 15000) {
+          presetIndex = (presetIndex + 1) % presetKeys.length;
+          loadPreset(presetIndex);
+          lastPresetChange = performance.now();
+        }
+
+        visualizer.render();
+      }
+      render();
+    }
+
+    // Tear down the interrupted graph and build a fresh one. Closing the old context
+    // releases the media element so it can be connected to the new context.
+    function rebuildGraph() {
+      try { sourceNode?.disconnect(); } catch {}
+      try { analyser?.disconnect(); } catch {}
+      try { audioContext?.close(); } catch {}
+
+      audioContext = null;
+      analyser = null;
+      sourceNode = null;
+      visualizer = null;
+
+      setupGraph();
     }
 
     function setStation(station) {
@@ -807,52 +878,7 @@
       updatePlayButton();
       status.textContent = "Connecting";
 
-      if (!audioContext) {
-        audioContext = new AudioContext();
-        analyser = audioContext.createAnalyser();
-        sourceNode = audioContext.createMediaElementSource(audio);
-
-        sourceNode.connect(analyser);
-        analyser.connect(audioContext.destination);
-
-        // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
-        // to running, the interruption is over: replay the paused element then. Do not
-        // reconnect while it is still suspended, or the radio can start playing during
-        // the call.
-        audioContext.addEventListener("statechange", () => {
-          if (audioContext.state === "running" && wantPlaying && audio.paused) {
-            attemptResume();
-          }
-        });
-
-        resize();
-        // Buffer size is already final, so pixelRatio stays 1.
-        visualizer = butterchurn.createVisualizer(audioContext, canvas, {
-          width: canvas.width,
-          height: canvas.height,
-          pixelRatio: 1,
-        });
-
-        visualizer.connectAudio(sourceNode);
-
-        loadPreset(presetIndex);
-
-        let lastPresetChange = performance.now();
-        function render() {
-          requestAnimationFrame(render);
-
-          resize();
-
-          if (performance.now() - lastPresetChange > 15000) {
-            presetIndex = (presetIndex + 1) % presetKeys.length;
-            loadPreset(presetIndex);
-            lastPresetChange = performance.now();
-          }
-
-          visualizer.render();
-        }
-        render();
-      }
+      if (!audioContext) setupGraph();
 
       // Give the context a moment to resume before connecting: connecting while it is
       // still suspended can leave the media element stuck buffering. Never wait forever,
@@ -861,6 +887,11 @@
         audioContext.resume(),
         new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
       ]).catch(() => {});
+
+      // If the context is still not running after the timeout, rebuild the graph; an
+      // interrupted context that never recovers otherwise leaves play() doing nothing.
+      if (audioContext.state !== "running") rebuildGraph();
+
       connect();
     }
 

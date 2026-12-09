@@ -470,7 +470,9 @@
     // so 1920 leaves margin; CSS stretches the buffer to fill the window.
     const MAX_RENDER_SIZE = 1920;
 
-    const audio = document.getElementById("radio");
+    // `let`: an HTMLMediaElement can be bound to a Web Audio graph only once, so
+    // recovering from a dead AudioContext means replacing the element (see rebuildGraph).
+    let audio = document.getElementById("radio");
     const canvas = document.getElementById("visualizer");
     const status = document.getElementById("status");
     const playButton = document.getElementById("play");
@@ -514,7 +516,7 @@
     let lastProgressAt = 0;
 
     // TEMPORARY debug readout: shows the state that decides whether resume works.
-    // Remove once the headphone-button resume failure is understood.
+    // Remove once the post-call resume failure is understood.
     const debugLog = [];
     let debugErr = "-";
 
@@ -645,7 +647,7 @@
       audio.src = streamUrl();
       dbg("connect()");
       audio.play().catch((error) => {
-        dbg(`connect play rejected`, error.name);
+        dbg("connect play rejected", error.name);
 
         // AbortError: superseded by a newer connect() or by stop().
         if (error.name === "AbortError") return;
@@ -698,55 +700,63 @@
       if (document.visibilityState === "visible") attemptResume();
     }
 
+    let resuming = false;
+
     // Resume after a phone call or other audio-focus interruption by replaying the
-    // existing paused element. If the AudioContext is still interrupted after the
-    // resume timeout, rebuild the whole graph: on some Android Chrome versions the
-    // interrupted context never returns to running, and play() then does nothing.
+    // existing paused element. If the AudioContext cannot return to running, swap in a
+    // fresh element and graph and reconnect (see rebuildGraph).
     async function attemptResume() {
-      if (!wantPlaying || !audio.paused) return;
+      if (!wantPlaying || !audio.paused || resuming) return;
+      resuming = true;
 
-      dbg(`attemptResume ctx=${audioContext ? audioContext.state : "none"}`);
+      try {
+        dbg(`attemptResume ctx=${audioContext ? audioContext.state : "none"}`);
 
-      if (audioContext && audioContext.state !== "running") {
-        await Promise.race([
-          audioContext.resume(),
-          new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
-        ]).catch(() => {});
+        if (audioContext && audioContext.state !== "running") {
+          await Promise.race([
+            audioContext.resume(),
+            new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
+          ]).catch(() => {});
 
-        if (audioContext.state !== "running") {
-          dbg(`ctx still ${audioContext.state}; rebuild`);
-          rebuildGraph();
-        }
-      }
-
-      audio.play().then(
-        () => dbg("resume play() ok", "-"),
-        (error) => {
-          dbg("resume play() rejected", error.name);
-
-          if (error.name === "NotAllowedError") {
-            status.textContent = "Interrupted; press play to resume";
-            updatePlayButton();
+          if (audioContext.state !== "running") {
+            dbg(`ctx still ${audioContext.state}; rebuild`);
+            rebuildGraph();
+            connect();
             return;
           }
-          scheduleReconnect();
         }
-      );
+
+        await audio.play().then(
+          () => dbg("resume play() ok", "-"),
+          (error) => {
+            dbg("resume play() rejected", error.name);
+
+            if (error.name === "NotAllowedError") {
+              status.textContent = "Interrupted; press play to resume";
+              updatePlayButton();
+              return;
+            }
+            scheduleReconnect();
+          }
+        );
+      } finally {
+        resuming = false;
+      }
     }
 
-    // Create the AudioContext, analyser, media source and visualizer. Called on first
-    // start and again after an interruption leaves the context permanently interrupted.
+    // Create the AudioContext, analyser, media source and visualizer for the current
+    // audio element. Called on first start and again by rebuildGraph.
     function setupGraph() {
-      audioContext = new AudioContext();
-      analyser = audioContext.createAnalyser();
-      sourceNode = audioContext.createMediaElementSource(audio);
+      const context = new AudioContext();
+      audioContext = context;
+      analyser = context.createAnalyser();
+      sourceNode = context.createMediaElementSource(audio);
 
       sourceNode.connect(analyser);
-      analyser.connect(audioContext.destination);
+      analyser.connect(context.destination);
 
       // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
       // to running, the interruption is over: replay the paused element then.
-      const context = audioContext;
       context.addEventListener("statechange", () => {
         dbg(`ctx -> ${context.state}`);
 
@@ -757,7 +767,7 @@
 
       resize();
       // Buffer size is already final, so pixelRatio stays 1.
-      visualizer = butterchurn.createVisualizer(audioContext, canvas, {
+      visualizer = butterchurn.createVisualizer(context, canvas, {
         width: canvas.width,
         height: canvas.height,
         pixelRatio: 1,
@@ -769,10 +779,9 @@
 
       let lastPresetChange = performance.now();
       function render() {
+        // Stop the loop of a graph that has been replaced.
+        if (context !== audioContext) return;
         requestAnimationFrame(render);
-
-        // A rebuilt graph nulls the old visualizer; stop the stale loop.
-        if (!visualizer) return;
 
         resize();
 
@@ -787,10 +796,15 @@
       render();
     }
 
-    // Tear down the interrupted graph and build a fresh one. Closing the old context
-    // releases the media element so it can be connected to the new context.
+    // An HTMLMediaElement can only ever be bound to one MediaElementSourceNode, so a
+    // dead AudioContext cannot simply be replaced: the old element would stay routed
+    // to the closed context and play silently. Swap in a fresh <audio> element, then
+    // build a new graph on it. The caller reconnects the stream.
     function rebuildGraph() {
       dbg("rebuildGraph()");
+
+      const old = audio;
+      const volume = old.volume;
 
       try { sourceNode?.disconnect(); } catch {}
       try { analyser?.disconnect(); } catch {}
@@ -800,79 +814,29 @@
       analyser = null;
       sourceNode = null;
       visualizer = null;
+
+      const fresh = document.createElement("audio");
+      fresh.id = old.id;
+      fresh.crossOrigin = "anonymous";
+      fresh.preload = "none";
+      fresh.volume = volume;
+
+      audio = fresh;
+      old.replaceWith(fresh);
+
+      try {
+        old.pause();
+        old.removeAttribute("src");
+        old.load();
+      } catch {}
+
+      bindAudioEvents(fresh);
 
       try {
         setupGraph();
       } catch (error) {
-        // createMediaElementSource throws if the element is still bound to the old
-        // context; surface that instead of failing silently.
         dbg("rebuild setupGraph threw", error.name);
       }
-    }
-
-    // Create the AudioContext, analyser, media source and visualizer. Called on first
-    // start and again after an interruption leaves the context permanently interrupted.
-    function setupGraph() {
-      audioContext = new AudioContext();
-      analyser = audioContext.createAnalyser();
-      sourceNode = audioContext.createMediaElementSource(audio);
-
-      sourceNode.connect(analyser);
-      analyser.connect(audioContext.destination);
-
-      // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
-      // to running, the interruption is over: replay the paused element then.
-      audioContext.addEventListener("statechange", () => {
-        if (audioContext.state === "running" && wantPlaying && audio.paused) {
-          attemptResume();
-        }
-      });
-
-      resize();
-      // Buffer size is already final, so pixelRatio stays 1.
-      visualizer = butterchurn.createVisualizer(audioContext, canvas, {
-        width: canvas.width,
-        height: canvas.height,
-        pixelRatio: 1,
-      });
-
-      visualizer.connectAudio(sourceNode);
-
-      loadPreset(presetIndex);
-
-      let lastPresetChange = performance.now();
-      function render() {
-        requestAnimationFrame(render);
-
-        // A rebuilt graph nulls the old visualizer; stop the stale loop.
-        if (!visualizer) return;
-
-        resize();
-
-        if (performance.now() - lastPresetChange > 15000) {
-          presetIndex = (presetIndex + 1) % presetKeys.length;
-          loadPreset(presetIndex);
-          lastPresetChange = performance.now();
-        }
-
-        visualizer.render();
-      }
-      render();
-    }
-
-    // Tear down the interrupted graph and build a fresh one. Closing the old context
-    // releases the media element so it can be connected to the new context.
-    function rebuildGraph() {
-      try { sourceNode?.disconnect(); } catch {}
-      try { analyser?.disconnect(); } catch {}
-      try { audioContext?.close(); } catch {}
-
-      audioContext = null;
-      analyser = null;
-      sourceNode = null;
-      visualizer = null;
-
-      setupGraph();
     }
 
     function setStation(station) {
@@ -1019,8 +983,8 @@
         new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
       ]).catch(() => {});
 
-      // If the context is still not running after the timeout, rebuild the graph; an
-      // interrupted context that never recovers otherwise leaves play() doing nothing.
+      // A context that cannot return to running would play silently: replace the
+      // element and graph so the new stream is audible.
       if (audioContext.state !== "running") rebuildGraph();
 
       connect();
@@ -1039,9 +1003,12 @@
       dbg("stop()");
     }
 
+    // The button reflects what is actually audible. After a call wantPlaying can still
+    // be true while the element is paused; toggling on wantPlaying alone made the
+    // button run stop() instead of resuming.
     playButton.addEventListener("click", () => {
-      dbg("page button");
-      wantPlaying ? stop() : start();
+      dbg(`page button playing=${isActuallyPlaying()}`);
+      isActuallyPlaying() ? stop() : start();
     });
 
     nextButton.addEventListener("click", () => {
@@ -1063,45 +1030,47 @@
       scanbeam.classList.toggle("hidden", hidden);
     });
 
-    audio.addEventListener("playing", () => {
-      hasPlayed = true;
-      status.textContent = "Playing";
-      updatePlayButton();
-      dbg("audio playing");
-    });
-    audio.addEventListener("waiting", () => {
-      status.textContent = "Buffering";
-      dbg("audio waiting");
-    });
-
-    // A pause while the listener still wants playback is normally a phone call or
-    // other audio-focus interruption. Do not reconnect immediately: wait until the
-    // listener returns to the page, then replay the paused element.
-    audio.addEventListener("pause", () => {
-      dbg(`audio pause want=${wantPlaying}`);
-      if (!wantPlaying) return;
-
-      clearTimeout(reconnectTimer);
-      status.textContent = "Interrupted; will resume when you return";
-      updatePlayButton();
-
-      // Preemptively rebuild a context stuck interrupted after the resume timeout, so
-      // the next play (headphone, notification, or in-page) has a working graph.
-      setTimeout(() => {
-        if (wantPlaying && audio.paused && audioContext && audioContext.state !== "running") {
-          dbg(`preemptive rebuild ctx=${audioContext.state}`);
-          rebuildGraph();
-        }
-      }, RESUME_TIMEOUT_MS);
-    });
-
-    // Dead streams still reconnect promptly.
-    for (const type of ["ended", "error"]) {
-      audio.addEventListener(type, () => {
-        dbg(`audio ${type}`, audio.error ? `code${audio.error.code}` : undefined);
-        scheduleReconnect();
+    // Element events are bound per element because rebuildGraph replaces the element.
+    // Handlers ignore events from an element that has been replaced.
+    function bindAudioEvents(element) {
+      element.addEventListener("playing", () => {
+        if (element !== audio) return;
+        hasPlayed = true;
+        status.textContent = "Playing";
+        updatePlayButton();
+        dbg("audio playing");
       });
+
+      element.addEventListener("waiting", () => {
+        if (element !== audio) return;
+        status.textContent = "Buffering";
+        dbg("audio waiting");
+      });
+
+      // A pause while the listener still wants playback is normally a phone call or
+      // other audio-focus interruption. Do not reconnect immediately: wait until the
+      // listener returns to the page, then replay the paused element.
+      element.addEventListener("pause", () => {
+        if (element !== audio) return;
+        dbg(`audio pause want=${wantPlaying}`);
+        if (!wantPlaying) return;
+
+        clearTimeout(reconnectTimer);
+        status.textContent = "Interrupted; will resume when you return";
+        updatePlayButton();
+      });
+
+      // Dead streams still reconnect promptly.
+      for (const type of ["ended", "error"]) {
+        element.addEventListener(type, () => {
+          if (element !== audio) return;
+          dbg(`audio ${type}`, audio.error ? `code${audio.error.code}` : undefined);
+          scheduleReconnect();
+        });
+      }
     }
+
+    bindAudioEvents(audio);
 
     document.addEventListener("visibilitychange", () => {
       dbg(`visibility ${document.visibilityState}`);
@@ -1156,8 +1125,6 @@
 
       // Play from the notification or headphones: replay the existing paused element,
       // which is the same path the in-page play button uses after an interruption.
-      // Assigning a new src here can be refused as new playback; replaying the paused
-      // element resumes it.
       register("play", () => {
         dbg(`MS play action playing=${isActuallyPlaying()}`);
         if (isActuallyPlaying()) return;

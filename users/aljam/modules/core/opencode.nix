@@ -145,7 +145,7 @@ let
 
       hasdun-sartec = {
         type = "remote";
-        url = "http://localhost:8899/mcp";
+        url = "http://localhost:8181/mcp";
         enabled = true;
         oauth = false;
         headers = {

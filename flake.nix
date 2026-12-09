@@ -141,7 +141,7 @@
 
       urbitMcpTlonAppsSrc = pkgs.fetchzip {
         url = "https://github.com/tloncorp/tlon-apps/archive/9f0c94771e4773567a2f55a727ffa31b0f6e8e9f.tar.gz";
-        hash = lib.fakeHash;
+        hash = "sha256-VhdQTrzBUp1/xk0AkAII3kHKifZ+kl+JbRoe06zoCh8=";
       };
 
       mkHost =

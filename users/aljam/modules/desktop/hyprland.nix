@@ -64,10 +64,7 @@ in
 
       input-field = {
         monitor = "";
-        size = {
-          width = 400;
-          height = 60;
-        };
+        size = "400 60";
         outline_thickness = 3;
         dots_center = true;
         placeholder_text = "Password";

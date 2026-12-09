@@ -45,6 +45,7 @@ in
     wlogout
     awww
     blueman
+    networkmanagerapplet
     waybarVd
   ];
 
@@ -360,6 +361,7 @@ in
           format-wifi = "󰤨 {essid}";
           format-ethernet = "󰈀 {ipaddr}";
           format-disconnected = "󰤭";
+          on-click = "nm-connection-editor";
         };
 
         pulseaudio = {

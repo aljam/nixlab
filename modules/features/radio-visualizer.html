@@ -521,8 +521,10 @@
     let debugErr = "-";
 
     function renderDebug() {
+      const session = "mediaSession" in navigator ? navigator.mediaSession : null;
       debugElement.textContent =
         `ctx=${audioContext ? audioContext.state : "none"} paused=${audio.paused} want=${wantPlaying} vis=${document.visibilityState}\n` +
+        `ms=${session ? session.playbackState : "n/a"} meta=${session && session.metadata ? "set" : "none"} rs=${audio.readyState} ns=${audio.networkState}\n` +
         `err=${debugErr}\n` +
         debugLog.slice(-6).join("\n");
     }
@@ -1072,6 +1074,10 @@
       dbg(`visibility ${document.visibilityState}`);
       if (!document.hidden) attemptResume();
     });
+
+    // TEMPORARY: log any key that reaches the page (media keys on a hardware keyboard
+    // or a headset mapped to key events).
+    document.addEventListener("keydown", (event) => dbg(`key ${event.key}`));
 
     // Keep media keys and OS media controls on the same path as the play button.
     // Headphone and car next/previous controls switch radio stations. Only standard

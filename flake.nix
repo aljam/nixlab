@@ -89,6 +89,10 @@
     jonabron = {
       url = "github:silrypboltec/jonabron";
     };
+
+    sekka = {
+      url = "github:bitemyapp/sekka/94d9ef20e81ed6775ddd917d29be60dd8483aaf1";
+    };
   };
 
   outputs =
@@ -107,6 +111,7 @@
       nixos-hardware,
       llama-cpp,
       jonabron,
+      sekka,
       ...
     }@inputs:
     let
@@ -190,9 +195,11 @@
         ./modules/features/streamdeck.nix
         ./modules/features/hyprland.nix
         ./modules/features/nix-alias-browser.nix
+        ./modules/features/sekka.nix
 
         {
           features.streamdeck.enable = true;
+          features.sekka.enable = true;
           modules.features.nixAliasBrowser.enable = true;
 
           modules.features.nix-gc = {

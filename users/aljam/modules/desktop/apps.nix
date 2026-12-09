@@ -16,7 +16,7 @@ let
       nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.jq ];
       postInstall = (old.postInstall or "") + ''
         for app in $out/opt/*/; do
-          jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \
+          jq --arg root "''${app}modules" '. + { disableUpdater: true, localModulesRoot: $root }' \\
             "$app/resources/build_info.json" > build_info.json
           install -m444 build_info.json "$app/resources/build_info.json"
         done
@@ -26,7 +26,7 @@ let
 in
 {
   home.packages = with pkgs; [
-    inputs.nur.legacyPackages.${pkgs.system}.repos.mio.betterbird
+    inputs.nur.legacyPackages.${pkgs.stdenv.hostPlatform.system}.repos.mio.betterbird
     deadbeef-with-plugins
     discord
     betterdiscordctl

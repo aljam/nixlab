@@ -1,9 +1,12 @@
 {
   config,
+  lib,
   ...
 }:
 
 {
+  programs.plasma.startup.loginMode = "restorePreviousLogout";
+
   programs.plasma.workspace.wallpaperSlideShow = {
     path = "${config.home.homeDirectory}/Pictures/bg";
     interval = 300;
@@ -15,7 +18,8 @@
       height = 48;
       opacity = "translucent";
       floating = true;
-      screen = 2;
+      screen =
+        if config.networking.hostName == "navi" then 2 else "all";
       alignment = "left";
 
       widgets = [

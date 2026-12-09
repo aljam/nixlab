@@ -119,6 +119,24 @@ let
           };
         };
       };
+
+      "qwen-local" = {
+        npm = "@ai-sdk/openai-compatible";
+        name = "Qwen4 Local";
+        env = [ "INKLING_API_KEY" ];
+        options = {
+          baseURL = "http://192.168.1.3:8003/v1";
+          apiKey = "{env:INKLING_API_KEY}";
+          # llama-server sends no response headers until the first token. Keep
+          # long cold prompts from tripping OpenCode's five minute default.
+          headerTimeout = false;
+        };
+        models = {
+          "qwen4-local" = {
+            name = "Qwen4 35B A3B OBLITERATED (local)";
+          };
+        };
+      };
     };
 
     mcp = {

@@ -44,7 +44,7 @@
     };
 
     hyprland-virtual-desktops = {
-      url = "github:levnikmyskin/nixos-hyprland-virtual-desktops";
+      url = "github:levnikmyskin/hyprland-virtual-desktops";
     };
 
     waybar-vd = {

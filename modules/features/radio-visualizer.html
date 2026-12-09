@@ -482,6 +482,7 @@
 
     const RETRY_MS = 2000; // delay before reconnecting a dead stream
     const STALL_MS = 10000; // no playback progress for this long means a dead connection
+    const RESUME_TIMEOUT_MS = 1000; // do not let a hung resume block playback
 
     // What the listener asked for. All recovery keys off this, never off audio.paused:
     // the browser sets paused=true by itself when a stream ends or errors.
@@ -833,11 +834,13 @@
         render();
       }
 
-      // Do not await resume: on GrapheneOS Chrome an interrupted context can leave the
-      // promise unresolved after a call, which previously prevented connect() and made
-      // media play unable to resume. Start the reconnect immediately; the context
-      // resumes in the background.
-      audioContext.resume().catch(() => {});
+      // Give the context a moment to resume before connecting: connecting while it is
+      // still suspended can leave the media element stuck buffering. Never wait forever,
+      // so a hung resume after a phone call cannot block playback.
+      await Promise.race([
+        audioContext.resume(),
+        new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
+      ]).catch(() => {});
       connect();
     }
 

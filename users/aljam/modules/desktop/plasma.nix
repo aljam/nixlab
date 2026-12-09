@@ -24,7 +24,7 @@
       };
       apply = {
         screen = {
-          value = 0;
+          value = 1;
           apply = "force";
         };
       };

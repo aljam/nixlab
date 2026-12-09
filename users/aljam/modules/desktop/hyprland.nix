@@ -86,6 +86,14 @@ in
           sdrsaturation = 0.98,
         })
 
+        -- Kitty can retain a maximized/fullscreen client state, causing new
+        -- terminals to cover existing tiled windows. Keep Kitty non-fullscreen
+        -- when it opens.
+        hl.window_rule({
+          match = { class = "kitty" },
+          fullscreen_state = "0 0",
+        })
+
         hl.config({
           general = {
             gaps_in = 5,

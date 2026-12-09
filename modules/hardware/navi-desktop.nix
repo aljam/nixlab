@@ -14,5 +14,6 @@
   boot.kernelParams = [
     "usb-storage.quirks=152d:0551:u"
     "usbcore.autosuspend=-1"
+    "video=DP-2:3440x1440@165"
   ];
 }

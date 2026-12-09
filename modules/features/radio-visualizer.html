@@ -946,6 +946,14 @@
       clearTimeout(reconnectTimer);
       status.textContent = "Interrupted; will resume when you return";
       updatePlayButton();
+
+      // Preemptively rebuild a context stuck interrupted after the resume timeout, so
+      // the next play (headphone, notification, or in-page) has a working graph.
+      setTimeout(() => {
+        if (wantPlaying && audio.paused && audioContext && audioContext.state !== "running") {
+          rebuildGraph();
+        }
+      }, RESUME_TIMEOUT_MS);
     });
 
     // Dead streams still reconnect promptly.

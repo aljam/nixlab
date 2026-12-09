@@ -5,7 +5,7 @@
 }:
 
 {
-  programs.plasma.startup.loginMode = "restorePreviousLogout";
+  programs.plasma.session.sessionRestore.restoreOpenApplicationsOnLogin = "onLastLogout";
 
   programs.plasma.workspace.wallpaperSlideShow = {
     path = "${config.home.homeDirectory}/Pictures/bg";

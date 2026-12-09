@@ -10,7 +10,7 @@ let
 in
 {
   options.modules.features.opencodeSecret = {
-    enable = lib.mkEnableOption "Perplexity API key and GitHub MCP token secrets for OpenCode";
+    enable = lib.mkEnableOption "Perplexity API key, GitHub MCP token, Inkling API key, and Urbit MCP cookie secrets for OpenCode";
   };
 
   config = lib.mkIf cfg.enable {
@@ -20,6 +20,7 @@ in
           "perplexity_api_key"
           "github_mcp_token"
           "inkling_api_key"
+          "urbit_mcp_cookie"
         ]
         (
           name:

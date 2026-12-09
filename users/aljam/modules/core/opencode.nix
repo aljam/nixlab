@@ -163,7 +163,7 @@ let
 
       hasdun-sartec = {
         type = "remote";
-        url = "http://192.168.1.2:8181/mcp";
+        url = "https://urbit.derezzed.info/mcp";
         enabled = true;
         oauth = false;
         headers = {

@@ -143,6 +143,10 @@ in
         hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
         hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 
+        -- Display brightness controls.
+        hl.bind(", XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"))
+        hl.bind(", XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"))
+
         hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "l" }))
         hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "r" }))
         hl.bind(mainMod .. " + up", hl.dsp.focus({ direction = "u" }))
@@ -205,6 +209,49 @@ in
   home.file.".local/bin/wallpaper-cycle" = {
     source = wallpaper-cycle;
     executable = true;
+  };
+
+  programs.wlogout = {
+    enable = true;
+
+    layout = [
+      {
+        label = "lock";
+        action = "loginctl lock-session";
+        text = "Lock";
+        key = "L";
+      }
+      {
+        label = "logout";
+        action = "uwsm stop";
+        text = "Logout";
+        key = "E";
+      }
+      {
+        label = "suspend";
+        action = "systemctl suspend";
+        text = "Suspend";
+        key = "U";
+      }
+      {
+        label = "hibernate";
+        action = "systemctl hibernate";
+        text = "Hibernate";
+        key = "H";
+      }
+      {
+        label = "reboot";
+        action = "systemctl reboot";
+        text = "Reboot";
+        key = "R";
+      }
+      {
+        label = "shutdown";
+        action = "systemctl poweroff";
+        text = "Shutdown";
+        key = "S";
+      }
+    ];
   };
 
   programs.waybar = {

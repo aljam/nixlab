@@ -45,7 +45,7 @@ in
     wlogout
     awww
     blueman
-    networkmanager_dmenu
+    networkmanagerapplet
     waybarVd
   ];
 
@@ -151,6 +151,7 @@ in
           hl.exec_cmd("for i in $(seq 1 10); do awww query >/dev/null 2>&1 && break; sleep 1; done; wallpaper-cycle")
           hl.exec_cmd("waybar")
           hl.exec_cmd("blueman-applet")
+          hl.exec_cmd("nm-applet")
         end)
 
         hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))
@@ -361,7 +362,6 @@ in
           format-wifi = "󰤨 {essid}";
           format-ethernet = "󰈀 {ipaddr}";
           format-disconnected = "󰤭";
-          on-click = "networkmanager_dmenu";
         };
 
         pulseaudio = {
@@ -469,11 +469,6 @@ in
   };
 
   programs.rofi.enable = true;
-
-  xdg.configFile."networkmanager-dmenu/config.ini".text = ''
-    [dmenu]
-    dmenu_command = rofi
-  '';
 
   xdg.configFile."rofi/config.rasi".text = ''
     configuration {

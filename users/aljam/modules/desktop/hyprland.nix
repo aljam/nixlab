@@ -1,11 +1,3 @@
-{
-  inputs,
-  config,
-  lib,
-  pkgs,
-  ...
-}:
-
 let
   system = pkgs.stdenv.hostPlatform.system;
   waybarVd = inputs.waybar-vd.packages.${system}.waybar-vd;
@@ -80,6 +72,10 @@ in
           mode = "3440x1440@165",
           position = "4096x0",
           scale = 1,
+          bitdepth = 10,
+          cm = "hdr",
+          sdrbrightness = 1.2,
+          sdrsaturation = 0.98,
         })
 
         hl.config({
@@ -276,14 +272,13 @@ in
         };
 
         memory = {
-          format = "󰍛 {percentage}%";
-          interval = 5;
+          format = "󰖟 {percentage}%";
+          interval = 30;
         };
 
         disk = {
           path = "/";
-          format = "󰋊 {percentage_used}%";
-          interval = 60;
+          interval = 30;
         };
 
         battery = {
@@ -292,8 +287,7 @@ in
             critical = 15;
           };
           format = "{icon} {capacity}%";
-          format-charging = "󰂄 {capacity}%";
-          format-plugged = "󰂚 {capacity}%";
+          format-charging = "󰂄";
           interval = 30;
         };
 
@@ -333,46 +327,46 @@ in
       * {
         font-family: "Inter";
         font-size: 14px;
-        min-height: 0;
+        min-height = 0;
       }
 
       window#waybar {
-        background-color: rgba(17, 17, 27, 0.88);
-        border: 1px solid rgba(137, 180, 250, 0.20);
-        border-radius: 14px;
-        color: #cdd6f4;
+        background-color = rgba(17, 17, 27, 0.88);
+        border = 1px solid rgba(137, 180, 250, 0.20);
+        border-radius = 14px;
+        color = #cdd6f4;
       }
 
       #waybar-vd {
-        padding: 0 6px;
+        padding = 0 6px;
       }
 
       #waybar-vd button {
-        background: none;
-        border: none;
-        box-shadow: none;
-        padding: 3px 12px;
-        margin: 0 2px;
-        border-radius: 10px;
-        color: #6c7086;
-        font-weight: normal;
-        transition: all 0.15s ease;
+        background = none;
+        border = none;
+        box-shadow = none;
+        padding = 3px 12px;
+        margin = 0 2px;
+        border-radius = 10px;
+        color = #6c7086;
+        font-weight = normal;
+        transition = all 0.15s ease;
       }
 
       #waybar-vd button.vdesk-focused {
-        background-color: rgba(137, 180, 250, 0.22);
-        color: #cdd6f4;
-        font-weight: bold;
+        background-color = rgba(137, 180, 250, 0.22);
+        color = #cdd6f4;
+        font-weight = bold;
       }
 
       #waybar-vd button.hover {
-        background-color: rgba(137, 180, 250, 0.12);
-        color: #cdd6f4;
+        background-color = rgba(137, 180, 250, 0.12);
+        color = #cdd6f4;
       }
 
       #window {
-        color: #a6adc8;
-        padding-right: 10px;
+        color = #a6adc8;
+        padding-right = 10px;
       }
 
       #custom-weather,
@@ -385,25 +379,25 @@ in
       #disk,
       #battery,
       #clock {
-        color: #cdd6f4;
-        padding: 0 10px;
+        color = #cdd6f4;
+        padding = 0 10px;
       }
 
       #temperature.critical,
       #battery.critical {
-        color: #f38ba8;
+        color = #f38ba8;
       }
 
       #battery.warning:not(.critical) {
-        color: #f9e2af;
+        color = #f9e2af;
       }
 
       #pulseaudio.muted {
-        color: #f38ba8;
+        color = #f38ba8;
       }
 
       #network.disconnected {
-        color: #f38ba8;
+        color = #f38ba8;
       }
     '';
   };

@@ -478,7 +478,6 @@
     let reconnectTimer;
 
     const RETRY_MS = 2000; // delay before reconnecting a dead stream
-    const BLOCKED_RETRY_MS = 5000; // delay between retries while audio focus is held (phone call)
     const STALL_MS = 10000; // no playback progress for this long means a dead connection
 
     // What the listener asked for. All recovery keys off this, never off audio.paused:
@@ -599,12 +598,12 @@
         if (error.name === "AbortError") return;
         if (error.name !== "NotAllowedError") return scheduleReconnect();
 
-        // Refused after playback had started: audio focus is held (phone call).
-        // Keep the listener's intent and retry until focus returns.
+        // Refused after playback had started: a phone call or other system
+        // interruption holds audio focus. Do not keep retrying, or the radio can
+        // start playing during the call. Resume when the page becomes visible or
+        // focused again.
         if (hasPlayed && wantPlaying) {
-          status.textContent = "Interrupted; waiting";
-          clearTimeout(reconnectTimer);
-          reconnectTimer = setTimeout(() => wantPlaying && connect(), BLOCKED_RETRY_MS);
+          status.textContent = "Interrupted; will resume when you return";
           return;
         }
 
@@ -780,12 +779,13 @@
         sourceNode.connect(analyser);
         analyser.connect(audioContext.destination);
 
-        // Phone calls suspend (Android) or interrupt (iOS) the context: resume it, and
-        // reconnect the stream once it runs again.
+        // Phone calls suspend (Android) or interrupt (iOS) the context: resume it when
+        // it is safe to do so. Do not reconnect here; that could restart audio during
+        // an active call.
         audioContext.addEventListener("statechange", () => {
-          if (!wantPlaying) return;
-          if (audioContext.state !== "running") audioContext.resume().catch(() => {});
-          else recoverIfDead();
+          if (wantPlaying && audioContext.state !== "running") {
+            audioContext.resume().catch(() => {});
+          }
         });
 
         resize();
@@ -862,8 +862,18 @@
     });
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));
 
-    // stop() clears wantPlaying first, so any other pause, end or error is a dead stream.
-    for (const type of ["pause", "ended", "error"]) {
+    // A pause while the listener still wants playback is normally a phone call or
+    // other audio-focus interruption. Do not reconnect immediately: wait until the
+    // page becomes visible or focused again.
+    audio.addEventListener("pause", () => {
+      if (!wantPlaying) return;
+
+      clearTimeout(reconnectTimer);
+      status.textContent = "Interrupted; will resume when you return";
+    });
+
+    // Dead streams still reconnect promptly.
+    for (const type of ["ended", "error"]) {
       audio.addEventListener(type, scheduleReconnect);
     }
 

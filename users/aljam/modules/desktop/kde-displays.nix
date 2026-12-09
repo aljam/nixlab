@@ -16,7 +16,7 @@
     Service = {
       Type = "oneshot";
       ExecStart =
-        "${pkgs.kdePackages.kscreen}/bin/kscreen-doctor "
+        "${pkgs.kdePackages.libkscreen}/bin/kscreen-doctor "
         + "output.HDMI-A-1.mode.2 "
         + "output.HDMI-A-1.position.0,0 "
         + "output.HDMI-A-1.primary.0 "

@@ -482,6 +482,7 @@
 
     const RETRY_MS = 2000; // delay before reconnecting a dead stream
     const STALL_MS = 10000; // no playback progress for this long means a dead connection
+    const RESUME_TIMEOUT_MS = 1000; // do not let a hung resume block playback
 
     // What the listener asked for. All recovery keys off this, never off audio.paused:
     // the browser sets paused=true by itself when a stream ends or errors.
@@ -609,8 +610,8 @@
 
         // Refused after playback had started: a phone call or other system
         // interruption holds audio focus. Do not keep retrying, or the radio can
-        // start playing during the call. Resume when the page becomes visible or
-        // focused again.
+        // start playing during the call. Resume when the AudioContext returns to
+        // running (call ended) or when the listener presses play.
         if (hasPlayed && wantPlaying) {
           status.textContent = "Interrupted; will resume when you return";
           updatePlayButton();
@@ -645,12 +646,20 @@
       }
     }
 
-    // Hidden tabs get throttled timers and may be frozen, and a phone call can leave the
-    // AudioContext suspended or interrupted, so check again whenever the page returns.
-    function recoverIfDead() {
+    // Resume after a phone call or other audio-focus interruption.
+    //
+    // While the call holds audio focus, the AudioContext is suspended/interrupted and
+    // play() can still resolve, so retrying then can start audible playback during the
+    // call. Only reconnect once the context is running again; that is the closest
+    // signal the browser gives that the interruption ended.
+    function tryResume() {
       if (!wantPlaying) return;
 
-      if (audioContext && audioContext.state !== "running") audioContext.resume().catch(() => {});
+      if (audioContext && audioContext.state !== "running") {
+        audioContext.resume().catch(() => {});
+        return;
+      }
+
       if (audio.paused || audio.ended || audio.error) connect();
     }
 
@@ -795,12 +804,12 @@
         sourceNode.connect(analyser);
         analyser.connect(audioContext.destination);
 
-        // Phone calls suspend (Android) or interrupt (iOS) the context: resume it when
-        // it is safe to do so. Do not reconnect here; that could restart audio during
-        // an active call.
+        // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
+        // to running, the interruption is over: reconnect then. Do not reconnect while
+        // it is still suspended, or the radio can start playing during the call.
         audioContext.addEventListener("statechange", () => {
-          if (wantPlaying && audioContext.state !== "running") {
-            audioContext.resume().catch(() => {});
+          if (audioContext.state === "running" && wantPlaying && audio.paused) {
+            connect();
           }
         });
 
@@ -833,11 +842,13 @@
         render();
       }
 
-      // Do not await resume: on GrapheneOS Chrome an interrupted context can leave the
-      // promise unresolved after a call, which previously prevented connect() and made
-      // media play unable to resume. Start the reconnect immediately; the context
-      // resumes in the background.
-      audioContext.resume().catch(() => {});
+      // Give the context a moment to resume before connecting: connecting while it is
+      // still suspended can leave the media element stuck buffering. Never wait forever,
+      // so a hung resume after a phone call cannot block playback.
+      await Promise.race([
+        audioContext.resume(),
+        new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
+      ]).catch(() => {});
       connect();
     }
 
@@ -885,7 +896,7 @@
 
     // A pause while the listener still wants playback is normally a phone call or
     // other audio-focus interruption. Do not reconnect immediately: wait until the
-    // page becomes visible or focused again.
+    // AudioContext returns to running (call ended) or the listener presses play.
     audio.addEventListener("pause", () => {
       if (!wantPlaying) return;
 
@@ -900,11 +911,11 @@
     }
 
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) recoverIfDead();
+      if (!document.hidden) tryResume();
     });
-    window.addEventListener("focus", recoverIfDead);
-    window.addEventListener("pageshow", recoverIfDead);
-    window.addEventListener("online", recoverIfDead);
+    window.addEventListener("focus", tryResume);
+    window.addEventListener("pageshow", tryResume);
+    window.addEventListener("online", tryResume);
 
     // Keep media keys and OS media controls on the same path as the play button.
     // Headphone and car next/previous controls switch radio stations. Only standard

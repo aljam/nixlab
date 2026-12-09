@@ -1,11 +1,21 @@
 {
+  config,
+  ...
+}:
+
+{
+  programs.plasma.workspace.wallpaperSlideShow = {
+    path = "${config.home.homeDirectory}/Pictures/bg";
+    interval = 300;
+  };
+
   programs.plasma.panels = [
     {
       location = "bottom";
       height = 48;
       opacity = "translucent";
       floating = true;
-      screen = 1;
+      screen = "all";
       alignment = "left";
 
       widgets = [

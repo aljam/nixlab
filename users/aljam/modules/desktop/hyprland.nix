@@ -153,7 +153,7 @@ in
           hl.exec_cmd("waybar")
           hl.exec_cmd("blueman-applet")
           hl.exec_cmd("nm-applet")
-          hl.exec_cmd("env -u HL_INITIAL_WORKSPACE_TOKEN betterbird")
+          hl.exec_cmd("sh -c 'sleep 2; env -u HL_INITIAL_WORKSPACE_TOKEN betterbird'")
         end)
 
         hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))

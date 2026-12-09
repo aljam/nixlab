@@ -52,7 +52,7 @@ in
     mangohud
     corectrl
     vscodium
-    jetbrains.idea
+    intellij-idea
     unnamed-sdvx-clone
     qjackctl
     # Replaces 'stable' - has the multilib + staging patches for Sound Voltex (EAC)

@@ -136,7 +136,7 @@
       # sandbox). Commits match the `dependencies` table in its build.zig.
       urbitMcpUrbitSrc = pkgs.fetchzip {
         url = "https://github.com/urbit/urbit/archive/0f94550b941dfe046d9dff4a541330bd084e8cd1.tar.gz";
-        hash = lib.fakeHash;
+        hash = "sha256-VDEAwDPNB85aPved38aDoNJFqbhJcF7bh7+jFxFAEf4=";
       };
 
       urbitMcpTlonAppsSrc = pkgs.fetchzip {

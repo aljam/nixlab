@@ -11,14 +11,16 @@ let
   # Qwen4 needs llama.cpp b12969 or newer. The nixpkgs package is newer than
   # that, but its CUDA toolchain target list does not include the P40's Pascal
   # compute capability 6.1, so pin the CUDA 12.9 package set and target sm_61.
-  llamaCppCuda = (pkgs.llama-cpp.override {
-    cudaSupport = true;
-    cudaPackages = pkgs.cudaPackages_12_9;
-  }).overrideAttrs (old: {
-    cmakeFlags = (old.cmakeFlags or [ ]) ++ [
-      "-DCMAKE_CUDA_ARCHITECTURES=61"
-    ];
-  });
+  llamaCppCuda =
+    (pkgs.llama-cpp.override {
+      cudaSupport = true;
+      cudaPackages = pkgs.cudaPackages_12_9;
+    }).overrideAttrs
+      (old: {
+        cmakeFlags = (old.cmakeFlags or [ ]) ++ [
+          "-DCMAKE_CUDA_ARCHITECTURES=61"
+        ];
+      });
 
   cacheArgs =
     lib.optionals (cfg.cacheTypeK != "f16") [

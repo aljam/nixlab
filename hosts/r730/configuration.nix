@@ -16,6 +16,7 @@
     ../../modules/features/huggingface-cli.nix
     ../../modules/features/gpu-fan-control.nix
     ../../modules/features/inkling-inference.nix
+    ../../modules/features/qwen-inference.nix
   ];
 
   networking.hostId = "acccc16e"; # Required for ZFS
@@ -48,7 +49,15 @@
 
   modules.features.gpuFanControl.enable = true;
 
+  # Qwen4 and Inkling each need both P40s, so only one can run at a time.
+  # Inkling stays configured for rollback: disable Qwen4 and re-enable it to
+  # switch back without editing a module.
   modules.features.inklingInference = {
+    enable = false;
+    allowedClients = [ "192.168.1.1" ];
+  };
+
+  modules.features.qwenInference = {
     enable = true;
     allowedClients = [ "192.168.1.1" ];
   };

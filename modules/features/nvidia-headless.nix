@@ -50,7 +50,7 @@
   ];
 
   environment.systemPackages = with pkgs; [
-    nvtopPackages.full
+    nvtop
     config.hardware.nvidia.package
     pciutils
   ];

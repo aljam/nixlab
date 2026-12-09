@@ -100,10 +100,6 @@
       LC_PAPER = "en_CA.UTF-8";
       LC_TIME = "en_CA.UTF-8";
       LC_MEASUREMENT = "en_CA.UTF-8";
-      LC_NAME = "en_CA.UTF-8";
-      LC_NUMERIC = "en_CA.UTF-8";
-      LC_PAPER = "en_CA.UTF-8";
-      LC_TIME = "en_CA.UTF-8";
     };
 
     nix.settings.experimental-features = [

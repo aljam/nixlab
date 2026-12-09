@@ -47,6 +47,7 @@ in
     blueman
     networkmanagerapplet
     waybarVd
+    wallpaper-cycle
   ];
 
   wayland.windowManager.hyprland = {
@@ -223,11 +224,6 @@ in
         )
       '';
     };
-  };
-
-  home.file.".local/bin/wallpaper-cycle" = {
-    source = wallpaper-cycle;
-    executable = true;
   };
 
   programs.wlogout = {

@@ -45,10 +45,13 @@ in
     # Installing another host's configuration rewrites the ESP and firmware boot
     # entry, and the firmware then rejects it. Stop before the bootloader install.
     # Installer or chroot recovery: `touch /run/nixlab-skip-host-check` first.
+    # nixos-rebuild runs this under systemd-run with no PATH, so use shell
+    # builtins only (no `cat`).
     system.preSwitchChecks.hostname = ''
+      read -r running < /proc/sys/kernel/hostname
       if [ ! -e /run/nixlab-skip-host-check ] \
-        && [ "$(cat /proc/sys/kernel/hostname)" != "${config.networking.hostName}" ]; then
-        echo "Refusing: this configuration is for '${config.networking.hostName}', not '$(cat /proc/sys/kernel/hostname)'." >&2
+        && [ "$running" != "${config.networking.hostName}" ]; then
+        echo "Refusing: this configuration is for '${config.networking.hostName}', not '$running'." >&2
         exit 1
       fi
     '';

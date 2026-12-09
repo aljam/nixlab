@@ -235,37 +235,37 @@ in
         label = "lock";
         action = "loginctl lock-session";
         text = "Lock";
-        key = "L";
+        keybind = "l";
       }
       {
         label = "logout";
         action = "uwsm stop";
         text = "Logout";
-        key = "E";
+        keybind = "e";
       }
       {
         label = "suspend";
         action = "systemctl suspend";
         text = "Suspend";
-        key = "U";
+        keybind = "u";
       }
       {
         label = "hibernate";
         action = "systemctl hibernate";
         text = "Hibernate";
-        key = "H";
+        keybind = "h";
       }
       {
         label = "reboot";
         action = "systemctl reboot";
         text = "Reboot";
-        key = "R";
+        keybind = "r";
       }
       {
         label = "shutdown";
         action = "systemctl poweroff";
         text = "Shutdown";
-        key = "S";
+        keybind = "s";
       }
     ];
   };
@@ -375,7 +375,6 @@ in
           calendar = {
             mode = "month";
             weeks-pos = "right";
-            on-scroll = 1;
 
             format = {
               months = "<span foreground='#89b4fa'><b>{}</b></span>";

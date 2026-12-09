@@ -2,12 +2,14 @@
   inputs,
   config,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
 
 let
   system = pkgs.stdenv.hostPlatform.system;
+  hostName = osConfig.networking.hostName;
   waybarVd = inputs.waybar-vd.packages.${system}.waybar-vd;
 
   wallpaper-cycle = pkgs.writeShellScript "wallpaper-cycle" ''
@@ -66,25 +68,36 @@ in
       autoLoad = true;
       content = ''
         local mainMod = "SUPER"
+        local host = "${hostName}"
 
-        -- LG TV on the left, Samsung ultrawide monitor on the right.
-        hl.monitor({
-          output = "HDMI-A-1",
-          mode = "4096x2160@60",
-          position = "0x0",
-          scale = 1,
-        })
+        if host == "navi" then
+          -- LG TV on the left, Samsung ultrawide monitor on the right.
+          hl.monitor({
+            output = "HDMI-A-1",
+            mode = "4096x2160@60",
+            position = "0x0",
+            scale = 1,
+          })
 
-        hl.monitor({
-          output = "DP-2",
-          mode = "3440x1440@165",
-          position = "4096x0",
-          scale = 1,
-          bitdepth = 10,
-          cm = "hdr",
-          sdrbrightness = 1.2,
-          sdrsaturation = 0.98,
-        })
+          hl.monitor({
+            output = "DP-2",
+            mode = "3440x1440@165",
+            position = "4096x0",
+            scale = 1,
+            bitdepth = 10,
+            cm = "hdr",
+            sdrbrightness = 1.2,
+            sdrsaturation = 0.98,
+          })
+        elseif host == "oryx" then
+          -- System76 laptop internal display.
+          hl.monitor({
+            output = "eDP-1",
+            mode = "1920x1200@165",
+            position = "0x0",
+            scale = 1.5,
+          })
+        end
 
         -- Kitty can retain a maximized/fullscreen client state, causing new
         -- terminals to cover existing tiled windows. Keep Kitty non-fullscreen
@@ -135,7 +148,7 @@ in
               cycleworkspaces = 0,
               rememberlayout = "size",
               notifyinit = 0,
-              monitor_order = "HDMI-A-1,DP-2",
+              monitor_order = host == "navi" and "HDMI-A-1,DP-2" or "eDP-1",
             },
           },
         })
@@ -275,7 +288,7 @@ in
       mainBar = {
         layer = "top";
         position = "bottom";
-        output = "DP-2";
+        output = if hostName == "navi" then "DP-2" else "eDP-1";
         height = 44;
         margin-top = 0;
         margin-bottom = 10;

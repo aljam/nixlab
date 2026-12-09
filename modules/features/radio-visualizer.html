@@ -610,8 +610,8 @@
 
         // Refused after playback had started: a phone call or other system
         // interruption holds audio focus. Do not keep retrying, or the radio can
-        // start playing during the call. Resume when the page becomes visible or
-        // focused again.
+        // start playing during the call. Resume when the AudioContext returns to
+        // running (call ended) or when the listener presses play.
         if (hasPlayed && wantPlaying) {
           status.textContent = "Interrupted; will resume when you return";
           updatePlayButton();

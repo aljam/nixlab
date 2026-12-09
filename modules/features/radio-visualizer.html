@@ -475,6 +475,9 @@
     let presetKeys = Object.keys(presets);
     let presetIndex = Math.floor(Math.random() * presetKeys.length);
     let currentStation = "all-music";
+    // Stations available to Media Session next/previous controls. This is kept
+    // separately from the dropdown so controls work even if the dropdown is hidden.
+    let stationList = [];
     let reconnectTimer;
 
     const RETRY_MS = 2000; // delay before reconnecting a dead stream
@@ -652,6 +655,9 @@
 
     function setStation(station) {
       currentStation = station;
+      if (stationSelect.querySelector(`option[value="${CSS.escape(station)}"]`)) {
+        stationSelect.value = station;
+      }
       playlistLink.href = station === "all-music" ? "/all-music.m3u" : `/${station}.m3u`;
 
       updateStationTitle();
@@ -668,11 +674,15 @@
       if (!Array.isArray(stations) || stations.length === 0) {
         // Preserve the legacy single-stream behavior when no stations are
         // configured. The dropdown and per-station playlist link are hidden.
+        stationList = [];
         stationSelect.hidden = true;
         playlistLink.hidden = true;
         updateStationTitle();
         return;
       }
+
+      // all-music is always first, followed by the configured stations.
+      stationList = ["all-music", ...stations];
 
       const allMusicOption = document.createElement("option");
       allMusicOption.value = "all-music";
@@ -893,17 +903,16 @@
     window.addEventListener("online", recoverIfDead);
 
     // Keep media keys and OS media controls on the same path as the play button.
-    // Previous/next switch stations; seeking is meaningless on a live stream.
+    // Headphone and car next/previous controls switch radio stations; seeking is
+    // meaningless on a live stream.
     if ("mediaSession" in navigator) {
       const session = navigator.mediaSession;
 
       const stepStation = (direction) => {
-        const stations = Array.from(stationSelect.options).map((option) => option.value);
-        if (stations.length < 2) return;
+        if (stationList.length < 2) return;
 
-        const index = stations.indexOf(currentStation);
-        const next = stations[(index + direction + stations.length) % stations.length];
-        stationSelect.value = next;
+        const index = stationList.indexOf(currentStation);
+        const next = stationList[(index + direction + stationList.length) % stationList.length];
         setStation(next);
       };
 

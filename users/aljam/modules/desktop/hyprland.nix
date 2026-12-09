@@ -14,7 +14,6 @@ let
 
   wallpaper-cycle = pkgs.writeShellScriptBin "wallpaper-cycle" ''
     set -euo pipefail
-
     wallpaper_dir="$HOME/Pictures/bg"
     transition_seconds=2
     interval_seconds=300
@@ -111,6 +110,12 @@ in
             layout = "dwindle",
           },
 
+          dwindle = {
+            preserve_split = false,
+            smart_split = false,
+            force_split = 0,
+          },
+
           decoration = {
             rounding = 10,
             active_opacity = 1.0,
@@ -163,7 +168,6 @@ in
         hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("dolphin"))
         hl.bind(mainMod .. " + V", hl.dsp.window.float())
         hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-        hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
         hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 
         hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"))
@@ -336,7 +340,7 @@ in
         };
 
         memory = {
-          format = "󰖟 {percentage}%";
+          format = "󰟜 {percentage}%";
           interval = 30;
         };
 
@@ -424,7 +428,6 @@ in
 
       #waybar-vd button.hover {
         background-color: rgba(137, 180, 250, 0.12);
-        color: #cdd6f4;
       }
 
       #window {
@@ -529,7 +532,6 @@ in
 
     element selected.normal {
       background-color: rgba(137, 180, 250, 0.18);
-      text-color: #cdd6f4;
     }
 
     element-icon {

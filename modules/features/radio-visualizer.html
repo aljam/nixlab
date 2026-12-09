@@ -655,10 +655,9 @@
 
         // Refused after playback had started: a phone call or other system
         // interruption holds audio focus. Do not keep retrying, or the radio can
-        // start playing during the call. Resume when the page becomes visible or
-        // focused again.
+        // start playing during the call.
         if (hasPlayed && wantPlaying) {
-          status.textContent = "Interrupted; will resume when you return";
+          status.textContent = "Interrupted; press play to resume";
           updatePlayButton();
           return;
         }
@@ -679,25 +678,19 @@
     }
 
     // A silently dropped connection raises no event; notice that playback stopped advancing.
+    // A paused element is deliberately NOT retried here: polling cannot tell an active
+    // phone call from a finished one, and retrying restarted the radio mid-call.
     function checkProgress() {
-      if (!wantPlaying) return;
+      if (!wantPlaying || audio.paused) return;
 
-      if (!audio.paused) {
-        if (audio.currentTime !== lastTime) {
-          lastTime = audio.currentTime;
-          lastProgressAt = performance.now();
-        } else if (performance.now() - lastProgressAt > STALL_MS) {
-          status.textContent = "Stalled; reconnecting";
-          dbg("stalled");
-          connect();
-        }
-        return;
+      if (audio.currentTime !== lastTime) {
+        lastTime = audio.currentTime;
+        lastProgressAt = performance.now();
+      } else if (performance.now() - lastProgressAt > STALL_MS) {
+        status.textContent = "Stalled; reconnecting";
+        dbg("stalled");
+        connect();
       }
-
-      // After a phone call, replay the existing paused element instead of assigning a
-      // new src. A fresh connection can be treated as new playback and refused until
-      // the listener interacts again; play() on the paused element resumes it.
-      if (document.visibilityState === "visible") attemptResume();
     }
 
     let resuming = false;
@@ -1048,15 +1041,15 @@
       });
 
       // A pause while the listener still wants playback is normally a phone call or
-      // other audio-focus interruption. Do not reconnect immediately: wait until the
-      // listener returns to the page, then replay the paused element.
+      // other audio-focus interruption. Do not reconnect: wait for the page to return
+      // from hidden, the context to return to running, or an explicit Play.
       element.addEventListener("pause", () => {
         if (element !== audio) return;
         dbg(`audio pause want=${wantPlaying}`);
         if (!wantPlaying) return;
 
         clearTimeout(reconnectTimer);
-        status.textContent = "Interrupted; will resume when you return";
+        status.textContent = "Interrupted; press play to resume";
         updatePlayButton();
       });
 
@@ -1072,21 +1065,12 @@
 
     bindAudioEvents(audio);
 
+    // Only a hidden -> visible transition (screen back on, app switched back) triggers an
+    // automatic resume. Focus, pageshow and online events also fire while a call is
+    // active and the page is still visible, so they must not resume playback.
     document.addEventListener("visibilitychange", () => {
       dbg(`visibility ${document.visibilityState}`);
       if (!document.hidden) attemptResume();
-    });
-    window.addEventListener("focus", () => {
-      dbg("window focus");
-      attemptResume();
-    });
-    window.addEventListener("pageshow", () => {
-      dbg("pageshow");
-      attemptResume();
-    });
-    window.addEventListener("online", () => {
-      dbg("online");
-      attemptResume();
     });
 
     // Keep media keys and OS media controls on the same path as the play button.

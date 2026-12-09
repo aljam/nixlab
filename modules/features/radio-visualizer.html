@@ -902,9 +902,9 @@
     window.addEventListener("online", recoverIfDead);
 
     // Keep media keys and OS media controls on the same path as the play button.
-    // Headphone and car next/previous controls switch radio stations. Register both
-    // the standard Media Session actions and the common nonstandard aliases, since
-    // car/headphone implementations do not always send `nexttrack`/`previoustrack`.
+    // Headphone and car next/previous controls switch radio stations. Only standard
+    // Media Session actions are registered; nonstandard aliases destabilized the
+    // Android notification.
     if ("mediaSession" in navigator) {
       const session = navigator.mediaSession;
 
@@ -935,12 +935,10 @@
         } catch {}
       };
 
-      // Play resumes a paused stream, reconnects an interrupted one, or starts a
-      // stopped session. Pause only acts when audio is actually playing, so the
-      // browser's own pause handling and this handler cannot fight each other.
+      // Play whenever audio is not actually playing: stopped, paused by the listener,
+      // or paused by a phone-call interruption. Pause only when actually playing.
       register("play", () => {
-        if (!wantPlaying) start();
-        else recoverIfDead();
+        if (!isActuallyPlaying()) start();
       });
       register("pause", () => {
         if (isActuallyPlaying()) stop();
@@ -948,9 +946,6 @@
       register("stop", stop);
       register("nexttrack", () => stepStation(1));
       register("previoustrack", () => stepStation(-1));
-      // Some headphones and car units send these nonstandard aliases instead.
-      register("next", () => stepStation(1));
-      register("previous", () => stepStation(-1));
 
       for (const action of ["seekbackward", "seekforward", "seekto"]) {
         register(action, null);

@@ -573,11 +573,16 @@
       };
     }
 
+    function isActuallyPlaying() {
+      return wantPlaying && !audio.paused && !audio.ended && !audio.error;
+    }
+
     function updatePlayButton() {
-      playButton.classList.toggle("playing", wantPlaying);
-      playButton.setAttribute("aria-label", wantPlaying ? "Pause" : "Play");
+      const playing = isActuallyPlaying();
+      playButton.classList.toggle("playing", playing);
+      playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
       if ("mediaSession" in navigator) {
-        navigator.mediaSession.playbackState = wantPlaying ? "playing" : "paused";
+        navigator.mediaSession.playbackState = playing ? "playing" : "paused";
       }
     }
 
@@ -604,6 +609,7 @@
         // focused again.
         if (hasPlayed && wantPlaying) {
           status.textContent = "Interrupted; will resume when you return";
+          updatePlayButton();
           return;
         }
 
@@ -859,6 +865,7 @@
     audio.addEventListener("playing", () => {
       hasPlayed = true;
       status.textContent = "Playing";
+      updatePlayButton();
     });
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));
 
@@ -870,6 +877,7 @@
 
       clearTimeout(reconnectTimer);
       status.textContent = "Interrupted; will resume when you return";
+      updatePlayButton();
     });
 
     // Dead streams still reconnect promptly.

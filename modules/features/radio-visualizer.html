@@ -383,23 +383,6 @@
       min-width: 6rem;
     }
 
-    #debug {
-      position: fixed;
-      right: 0.5rem;
-      bottom: 0.5rem;
-      z-index: 9999;
-      max-width: calc(100vw - 1rem);
-      padding: 0.35rem 0.5rem;
-      background: rgba(0, 0, 0, 0.85);
-      border: 1px solid var(--accent);
-      color: #7CFC00;
-      font-size: 0.7rem;
-      line-height: 1.3;
-      white-space: pre-wrap;
-      word-break: break-word;
-      pointer-events: none;
-    }
-
     @media (max-width: 640px) {
       #title-bar { font-size: 0.65rem; padding: 0.4rem 0.6rem; }
       #now-playing { top: 2.75rem; padding: 0.6rem 0.75rem; }
@@ -453,8 +436,6 @@
     <a id="playlist-link" href="#" download>Playlist (.m3u)</a>
   </div>
 
-  <div id="debug" aria-hidden="true"></div>
-
   <audio id="radio" crossorigin="anonymous" preload="none"></audio>
 
   <script src="https://cdn.jsdelivr.net/npm/butterchurn@2.6.7/lib/butterchurn.min.js"></script>
@@ -488,7 +469,6 @@
     const recentList = document.getElementById("recent-list");
     const volumeControl = document.getElementById("volume");
     const stationTitle = document.getElementById("station-title");
-    const debugElement = document.getElementById("debug");
 
     let audioContext;
     let analyser;
@@ -514,28 +494,6 @@
     let hasPlayed = false;
     let lastTime = 0;
     let lastProgressAt = 0;
-
-    // TEMPORARY debug readout: shows the state that decides whether resume works.
-    // Remove once the post-call resume failure is understood.
-    const debugLog = [];
-    let debugErr = "-";
-
-    function renderDebug() {
-      const session = "mediaSession" in navigator ? navigator.mediaSession : null;
-      debugElement.textContent =
-        `ctx=${audioContext ? audioContext.state : "none"} paused=${audio.paused} want=${wantPlaying} vis=${document.visibilityState}\n` +
-        `ms=${session ? session.playbackState : "n/a"} meta=${session && session.metadata ? "set" : "none"} rs=${audio.readyState} ns=${audio.networkState}\n` +
-        `err=${debugErr}\n` +
-        debugLog.slice(-6).join("\n");
-    }
-
-    function dbg(event, err) {
-      if (err !== undefined) debugErr = err;
-      const time = new Date().toLocaleTimeString([], { hour12: false });
-      debugLog.push(`${time} ${event}`);
-      if (debugLog.length > 30) debugLog.shift();
-      renderDebug();
-    }
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -647,10 +605,7 @@
       lastTime = 0;
       lastProgressAt = performance.now();
       audio.src = streamUrl();
-      dbg("connect()");
       audio.play().catch((error) => {
-        dbg("connect play rejected", error.name);
-
         // AbortError: superseded by a newer connect() or by stop().
         if (error.name === "AbortError") return;
         if (error.name !== "NotAllowedError") return scheduleReconnect();
@@ -690,7 +645,6 @@
         lastProgressAt = performance.now();
       } else if (performance.now() - lastProgressAt > STALL_MS) {
         status.textContent = "Stalled; reconnecting";
-        dbg("stalled");
         connect();
       }
     }
@@ -705,8 +659,6 @@
       resuming = true;
 
       try {
-        dbg(`attemptResume ctx=${audioContext ? audioContext.state : "none"}`);
-
         if (audioContext && audioContext.state !== "running") {
           await Promise.race([
             audioContext.resume(),
@@ -714,26 +666,20 @@
           ]).catch(() => {});
 
           if (audioContext.state !== "running") {
-            dbg(`ctx still ${audioContext.state}; rebuild`);
             rebuildGraph();
             connect();
             return;
           }
         }
 
-        await audio.play().then(
-          () => dbg("resume play() ok", "-"),
-          (error) => {
-            dbg("resume play() rejected", error.name);
-
-            if (error.name === "NotAllowedError") {
-              status.textContent = "Interrupted; press play to resume";
-              updatePlayButton();
-              return;
-            }
-            scheduleReconnect();
+        await audio.play().catch((error) => {
+          if (error.name === "NotAllowedError") {
+            status.textContent = "Interrupted; press play to resume";
+            updatePlayButton();
+            return;
           }
-        );
+          scheduleReconnect();
+        });
       } finally {
         resuming = false;
       }
@@ -753,8 +699,6 @@
       // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
       // to running, the interruption is over: replay the paused element then.
       context.addEventListener("statechange", () => {
-        dbg(`ctx -> ${context.state}`);
-
         if (context === audioContext && context.state === "running" && wantPlaying && audio.paused) {
           attemptResume();
         }
@@ -796,8 +740,6 @@
     // to the closed context and play silently. Swap in a fresh <audio> element, then
     // build a new graph on it. The caller reconnects the stream.
     function rebuildGraph() {
-      dbg("rebuildGraph()");
-
       const old = audio;
       const volume = old.volume;
 
@@ -830,7 +772,7 @@
       try {
         setupGraph();
       } catch (error) {
-        dbg("rebuild setupGraph threw", error.name);
+        console.error("radio: rebuilding the audio graph failed", error);
       }
     }
 
@@ -966,7 +908,6 @@
       wantPlaying = true;
       updatePlayButton();
       status.textContent = "Connecting";
-      dbg("start()");
 
       if (!audioContext) setupGraph();
 
@@ -995,14 +936,12 @@
       audio.pause();
       updatePlayButton();
       status.textContent = "Paused";
-      dbg("stop()");
     }
 
     // The button reflects what is actually audible. After a call wantPlaying can still
     // be true while the element is paused; toggling on wantPlaying alone made the
     // button run stop() instead of resuming.
     playButton.addEventListener("click", () => {
-      dbg(`page button playing=${isActuallyPlaying()}`);
       isActuallyPlaying() ? stop() : start();
     });
 
@@ -1033,22 +972,18 @@
         hasPlayed = true;
         status.textContent = "Playing";
         updatePlayButton();
-        dbg("audio playing");
       });
 
       element.addEventListener("waiting", () => {
         if (element !== audio) return;
         status.textContent = "Buffering";
-        dbg("audio waiting");
       });
 
       // A pause while the listener still wants playback is normally a phone call or
       // other audio-focus interruption. Do not reconnect: wait for the page to return
       // from hidden, the context to return to running, or an explicit Play.
       element.addEventListener("pause", () => {
-        if (element !== audio) return;
-        dbg(`audio pause want=${wantPlaying}`);
-        if (!wantPlaying) return;
+        if (element !== audio || !wantPlaying) return;
 
         clearTimeout(reconnectTimer);
         status.textContent = "Interrupted; press play to resume";
@@ -1059,7 +994,6 @@
       for (const type of ["ended", "error"]) {
         element.addEventListener(type, () => {
           if (element !== audio) return;
-          dbg(`audio ${type}`, audio.error ? `code${audio.error.code}` : undefined);
           scheduleReconnect();
         });
       }
@@ -1071,13 +1005,8 @@
     // automatic resume. Focus, pageshow and online events also fire while a call is
     // active and the page is still visible, so they must not resume playback.
     document.addEventListener("visibilitychange", () => {
-      dbg(`visibility ${document.visibilityState}`);
       if (!document.hidden) attemptResume();
     });
-
-    // TEMPORARY: log any key that reaches the page (media keys on a hardware keyboard
-    // or a headset mapped to key events).
-    document.addEventListener("keydown", (event) => dbg(`key ${event.key}`));
 
     // Keep media keys and OS media controls on the same path as the play button.
     // Headphone and car next/previous controls switch radio stations. Only standard
@@ -1116,7 +1045,6 @@
       // Play from the notification or headphones: replay the existing paused element,
       // which is the same path the in-page play button uses after an interruption.
       register("play", () => {
-        dbg(`MS play action playing=${isActuallyPlaying()}`);
         if (isActuallyPlaying()) return;
 
         if (audio.src) {
@@ -1128,21 +1056,11 @@
         }
       });
       register("pause", () => {
-        dbg(`MS pause action playing=${isActuallyPlaying()}`);
         if (isActuallyPlaying()) stop();
       });
-      register("stop", () => {
-        dbg("MS stop action");
-        stop();
-      });
-      register("nexttrack", () => {
-        dbg("MS nexttrack action");
-        stepStation(1);
-      });
-      register("previoustrack", () => {
-        dbg("MS previoustrack action");
-        stepStation(-1);
-      });
+      register("stop", () => stop());
+      register("nexttrack", () => stepStation(1));
+      register("previoustrack", () => stepStation(-1));
 
       for (const action of ["seekbackward", "seekforward", "seekto"]) {
         register(action, null);
@@ -1150,12 +1068,10 @@
     }
 
     setInterval(checkProgress, 2000);
-    setInterval(renderDebug, 500);
 
     loadStations();
     refreshMetadata();
     setInterval(refreshMetadata, 5000);
-    dbg("page loaded");
 
     window.addEventListener("resize", resize);
     document.addEventListener("fullscreenchange", resize);

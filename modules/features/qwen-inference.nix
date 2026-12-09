@@ -96,8 +96,8 @@ in
 
     contextLength = lib.mkOption {
       type = lib.types.int;
-      default = 32768;
-      description = "Context window size in tokens. The Q4_K_M model leaves roughly 13 GiB free across both P40s for KV cache and compute buffers at this size.";
+      default = 131072;
+      description = "Context window size in tokens. r730 used about 11 GiB per P40 at 32768 tokens, so 131072 is the next validated step.";
     };
 
     parallelSlots = lib.mkOption {

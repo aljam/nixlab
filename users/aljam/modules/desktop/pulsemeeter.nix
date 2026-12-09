@@ -5,6 +5,6 @@
 }:
 {
   home.packages = [
-    inputs.pulsemeeter.packages.${pkgs.system}.default
+    inputs.pulsemeeter.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 }

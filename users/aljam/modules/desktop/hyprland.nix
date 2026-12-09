@@ -49,6 +49,33 @@ in
     wallpaper-cycle
   ];
 
+  programs.hyprlock = {
+    enable = true;
+
+    settings = {
+      general.grace = 5;
+    };
+  };
+
+  services.hypridle = {
+    enable = true;
+
+    settings = {
+      general = {
+        lock_cmd = "pidof hyprlock || hyprlock";
+        before_sleep_cmd = "loginctl lock-session";
+        ignore_dbus_inhibit = false;
+      };
+
+      listener = [
+        {
+          timeout = 900;
+          on-timeout = "loginctl lock-session";
+        }
+      ];
+    };
+  };
+
   wayland.windowManager.hyprland = {
     enable = lib.mkDefault true;
     configType = "lua";
@@ -169,6 +196,7 @@ in
         hl.bind(mainMod .. " + V", hl.dsp.window.float())
         hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
         hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
+        hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 
         hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"))
         hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"))

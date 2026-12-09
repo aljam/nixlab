@@ -66,6 +66,7 @@ in
         local host = "${hostName}"
 
         if host == "navi" then
+          -- LG TV on the left, Samsung ultrawide monitor on the right.
           hl.monitor({
             output = "HDMI-A-1",
             mode = "4096x2160@60",
@@ -84,6 +85,7 @@ in
             sdrsaturation = 0.98,
           })
         elseif host == "oryx" then
+          -- System76 laptop internal display.
           hl.monitor({
             output = "eDP-1",
             mode = "1920x1200@165",

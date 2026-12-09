@@ -994,10 +994,20 @@
         } catch {}
       };
 
-      // Play whenever audio is not actually playing: stopped, paused by the listener,
-      // or paused by a phone-call interruption. Pause only when actually playing.
+      // Play from the notification or headphones: replay the existing paused element,
+      // which is the same path the in-page play button uses after an interruption.
+      // Assigning a new src here can be refused as new playback; replaying the paused
+      // element resumes it.
       register("play", () => {
-        if (!isActuallyPlaying()) start();
+        if (isActuallyPlaying()) return;
+
+        if (audio.src) {
+          wantPlaying = true;
+          updatePlayButton();
+          attemptResume();
+        } else {
+          start();
+        }
       });
       register("pause", () => {
         if (isActuallyPlaying()) stop();

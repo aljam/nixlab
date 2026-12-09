@@ -655,9 +655,8 @@
 
     function setStation(station) {
       currentStation = station;
-      if (stationSelect.querySelector(`option[value="${CSS.escape(station)}"]`)) {
-        stationSelect.value = station;
-      }
+      const option = stationSelect.querySelector(`option[value="${CSS.escape(station)}"]`);
+      if (option) stationSelect.value = station;
       playlistLink.href = station === "all-music" ? "/all-music.m3u" : `/${station}.m3u`;
 
       updateStationTitle();
@@ -903,29 +902,50 @@
     window.addEventListener("online", recoverIfDead);
 
     // Keep media keys and OS media controls on the same path as the play button.
-    // Headphone and car next/previous controls switch radio stations; seeking is
-    // meaningless on a live stream.
+    // Headphone and car next/previous controls switch radio stations. Register both
+    // the standard Media Session actions and the common nonstandard aliases, since
+    // car/headphone implementations do not always send `nexttrack`/`previoustrack`.
     if ("mediaSession" in navigator) {
       const session = navigator.mediaSession;
 
-      const stepStation = (direction) => {
+      async function ensureStations() {
+        if (stationList.length) return;
+
+        try {
+          const response = await fetch(STATIONS_URL, { cache: "no-store" });
+          const stations = await response.json();
+          if (Array.isArray(stations) && stations.length) {
+            stationList = ["all-music", ...stations];
+          }
+        } catch {}
+      }
+
+      async function stepStation(direction) {
+        await ensureStations();
         if (stationList.length < 2) return;
 
         const index = stationList.indexOf(currentStation);
         const next = stationList[(index + direction + stationList.length) % stationList.length];
         setStation(next);
+      }
+
+      const register = (action, handler) => {
+        try {
+          session.setActionHandler(action, handler);
+        } catch {}
       };
 
-      session.setActionHandler("play", start);
-      session.setActionHandler("pause", stop);
-      session.setActionHandler("stop", stop);
-      session.setActionHandler("previoustrack", () => stepStation(-1));
-      session.setActionHandler("nexttrack", () => stepStation(1));
+      register("play", start);
+      register("pause", stop);
+      register("stop", stop);
+      register("nexttrack", () => stepStation(1));
+      register("previoustrack", () => stepStation(-1));
+      // Some headphones and car units send these nonstandard aliases instead.
+      register("next", () => stepStation(1));
+      register("previous", () => stepStation(-1));
 
       for (const action of ["seekbackward", "seekforward", "seekto"]) {
-        try {
-          session.setActionHandler(action, null);
-        } catch {}
+        register(action, null);
       }
     }
 

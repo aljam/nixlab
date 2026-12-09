@@ -45,7 +45,7 @@ in
     wlogout
     awww
     blueman
-    networkmanagerapplet
+    networkmanager_dmenu
     waybarVd
   ];
 
@@ -361,7 +361,7 @@ in
           format-wifi = "󰤨 {essid}";
           format-ethernet = "󰈀 {ipaddr}";
           format-disconnected = "󰤭";
-          on-click = "nm-connection-editor";
+          on-click = "networkmanager_dmenu";
         };
 
         pulseaudio = {
@@ -469,6 +469,11 @@ in
   };
 
   programs.rofi.enable = true;
+
+  xdg.configFile."networkmanager-dmenu/config.ini".text = ''
+    [dmenu]
+    dmenu_command = rofi
+  '';
 
   xdg.configFile."rofi/config.rasi".text = ''
     configuration {

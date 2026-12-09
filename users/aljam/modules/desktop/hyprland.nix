@@ -12,7 +12,7 @@ let
   hostName = osConfig.networking.hostName;
   waybarVd = inputs.waybar-vd.packages.${system}.waybar-vd;
 
-  wallpaper-cycle = pkgs.writeShellScript "wallpaper-cycle" ''
+  wallpaper-cycle = pkgs.writeShellScriptBin "wallpaper-cycle" ''
     set -euo pipefail
 
     wallpaper_dir="$HOME/Pictures/bg"

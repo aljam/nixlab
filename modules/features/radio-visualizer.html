@@ -478,11 +478,15 @@
     let reconnectTimer;
 
     const RETRY_MS = 2000; // delay before reconnecting a dead stream
+    const BLOCKED_RETRY_MS = 5000; // delay between retries while audio focus is held (phone call)
     const STALL_MS = 10000; // no playback progress for this long means a dead connection
 
     // What the listener asked for. All recovery keys off this, never off audio.paused:
     // the browser sets paused=true by itself when a stream ends or errors.
     let wantPlaying = false;
+    // True once this session has actually played; a later play() refusal is then an
+    // interruption (phone call), not a missing user gesture.
+    let hasPlayed = false;
     let lastTime = 0;
     let lastProgressAt = 0;
 
@@ -573,6 +577,9 @@
     function updatePlayButton() {
       playButton.classList.toggle("playing", wantPlaying);
       playButton.setAttribute("aria-label", wantPlaying ? "Pause" : "Play");
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = wantPlaying ? "playing" : "paused";
+      }
     }
 
     function streamUrl() {
@@ -592,7 +599,16 @@
         if (error.name === "AbortError") return;
         if (error.name !== "NotAllowedError") return scheduleReconnect();
 
-        // Autoplay was refused; retrying cannot help until the listener clicks play.
+        // Refused after playback had started: audio focus is held (phone call).
+        // Keep the listener's intent and retry until focus returns.
+        if (hasPlayed && wantPlaying) {
+          status.textContent = "Interrupted; waiting";
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(() => wantPlaying && connect(), BLOCKED_RETRY_MS);
+          return;
+        }
+
+        // First play was refused; retrying cannot help until the listener clicks play.
         wantPlaying = false;
         updatePlayButton();
         status.textContent = "Click play to start";
@@ -620,12 +636,12 @@
       }
     }
 
-    // Hidden tabs get throttled timers and may be frozen, so check again as soon as the
-    // page is visible or focused.
+    // Hidden tabs get throttled timers and may be frozen, and a phone call can leave the
+    // AudioContext suspended or interrupted, so check again whenever the page returns.
     function recoverIfDead() {
       if (!wantPlaying) return;
 
-      if (audioContext?.state === "suspended") audioContext.resume().catch(() => {});
+      if (audioContext && audioContext.state !== "running") audioContext.resume().catch(() => {});
       if (audio.paused || audio.ended || audio.error) connect();
     }
 
@@ -764,10 +780,12 @@
         sourceNode.connect(analyser);
         analyser.connect(audioContext.destination);
 
+        // Phone calls suspend (Android) or interrupt (iOS) the context: resume it, and
+        // reconnect the stream once it runs again.
         audioContext.addEventListener("statechange", () => {
-          if (audioContext.state === "suspended" && wantPlaying) {
-            audioContext.resume().catch(() => {});
-          }
+          if (!wantPlaying) return;
+          if (audioContext.state !== "running") audioContext.resume().catch(() => {});
+          else recoverIfDead();
         });
 
         resize();
@@ -805,6 +823,7 @@
 
     function stop() {
       wantPlaying = false;
+      hasPlayed = false;
       clearTimeout(reconnectTimer);
       audio.pause();
       // Release the connection; a paused live stream only goes stale.
@@ -837,7 +856,10 @@
       scanbeam.classList.toggle("hidden", hidden);
     });
 
-    audio.addEventListener("playing", () => (status.textContent = "Playing"));
+    audio.addEventListener("playing", () => {
+      hasPlayed = true;
+      status.textContent = "Playing";
+    });
     audio.addEventListener("waiting", () => (status.textContent = "Buffering"));
 
     // stop() clears wantPlaying first, so any other pause, end or error is a dead stream.
@@ -849,11 +871,35 @@
       if (!document.hidden) recoverIfDead();
     });
     window.addEventListener("focus", recoverIfDead);
+    window.addEventListener("pageshow", recoverIfDead);
+    window.addEventListener("online", recoverIfDead);
 
     // Keep media keys and OS media controls on the same path as the play button.
+    // Previous/next switch stations; seeking is meaningless on a live stream.
     if ("mediaSession" in navigator) {
-      navigator.mediaSession.setActionHandler("play", start);
-      navigator.mediaSession.setActionHandler("pause", stop);
+      const session = navigator.mediaSession;
+
+      const stepStation = (direction) => {
+        const stations = Array.from(stationSelect.options).map((option) => option.value);
+        if (stations.length < 2) return;
+
+        const index = stations.indexOf(currentStation);
+        const next = stations[(index + direction + stations.length) % stations.length];
+        stationSelect.value = next;
+        setStation(next);
+      };
+
+      session.setActionHandler("play", start);
+      session.setActionHandler("pause", stop);
+      session.setActionHandler("stop", stop);
+      session.setActionHandler("previoustrack", () => stepStation(-1));
+      session.setActionHandler("nexttrack", () => stepStation(1));
+
+      for (const action of ["seekbackward", "seekforward", "seekto"]) {
+        try {
+          session.setActionHandler(action, null);
+        } catch {}
+      }
     }
 
     setInterval(checkProgress, 2000);

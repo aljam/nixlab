@@ -56,12 +56,7 @@ in
       inputs.hyprland-virtual-desktops.packages.${system}.virtual-desktops
     ];
 
-    # UWSM owns Hyprland session startup through the NixOS module.
-    # Enabling Home Manager's systemd integration would conflict with UWSM.
     systemd.enable = false;
-
-    # Keep Home Manager from generating hyprlang-style configuration into
-    # hyprland.lua. The actual configuration is the autoloaded Lua module below.
     settings = { };
 
     extraLuaFiles.main = {
@@ -95,13 +90,10 @@ in
             output = "eDP-1",
             mode = "1920x1200@165",
             position = "0x0",
-            scale = 1.5,
+            scale = 1.0,
           })
         end
 
-        -- Kitty can retain a maximized/fullscreen client state, causing new
-        -- terminals to cover existing tiled windows. Keep Kitty non-fullscreen
-        -- when it opens.
         hl.window_rule({
           match = { class = "kitty" },
           fullscreen_state = "0 0",
@@ -170,7 +162,6 @@ in
         hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
         hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 
-        -- Display brightness controls.
         hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"))
         hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"))
 
@@ -199,8 +190,6 @@ in
           hl.exec_cmd("hyprctl dispatch movetoworkspacesilent special:magic")
         end)
 
-        -- Screenshots: Print selects a region, Shift+Print captures the screen.
-        -- Both save to ~/Pictures/Screenshots and copy the image to the clipboard.
         hl.bind(
           "Print",
           hl.dsp.exec_cmd([[sh -c 'mkdir -p "$HOME/Pictures/Screenshots" && f="$HOME/Pictures/Screenshots/$(date +%F_%H-%M-%S).png" && grim -g "$(slurp)" "$f" && wl-copy < "$f"']])
@@ -574,8 +563,6 @@ in
     };
   };
 
-  # Restrict the packaged mako user service to Hyprland sessions without
-  # replacing its ExecStart or other upstream unit settings.
   xdg.configFile."systemd/user/mako.service.d/10-hyprland-only.conf".text = ''
     [Service]
     ExecCondition=

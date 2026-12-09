@@ -26,7 +26,8 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = inputs.nix-minecraft.legacyPackages.${pkgs.stdenv.hostPlatform.system}.fabricServers.fabric;
+      default =
+        inputs.nix-minecraft.legacyPackages.${pkgs.stdenv.hostPlatform.system}.fabricServers.fabric;
       defaultText = lib.literalExpression "inputs.nix-minecraft.legacyPackages.\\${pkgs.stdenv.hostPlatform.system}.fabricServers.fabric";
       description = "Fabric server package used by the Minecraft server.";
     };

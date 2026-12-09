@@ -8,7 +8,7 @@
 {
   systemd.user.services.fix-kde-displays = {
     Unit = {
-      Description = "Enforce the KDE TV-left and monitor-right display layout";
+      Description = "Enforce the KDE TV-left and ultrawide-right display layout";
       After = [ "graphical-session-pre.target" ];
       PartOf = [ "graphical-session.target" ];
     };
@@ -17,8 +17,10 @@
       Type = "oneshot";
       ExecStart =
         "${pkgs.kdePackages.kscreen}/bin/kscreen-doctor "
+        + "output.HDMI-A-1.mode.2 "
         + "output.HDMI-A-1.position.0,0 "
-        + "output.DP-2.position.3840,0";
+        + "output.DP-2.mode.46 "
+        + "output.DP-2.position.4096,0";
       Restart = "on-failure";
       RestartSec = "2s";
     };

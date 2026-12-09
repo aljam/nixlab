@@ -15,7 +15,7 @@
       height = 48;
       opacity = "translucent";
       floating = true;
-      screen = "all";
+      screen = 2;
       alignment = "left";
 
       widgets = [

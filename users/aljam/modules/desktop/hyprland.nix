@@ -150,8 +150,8 @@ in
         hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 
         -- Display brightness controls.
-        hl.bind(", XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"))
-        hl.bind(", XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"))
+        hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"))
+        hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"))
 
         hl.bind(mainMod .. " + left", hl.dsp.focus({ direction = "l" }))
         hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "r" }))

@@ -10,6 +10,7 @@ let
   keyFile = "/run/secrets/perplexity_api_key";
   githubKeyFile = "/run/secrets/github_mcp_token";
   inklingKeyFile = "/run/secrets/inkling_api_key";
+  urbitCookieFile = "/run/secrets/urbit_mcp_cookie";
 
   loadKey = ''
     if [ -z "''${PERPLEXITY_API_KEY:-}" ] && [ -r ${keyFile} ]; then
@@ -25,6 +26,11 @@ let
     if [ -z "''${INKLING_API_KEY:-}" ] && [ -r ${inklingKeyFile} ]; then
       INKLING_API_KEY="$(< ${inklingKeyFile})"
       export INKLING_API_KEY
+    fi
+
+    if [ -z "''${URBIT_MCP_COOKIE:-}" ] && [ -r ${urbitCookieFile} ]; then
+      URBIT_MCP_COOKIE="$(< ${urbitCookieFile})"
+      export URBIT_MCP_COOKIE
     fi
   '';
 
@@ -135,6 +141,16 @@ let
         ];
         environment.PERPLEXITY_API_KEY = "{env:PERPLEXITY_API_KEY}";
         enabled = false;
+      };
+
+      hasdun-sartec = {
+        type = "remote";
+        url = "http://localhost:8899/mcp";
+        enabled = true;
+        oauth = false;
+        headers = {
+          "Cookie" = "urbauth-~hasdun-sartec={env:URBIT_MCP_COOKIE}";
+        };
       };
     };
   };

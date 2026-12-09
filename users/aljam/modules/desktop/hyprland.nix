@@ -70,7 +70,7 @@ in
         -- LG TV on the left, Samsung ultrawide monitor on the right.
         hl.monitor({
           output = "HDMI-A-1",
-          mode = "3840x2160@60",
+          mode = "4096x2160@60",
           position = "0x0",
           scale = 1,
         })
@@ -78,7 +78,7 @@ in
         hl.monitor({
           output = "DP-2",
           mode = "3440x1440@165",
-          position = "3440x0",
+          position = "4096x0",
           scale = 1,
         })
 

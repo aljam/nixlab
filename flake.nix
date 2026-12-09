@@ -45,12 +45,10 @@
 
     hyprland-virtual-desktops = {
       url = "github:levnikmyskin/hyprland-virtual-desktops";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     waybar-vd = {
       url = "github:lz37/nur";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     nur = {
@@ -59,7 +57,6 @@
 
     opencode-desktop = {
       url = "github:tomsch/opencode-desktop-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     llama-cpp = {
@@ -92,6 +89,11 @@
 
     sekka = {
       url = "github:bitemyapp/sekka";
+    };
+
+    urbit-mcp = {
+      url = "github:gwbtc/urbit-mcp";
+      flake = false;
     };
   };
 
@@ -296,6 +298,7 @@
 
         if [[ ! "$rev" =~ ^[0-9a-f]{40}$ ]]; then
           echo "Refusing to deploy: unable to resolve a full commit SHA." >&2
+          echo "Commit or stash changes, then retry." >&2
           exit 1
         fi
 
@@ -325,6 +328,42 @@
         admin-isolation = import ./tests/runtime-isolation.nix {
           pkgs = pkgs;
           test = "admin-isolation";
+        };
+
+        # Build-only package for gwbtc/urbit-mcp. It produces the desk payload;
+        # deploying it into a live Urbit pier remains a deliberate manual step.
+        urbit-mcp = pkgs.stdenv.mkDerivation {
+          pname = "urbit-mcp";
+          version = "unstable-2026-12-09";
+
+          src = inputs.urbit-mcp;
+
+          nativeBuildInputs = with pkgs; [
+            git
+            zig
+          ];
+
+          dontConfigure = true;
+
+          buildPhase = ''
+            runHook preBuild
+            zig build
+            runHook postBuild
+          '';
+
+          installPhase = ''
+            runHook preInstall
+            mkdir -p $out/share/urbit-mcp
+            cp -r zig-out/. $out/share/urbit-mcp/
+            runHook postInstall
+          '';
+
+          meta = with lib; {
+            description = "General-purpose Model Context Protocol interface for Urbit";
+            homepage = "https://github.com/gwbtc/urbit-mcp";
+            license = licenses.mit;
+            platforms = platforms.linux;
+          };
         };
       };
 

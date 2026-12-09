@@ -1008,6 +1008,10 @@
       if (!document.hidden) attemptResume();
     });
 
+    // TEMPORARY: log any key that reaches the page (media keys on a hardware keyboard
+    // or a headset mapped to key events).
+    document.addEventListener("keydown", (event) => dbg(`key ${event.key}`));
+
     // Keep media keys and OS media controls on the same path as the play button.
     // Headphone and car next/previous controls switch radio stations. Only standard
     // Media Session actions are registered; nonstandard aliases destabilized the

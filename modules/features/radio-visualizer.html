@@ -383,6 +383,23 @@
       min-width: 6rem;
     }
 
+    #debug {
+      position: fixed;
+      right: 0.5rem;
+      bottom: 0.5rem;
+      z-index: 9999;
+      max-width: calc(100vw - 1rem);
+      padding: 0.35rem 0.5rem;
+      background: rgba(0, 0, 0, 0.85);
+      border: 1px solid var(--accent);
+      color: #7CFC00;
+      font-size: 0.7rem;
+      line-height: 1.3;
+      white-space: pre-wrap;
+      word-break: break-word;
+      pointer-events: none;
+    }
+
     @media (max-width: 640px) {
       #title-bar { font-size: 0.65rem; padding: 0.4rem 0.6rem; }
       #now-playing { top: 2.75rem; padding: 0.6rem 0.75rem; }
@@ -436,6 +453,8 @@
     <a id="playlist-link" href="#" download>Playlist (.m3u)</a>
   </div>
 
+  <div id="debug" aria-hidden="true"></div>
+
   <audio id="radio" crossorigin="anonymous" preload="none"></audio>
 
   <script src="https://cdn.jsdelivr.net/npm/butterchurn@2.6.7/lib/butterchurn.min.js"></script>
@@ -467,6 +486,7 @@
     const recentList = document.getElementById("recent-list");
     const volumeControl = document.getElementById("volume");
     const stationTitle = document.getElementById("station-title");
+    const debugElement = document.getElementById("debug");
 
     let audioContext;
     let analyser;
@@ -492,6 +512,26 @@
     let hasPlayed = false;
     let lastTime = 0;
     let lastProgressAt = 0;
+
+    // TEMPORARY debug readout: shows the state that decides whether resume works.
+    // Remove once the headphone-button resume failure is understood.
+    const debugLog = [];
+    let debugErr = "-";
+
+    function renderDebug() {
+      debugElement.textContent =
+        `ctx=${audioContext ? audioContext.state : "none"} paused=${audio.paused} want=${wantPlaying} vis=${document.visibilityState}\n` +
+        `err=${debugErr}\n` +
+        debugLog.slice(-6).join("\n");
+    }
+
+    function dbg(event, err) {
+      if (err !== undefined) debugErr = err;
+      const time = new Date().toLocaleTimeString([], { hour12: false });
+      debugLog.push(`${time} ${event}`);
+      if (debugLog.length > 30) debugLog.shift();
+      renderDebug();
+    }
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -603,7 +643,10 @@
       lastTime = 0;
       lastProgressAt = performance.now();
       audio.src = streamUrl();
+      dbg("connect()");
       audio.play().catch((error) => {
+        dbg(`connect play rejected`, error.name);
+
         // AbortError: superseded by a newer connect() or by stop().
         if (error.name === "AbortError") return;
         if (error.name !== "NotAllowedError") return scheduleReconnect();
@@ -643,6 +686,7 @@
           lastProgressAt = performance.now();
         } else if (performance.now() - lastProgressAt > STALL_MS) {
           status.textContent = "Stalled; reconnecting";
+          dbg("stalled");
           connect();
         }
         return;
@@ -661,23 +705,109 @@
     async function attemptResume() {
       if (!wantPlaying || !audio.paused) return;
 
+      dbg(`attemptResume ctx=${audioContext ? audioContext.state : "none"}`);
+
       if (audioContext && audioContext.state !== "running") {
         await Promise.race([
           audioContext.resume(),
           new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
         ]).catch(() => {});
 
-        if (audioContext.state !== "running") rebuildGraph();
+        if (audioContext.state !== "running") {
+          dbg(`ctx still ${audioContext.state}; rebuild`);
+          rebuildGraph();
+        }
       }
 
-      audio.play().catch((error) => {
-        if (error.name === "NotAllowedError") {
-          status.textContent = "Interrupted; press play to resume";
-          updatePlayButton();
-          return;
+      audio.play().then(
+        () => dbg("resume play() ok", "-"),
+        (error) => {
+          dbg("resume play() rejected", error.name);
+
+          if (error.name === "NotAllowedError") {
+            status.textContent = "Interrupted; press play to resume";
+            updatePlayButton();
+            return;
+          }
+          scheduleReconnect();
         }
-        scheduleReconnect();
+      );
+    }
+
+    // Create the AudioContext, analyser, media source and visualizer. Called on first
+    // start and again after an interruption leaves the context permanently interrupted.
+    function setupGraph() {
+      audioContext = new AudioContext();
+      analyser = audioContext.createAnalyser();
+      sourceNode = audioContext.createMediaElementSource(audio);
+
+      sourceNode.connect(analyser);
+      analyser.connect(audioContext.destination);
+
+      // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
+      // to running, the interruption is over: replay the paused element then.
+      const context = audioContext;
+      context.addEventListener("statechange", () => {
+        dbg(`ctx -> ${context.state}`);
+
+        if (context === audioContext && context.state === "running" && wantPlaying && audio.paused) {
+          attemptResume();
+        }
       });
+
+      resize();
+      // Buffer size is already final, so pixelRatio stays 1.
+      visualizer = butterchurn.createVisualizer(audioContext, canvas, {
+        width: canvas.width,
+        height: canvas.height,
+        pixelRatio: 1,
+      });
+
+      visualizer.connectAudio(sourceNode);
+
+      loadPreset(presetIndex);
+
+      let lastPresetChange = performance.now();
+      function render() {
+        requestAnimationFrame(render);
+
+        // A rebuilt graph nulls the old visualizer; stop the stale loop.
+        if (!visualizer) return;
+
+        resize();
+
+        if (performance.now() - lastPresetChange > 15000) {
+          presetIndex = (presetIndex + 1) % presetKeys.length;
+          loadPreset(presetIndex);
+          lastPresetChange = performance.now();
+        }
+
+        visualizer.render();
+      }
+      render();
+    }
+
+    // Tear down the interrupted graph and build a fresh one. Closing the old context
+    // releases the media element so it can be connected to the new context.
+    function rebuildGraph() {
+      dbg("rebuildGraph()");
+
+      try { sourceNode?.disconnect(); } catch {}
+      try { analyser?.disconnect(); } catch {}
+      try { audioContext?.close(); } catch {}
+
+      audioContext = null;
+      analyser = null;
+      sourceNode = null;
+      visualizer = null;
+
+      try {
+        setupGraph();
+      } catch (error) {
+        // createMediaElementSource throws if the element is still bound to the old
+        // context; surface that instead of failing silently.
+        dbg("rebuild setupGraph threw", error.name);
+      }
     }
 
     // Create the AudioContext, analyser, media source and visualizer. Called on first
@@ -877,6 +1007,7 @@
       wantPlaying = true;
       updatePlayButton();
       status.textContent = "Connecting";
+      dbg("start()");
 
       if (!audioContext) setupGraph();
 
@@ -905,9 +1036,11 @@
       audio.pause();
       updatePlayButton();
       status.textContent = "Paused";
+      dbg("stop()");
     }
 
     playButton.addEventListener("click", () => {
+      dbg("page button");
       wantPlaying ? stop() : start();
     });
 
@@ -934,13 +1067,18 @@
       hasPlayed = true;
       status.textContent = "Playing";
       updatePlayButton();
+      dbg("audio playing");
     });
-    audio.addEventListener("waiting", () => (status.textContent = "Buffering"));
+    audio.addEventListener("waiting", () => {
+      status.textContent = "Buffering";
+      dbg("audio waiting");
+    });
 
     // A pause while the listener still wants playback is normally a phone call or
     // other audio-focus interruption. Do not reconnect immediately: wait until the
     // listener returns to the page, then replay the paused element.
     audio.addEventListener("pause", () => {
+      dbg(`audio pause want=${wantPlaying}`);
       if (!wantPlaying) return;
 
       clearTimeout(reconnectTimer);
@@ -951,6 +1089,7 @@
       // the next play (headphone, notification, or in-page) has a working graph.
       setTimeout(() => {
         if (wantPlaying && audio.paused && audioContext && audioContext.state !== "running") {
+          dbg(`preemptive rebuild ctx=${audioContext.state}`);
           rebuildGraph();
         }
       }, RESUME_TIMEOUT_MS);
@@ -958,15 +1097,28 @@
 
     // Dead streams still reconnect promptly.
     for (const type of ["ended", "error"]) {
-      audio.addEventListener(type, scheduleReconnect);
+      audio.addEventListener(type, () => {
+        dbg(`audio ${type}`, audio.error ? `code${audio.error.code}` : undefined);
+        scheduleReconnect();
+      });
     }
 
     document.addEventListener("visibilitychange", () => {
+      dbg(`visibility ${document.visibilityState}`);
       if (!document.hidden) attemptResume();
     });
-    window.addEventListener("focus", attemptResume);
-    window.addEventListener("pageshow", attemptResume);
-    window.addEventListener("online", attemptResume);
+    window.addEventListener("focus", () => {
+      dbg("window focus");
+      attemptResume();
+    });
+    window.addEventListener("pageshow", () => {
+      dbg("pageshow");
+      attemptResume();
+    });
+    window.addEventListener("online", () => {
+      dbg("online");
+      attemptResume();
+    });
 
     // Keep media keys and OS media controls on the same path as the play button.
     // Headphone and car next/previous controls switch radio stations. Only standard
@@ -1007,6 +1159,7 @@
       // Assigning a new src here can be refused as new playback; replaying the paused
       // element resumes it.
       register("play", () => {
+        dbg(`MS play action playing=${isActuallyPlaying()}`);
         if (isActuallyPlaying()) return;
 
         if (audio.src) {
@@ -1018,11 +1171,21 @@
         }
       });
       register("pause", () => {
+        dbg(`MS pause action playing=${isActuallyPlaying()}`);
         if (isActuallyPlaying()) stop();
       });
-      register("stop", stop);
-      register("nexttrack", () => stepStation(1));
-      register("previoustrack", () => stepStation(-1));
+      register("stop", () => {
+        dbg("MS stop action");
+        stop();
+      });
+      register("nexttrack", () => {
+        dbg("MS nexttrack action");
+        stepStation(1);
+      });
+      register("previoustrack", () => {
+        dbg("MS previoustrack action");
+        stepStation(-1);
+      });
 
       for (const action of ["seekbackward", "seekforward", "seekto"]) {
         register(action, null);
@@ -1030,10 +1193,12 @@
     }
 
     setInterval(checkProgress, 2000);
+    setInterval(renderDebug, 500);
 
     loadStations();
     refreshMetadata();
     setInterval(refreshMetadata, 5000);
+    dbg("page loaded");
 
     window.addEventListener("resize", resize);
     document.addEventListener("fullscreenchange", resize);

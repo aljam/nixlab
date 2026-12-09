@@ -19,7 +19,7 @@
       height = 48;
       opacity = "translucent";
       floating = true;
-      screen = if osConfig.networking.hostName == "navi" then 1 else "all";
+      screen = if osConfig.networking.hostName == "navi" then 0 else "all";
       alignment = "left";
 
       widgets = [

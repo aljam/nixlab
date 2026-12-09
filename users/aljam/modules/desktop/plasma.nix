@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  osConfig,
   ...
 }:
 
@@ -18,7 +19,7 @@
       height = 48;
       opacity = "translucent";
       floating = true;
-      screen = if config.networking.hostName == "navi" then 2 else "all";
+      screen = if osConfig.networking.hostName == "navi" then 2 else "all";
       alignment = "left";
 
       widgets = [

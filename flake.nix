@@ -340,7 +340,7 @@
 
           nativeBuildInputs = with pkgs; [
             git
-            zig
+            zig_0_15
           ];
 
           dontConfigure = true;

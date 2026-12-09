@@ -810,6 +810,71 @@
       }
     }
 
+    // Create the AudioContext, analyser, media source and visualizer. Called on first
+    // start and again after an interruption leaves the context permanently interrupted.
+    function setupGraph() {
+      audioContext = new AudioContext();
+      analyser = audioContext.createAnalyser();
+      sourceNode = audioContext.createMediaElementSource(audio);
+
+      sourceNode.connect(analyser);
+      analyser.connect(audioContext.destination);
+
+      // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
+      // to running, the interruption is over: replay the paused element then.
+      audioContext.addEventListener("statechange", () => {
+        if (audioContext.state === "running" && wantPlaying && audio.paused) {
+          attemptResume();
+        }
+      });
+
+      resize();
+      // Buffer size is already final, so pixelRatio stays 1.
+      visualizer = butterchurn.createVisualizer(audioContext, canvas, {
+        width: canvas.width,
+        height: canvas.height,
+        pixelRatio: 1,
+      });
+
+      visualizer.connectAudio(sourceNode);
+
+      loadPreset(presetIndex);
+
+      let lastPresetChange = performance.now();
+      function render() {
+        requestAnimationFrame(render);
+
+        // A rebuilt graph nulls the old visualizer; stop the stale loop.
+        if (!visualizer) return;
+
+        resize();
+
+        if (performance.now() - lastPresetChange > 15000) {
+          presetIndex = (presetIndex + 1) % presetKeys.length;
+          loadPreset(presetIndex);
+          lastPresetChange = performance.now();
+        }
+
+        visualizer.render();
+      }
+      render();
+    }
+
+    // Tear down the interrupted graph and build a fresh one. Closing the old context
+    // releases the media element so it can be connected to the new context.
+    function rebuildGraph() {
+      try { sourceNode?.disconnect(); } catch {}
+      try { analyser?.disconnect(); } catch {}
+      try { audioContext?.close(); } catch {}
+
+      audioContext = null;
+      analyser = null;
+      sourceNode = null;
+      visualizer = null;
+
+      setupGraph();
+    }
+
     function setStation(station) {
       currentStation = station;
       const option = stationSelect.querySelector(`option[value="${CSS.escape(station)}"]`);

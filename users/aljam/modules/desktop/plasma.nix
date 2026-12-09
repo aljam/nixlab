@@ -6,6 +6,9 @@
 }:
 
 {
+  xdg.dataFile."icons/hicolor/256x256/apps/copland.png".source =
+    config.lib.file.mkOutOfStoreSymlink "/home/aljam/Pictures/copland.png";
+
   programs.plasma.session.sessionRestore.restoreOpenApplicationsOnLogin = "onLastLogout";
 
   programs.plasma.workspace.wallpaperSlideShow = {
@@ -25,7 +28,7 @@
       widgets = [
         {
           kicker = {
-            icon = "/home/aljam/Pictures/copland.png";
+            icon = "copland";
           };
         }
         "org.kde.plasma.icontasks"

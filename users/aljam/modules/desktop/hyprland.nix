@@ -69,7 +69,7 @@ in
 
       listener = [
         {
-          timeout = 900;
+          timeout = 1800;
           on-timeout = "loginctl lock-session";
         }
       ];
@@ -125,6 +125,11 @@ in
         hl.window_rule({
           match = { class = "kitty" },
           fullscreen_state = "0 0",
+        })
+
+        hl.window_rule({
+          match = { fullscreen = true },
+          idle_inhibit = "fullscreen",
         })
 
         hl.config({

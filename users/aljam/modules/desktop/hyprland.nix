@@ -54,6 +54,21 @@ in
 
     settings = {
       general.grace = 5;
+
+      background = {
+        monitor = "";
+        path = "screenshot";
+        blur_passes = 2;
+        blur_size = 40;
+      };
+
+      input-field = {
+        monitor = "";
+        size = "400 60";
+        outline_thickness = 3;
+        dots_center = true;
+        placeholder_text = "Password";
+      };
     };
   };
 
@@ -373,7 +388,7 @@ in
         };
 
         memory = {
-          format = "󰟜 {percentage}%";
+          format = "󰍛 {percentage}%";
           interval = 30;
         };
 

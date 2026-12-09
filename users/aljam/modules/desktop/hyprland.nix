@@ -1,3 +1,5 @@
+{ inputs, config, lib, pkgs, ... }:
+
 let
   system = pkgs.stdenv.hostPlatform.system;
   waybarVd = inputs.waybar-vd.packages.${system}.waybar-vd;

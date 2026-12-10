@@ -10,7 +10,8 @@ let
   keyFile = "/run/secrets/perplexity_api_key";
   githubKeyFile = "/run/secrets/github_mcp_token";
   inklingKeyFile = "/run/secrets/inkling_api_key";
-  urbitCookieFile = "/run/secrets/urbit_mcp_cookie";
+  # Written by the urbit-mcp-cookie timer (modules/features/opencode-secret.nix).
+  urbitCookieFile = "/run/urbit-mcp/cookie";
 
   loadKey = ''
     if [ -z "''${PERPLEXITY_API_KEY:-}" ] && [ -r ${keyFile} ]; then

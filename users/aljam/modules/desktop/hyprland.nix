@@ -10,7 +10,6 @@
 let
   system = pkgs.stdenv.hostPlatform.system;
   hostName = osConfig.networking.hostName;
-  waybarVd = inputs.waybar-vd.packages.${system}.waybar-vd;
 
   wallpaper-cycle = pkgs.writeShellScriptBin "wallpaper-cycle" ''
     set -euo pipefail
@@ -45,7 +44,6 @@ in
     awww
     blueman
     networkmanagerapplet
-    waybarVd
     wallpaper-cycle
   ];
 
@@ -94,10 +92,6 @@ in
   wayland.windowManager.hyprland = {
     enable = lib.mkDefault true;
     configType = "lua";
-
-    plugins = [
-      inputs.hyprland-virtual-desktops.packages.${system}.virtual-desktops
-    ];
 
     systemd.enable = false;
     settings = { };
@@ -188,15 +182,6 @@ in
             force_default_wallpaper = 0,
             disable_hyprland_logo = true,
           },
-
-          plugin = {
-            ["virtual_desktops"] = {
-              cycleworkspaces = 0,
-              rememberlayout = "size",
-              notifyinit = 0,
-              monitor_order = host == "navi" and "HDMI-A-1,DP-2" or "eDP-1",
-            },
-          },
         })
 
         hl.on("hyprland.start", function()
@@ -226,16 +211,11 @@ in
         hl.bind(mainMod .. " + up", hl.dsp.focus({ direction = "u" }))
         hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "d" }))
 
-        for vdesk = 1, 9 do
-          local id = tostring(vdesk)
+        for workspace = 1, 9 do
+          local id = tostring(workspace)
 
-          hl.bind(mainMod .. " + " .. id, function()
-            hl.plugin.virtual_desktops.vdesk(id)
-          end)
-
-          hl.bind(mainMod .. " + SHIFT + " .. id, function()
-            hl.plugin.virtual_desktops.movetodesk(id)
-          end)
+          hl.bind(mainMod .. " + " .. id, hl.dsp.exec_cmd("hyprctl dispatch workspace " .. id))
+          hl.bind(mainMod .. " + SHIFT + " .. id, hl.dsp.exec_cmd("hyprctl dispatch movetoworkspace " .. id))
         end
 
         hl.bind(mainMod .. " + S", function()
@@ -337,7 +317,6 @@ in
         spacing = 8;
 
         modules-left = [
-          "cffi/virtual-desktops"
           "hyprland/window"
         ];
 
@@ -356,14 +335,6 @@ in
           "battery"
           "clock"
         ];
-
-        "cffi/virtual-desktops" = {
-          module_path = "${waybarVd}/lib/libwaybar_vd.so";
-          format = "{id}";
-          show_empty = true;
-          separator = " ";
-          sort_by = "number";
-        };
 
         "hyprland/window" = {
           max-length = 48;
@@ -450,32 +421,6 @@ in
         border: 1px solid rgba(137, 180, 250, 0.20);
         border-radius: 14px;
         color: #cdd6f4;
-      }
-
-      #waybar-vd {
-        padding: 0 6px;
-      }
-
-      #waybar-vd button {
-        background: none;
-        border: none;
-        box-shadow: none;
-        padding: 3px 12px;
-        margin: 0 2px;
-        border-radius: 10px;
-        color: #6c7086;
-        font-weight: normal;
-        transition: all 0.15s ease;
-      }
-
-      #waybar-vd button.vdesk-focused {
-        background-color: rgba(137, 180, 250, 0.22);
-        color: #cdd6f4;
-        font-weight: bold;
-      }
-
-      #waybar-vd button.hover {
-        background-color: rgba(137, 180, 250, 0.12);
       }
 
       #window {

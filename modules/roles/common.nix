@@ -63,16 +63,17 @@
     # unit names depend on configured backup jobs. A rotated password takes
     # effect on the next job invocation.
     #
-    # `perplexity_api_key`, `github_mcp_token`, `inkling_api_key`, and
-    # `urbit_mcp_cookie` are read by user-launched OpenCode CLI and Desktop
-    # processes; they are not owned by long-running system services.
+    # `perplexity_api_key`, `github_mcp_token`, and `inkling_api_key` are read
+    # by user-launched OpenCode CLI and Desktop processes. `urbit_code` is read
+    # by the `urbit-mcp-cookie` oneshot, which runs on a timer; they are not
+    # owned by long-running system services.
     roles.security.sopsRestartExemptions = [
       "aljam_password"
       "restic-backup-password"
       "perplexity_api_key"
       "github_mcp_token"
       "inkling_api_key"
-      "urbit_mcp_cookie"
+      "urbit_code"
     ];
 
     roles.security.systemdHardenedServices = [

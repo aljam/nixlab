@@ -44,7 +44,7 @@
     };
 
     hyprland-virtual-desktops = {
-      url = "github:levnikmyskin/hyprland-virtual-desktops";
+      url = "github:levnikmyskin/hyprland-virtual-desktops/89d7be61a806d0ac7d0aeee976082bb3712dbb46";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -387,7 +387,7 @@
             2ba16ff7ad0c164a9d746990782dcb1eefe362f7e0422ecbe5a4a6a6f960f9e0 pkg/base-dev/mar/bill.hoon
             14d7a0ba98ea414ec5968be6e9b353521cb24dfc3234a5483a632085fc7e0abb pkg/base-dev/mar/hoon.hoon
             83174c2a2bdf3e2ffa6c2c3f108a34e73ae185a3c5dcd009bef236c944f86401 pkg/base-dev/mar/json.hoon
-            2e6be828ebaa05e74efcc96c791ae44d9f94262a31ba9c6f3a5afe0588de6055 pkg/base-dev/mar/kelvin.hoon
+            2e6be828ebaa05e74efcc96c791ae44d9f94262a31ba9c6f5a5afe0588de6055 pkg/base-dev/mar/kelvin.hoon
             559c07e5f504c89c40d9a7402a59dfe08210c046ce27e0f45258d801ae06c1a6 pkg/base-dev/mar/mime.hoon
             53f64474c348bb57417b02b7eda47810c431ebfa0679b430ad0cf8e0194eb10c pkg/base-dev/mar/noun.hoon
             11e67d2fed4ffb771b912d58c832fb498e52d6bff321c9fce0157cbf1f2a45df pkg/base-dev/mar/ship.hoon
@@ -514,6 +514,7 @@
 
         public-endpoint-inventory = import ./tests/public-endpoint-inventory.nix {
           pkgs = pkgs;
+          hosts = self.nixosConfigurations;
         };
 
         public-service-recovery-drill = import ./tests/public-service-recovery-drill.nix {

@@ -2,6 +2,9 @@
 # and Prometheus Blackbox probes.
 {
   pkgs ? import <nixpkgs> { },
+  # Accepted to match the uniform `checks` interface used in flake.nix. The
+  # endpoint inventory is host-independent, so this argument is unused.
+  hosts ? { },
 }:
 
 let

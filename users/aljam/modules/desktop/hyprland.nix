@@ -522,8 +522,8 @@ in
     }
 
     inputbar {
-      children = [ prompt, entry ];
-      spacing = 8px;
+      children: [ prompt, entry ];
+      spacing: 8px;
       background-color: rgba(24, 24, 37, 0.96);
       border-radius: 10px;
       padding: 10px;

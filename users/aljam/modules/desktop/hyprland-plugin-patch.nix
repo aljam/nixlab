@@ -13,7 +13,7 @@ let
       (old: {
         src = builtins.fetchGit {
           url = "https://github.com/levnikmyskin/hyprland-virtual-desktops";
-          rev = "94662d89cf4f1a0965038c2350f1561f8f733bb0";
+          rev = "89d7be61a806d0ac7d0aeee976082bb3712dbb46";
         };
 
         nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.perl ];

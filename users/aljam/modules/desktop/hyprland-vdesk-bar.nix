@@ -59,7 +59,7 @@ in
     #custom-vdesk {
       font-size: 16px;
       font-weight: 600;
-      padding: 0 4px;
+      padding: 0 14px;
       margin: 0;
     }
   '';

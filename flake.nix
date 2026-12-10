@@ -44,7 +44,7 @@
     };
 
     hyprland-virtual-desktops = {
-      url = "github:levnikmyskin/hyprland-virtual-desktops/89d7be61a806d0ac7d0aeee976082bb3712dbb46";
+      url = "github:levnikmyskin/hyprland-virtual-desktops";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

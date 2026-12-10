@@ -214,8 +214,8 @@ in
         for workspace = 1, 9 do
           local id = tostring(workspace)
 
-          hl.bind(mainMod .. " + " .. id, hl.dsp.exec_cmd("hyprctl dispatch workspace " .. id))
-          hl.bind(mainMod .. " + SHIFT + " .. id, hl.dsp.exec_cmd("hyprctl dispatch movetoworkspace " .. id))
+          hl.bind(mainMod .. " + " .. id, hl.dsp.exec_cmd("hyprctl dispatch vdesk " .. id))
+          hl.bind(mainMod .. " + SHIFT + " .. id, hl.dsp.exec_cmd("hyprctl dispatch movetodesk " .. id))
         end
 
         hl.bind(mainMod .. " + S", function()
@@ -317,6 +317,7 @@ in
         spacing = 8;
 
         modules-left = [
+          "hyprland/workspaces"
           "hyprland/window"
         ];
 
@@ -335,6 +336,15 @@ in
           "battery"
           "clock"
         ];
+
+        "hyprland/workspaces" = {
+          format = "{id}";
+          on-click = "activate";
+          sort-by-number = true;
+          persistent-workspaces = {
+            "*" = [ 1 2 3 4 5 6 7 8 9 ];
+          };
+        };
 
         "hyprland/window" = {
           max-length = 48;
@@ -421,6 +431,23 @@ in
         border: 1px solid rgba(137, 180, 250, 0.20);
         border-radius: 14px;
         color: #cdd6f4;
+      }
+
+      #workspaces button {
+        padding: 0 6px;
+        color: #6c7086;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+      }
+
+      #workspaces button.active {
+        color: #89b4fa;
+        background: rgba(137, 180, 250, 0.16);
+      }
+
+      #workspaces button.urgent {
+        color: #f38ba8;
       }
 
       #window {

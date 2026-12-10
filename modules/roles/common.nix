@@ -118,6 +118,7 @@
       pkgs.fd
       pkgs.htop
       pkgs.btop
+      pkgs.nix-output-monitor
     ];
   };
 }

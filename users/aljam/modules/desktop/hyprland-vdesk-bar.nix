@@ -13,16 +13,26 @@ let
     def hyprctl(args):
         return json.loads(subprocess.check_output(["hyprctl", "-j", *args]))
 
-    workspace = hyprctl(["activeworkspace"])["id"]
+    active_workspace = hyprctl(["activeworkspace"])["id"]
     monitors = hyprctl(["monitors"])
-    count = sum(1 for monitor in monitors if not monitor.get("disabled", False))
-    count = max(count, 1)
+    workspace_windows = {
+        workspace["id"]: workspace.get("windows", 0)
+        for workspace in hyprctl(["workspaces"])
+    }
 
-    active = (workspace - 1) // count + 1
+    count = max(sum(1 for monitor in monitors if not monitor.get("disabled", False)), 1)
+    active_desk = (active_workspace - 1) // count + 1
+
     labels = []
     for desk in range(1, 10):
-        if desk == active:
-            labels.append(f"<span foreground='#89b4fa'><b>{desk}</b></span>")
+        first = (desk - 1) * count + 1
+        last = first + count
+        populated = any(workspace_windows.get(workspace, 0) > 0 for workspace in range(first, last))
+        if not populated and desk != active_desk:
+            continue
+
+        if desk == active_desk:
+            labels.append(f"<span foreground='#89b4fa'>{desk}</span>")
         else:
             labels.append(f"<span foreground='#6c7086'>{desk}</span>")
 
@@ -44,4 +54,13 @@ in
       tooltip = false;
     };
   };
+
+  programs.waybar.style = lib.mkAfter ''
+    #custom-vdesk {
+      font-size: 16px;
+      font-weight: 600;
+      padding: 0 4px;
+      margin: 0;
+    }
+  '';
 }

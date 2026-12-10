@@ -1,0 +1,32 @@
+name: Free disk space
+description: Remove preinstalled toolchains and container images that Nix builds do not need.
+
+runs:
+  using: composite
+  steps:
+    - name: Remove unused toolchains and images
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        paths=(
+          /usr/share/dotnet
+          /opt/ghc
+          /usr/local/share/ghcup
+          /usr/local/lib/android
+          /usr/local/share/boost
+          /usr/local/lib/node_modules
+          /usr/lib/jvm
+          /opt/hostedtoolcache/CodeQL
+        )
+
+        if [[ -n "${AGENT_TOOLSDIRECTORY:-}" ]]; then
+          paths+=("$AGENT_TOOLSDIRECTORY")
+        fi
+
+        sudo rm -rf -- "${paths[@]}"
+        sudo docker image prune --all --force || true
+        sudo docker container prune --force || true
+        sudo journalctl --vacuum-size=25M || true
+
+        df -h /

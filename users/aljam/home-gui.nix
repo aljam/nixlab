@@ -9,6 +9,7 @@
     ./modules/core/opencode.nix
     ./modules/desktop/apps.nix
     ./modules/desktop/hyprland.nix
+    ./modules/desktop/hyprland-plugin-override.nix
     ./modules/desktop/kitty.nix
     ./modules/desktop/obs.nix
     ./modules/desktop/plasma-translucency.nix

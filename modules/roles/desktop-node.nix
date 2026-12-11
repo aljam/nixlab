@@ -34,6 +34,7 @@
     ../../modules/features/opencode-secret.nix
     ../../modules/features/yubikey.nix
     ../../modules/features/peripherals.nix
+    ../../modules/features/printing.nix
     ../../modules/features/secure-boot.nix
   ];
 
@@ -91,6 +92,8 @@
 
   modules.features.yubikey.enable = true;
   modules.features.peripherals.enable = true;
+
+  modules.features.printing.enable = true;
 
   modules.features.virtualbox.enable = true;
 

@@ -14,21 +14,26 @@
     services.printing = {
       enable = true;
 
-      # Gutenprint carries the PIXMA MX532 PPD. HPLIP carries the PPDs for
-      # HP LaserJet models such as the Color LaserJet 2605dn. cups-bjnp
-      # provides the network backend used by Canon PIXMA printers.
+      # HPLIP provides the HP PPDs and backend. The M234dw also supports
+      # driverless IPP printing, which is preferred when adding the queue.
       drivers = with pkgs; [
-        cups-bjnp
-        gutenprint
         hplip
       ];
     };
 
-    # sane-pixma supports the MX530 series over USB and Wi-Fi. Keep
-    # sane-airscan as a fallback for driverless eSCL/WSD discovery.
+    # sane-airscan handles the M234dw's wireless eSCL/AirScan scanning.
+    # Disable the Canon pixma backend so the old MX532 is not discovered.
     hardware.sane = {
       enable = true;
       extraBackends = [ pkgs.sane-airscan ];
+      disabledDefaultBackends = [ "pixma" ];
+    };
+
+    # Avahi provides mDNS discovery for driverless printing and eSCL
+    # scanning. Keep the firewall closed; CUPS stays localhost-only.
+    services.avahi = {
+      enable = true;
+      nssmdns4 = true;
     };
 
     environment.systemPackages = with pkgs; [

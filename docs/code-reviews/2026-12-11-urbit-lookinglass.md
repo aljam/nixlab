@@ -1,9 +1,9 @@
-# lookinglass in urbit.nix
+# lookinglass on desktop hosts
 
 ## Goal
 
-Expose `github:silrypboltec/jonabron#lookinglass` on the host that runs the
-Urbit service by adding it to `modules/features/urbit.nix`.
+Expose `github:silrypboltec/jonabron#lookinglass` on the graphical hosts
+`navi` and `oryx`.
 
 ## Findings
 
@@ -14,15 +14,15 @@ Urbit service by adding it to `modules/features/urbit.nix`.
   output selector used at build time, so the correct form is
   `inputs.jonabron.packages.x86_64-linux.lookinglass`.
 - Upstream exposes `lookinglass` as an Electron desktop wrapper for local Urbit
-  desks. `modules/features/urbit.nix` is imported only by the headless `r730xd`
-  host, so the package will build and install but cannot open a window there.
+  desks. It belongs in `desktopModules`, which is shared by `navi` and `oryx`,
+  not in `modules/features/urbit.nix`, which is imported only by the headless
+  `r730xd` host.
 - The change adds no service, port, secret, or privilege. It only adds a package
-  to the system closure.
+  to the desktop system closure.
 
 ## Change
 
-Add the package to `environment.systemPackages` in
-`modules/features/urbit.nix`:
+Add the package to the shared desktop module attrset in `flake.nix`:
 
 ```nix
 environment.systemPackages = [
@@ -30,18 +30,19 @@ environment.systemPackages = [
 ];
 ```
 
-No `flake.nix` or `flake.lock` change is needed because the `jonabron` input is
-already pinned.
+No `flake.nix` input or `flake.lock` change is needed because the `jonabron`
+input is already pinned.
 
 ## Risk
 
 - `lookinglass` pulls in Electron and the `sovbus` Urbit build, increasing the
-  `r730xd` closure size.
-- The package is not useful without a graphical session. If the intent is to run
-  it on `navi` or `oryx`, move the package to the desktop module set instead.
+  desktop closure size.
+- The app expects a local Urbit desk. Desktop hosts do not run the Urbit service;
+  `urbit.nix` remains on `r730xd`, so remote access may need a proxy or tunnel.
 
 ## Validation
 
 - `nix fmt`
 - `nix flake check --no-build`
-- `nix build .#nixosConfigurations.r730xd.config.system.build.toplevel`
+- `nix build .#nixosConfigurations.navi.config.system.build.toplevel`
+- `nix build .#nixosConfigurations.oryx.config.system.build.toplevel`

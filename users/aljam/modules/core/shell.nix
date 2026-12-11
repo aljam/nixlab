@@ -62,6 +62,7 @@
           if test -n "$argv[1]"
             set host $argv[1]
           end
+          sudo -v
           sudo nixos-rebuild switch --flake ".#$host" 2>&1 | nom
         '';
       };
@@ -73,6 +74,7 @@
           if test -n "$argv[1]"
             set host $argv[1]
           end
+          sudo -v
           sudo nixos-rebuild boot --flake ".#$host" 2>&1 | nom
         '';
       };
@@ -84,6 +86,7 @@
           if test -n "$argv[1]"
             set host $argv[1]
           end
+          sudo -v
           sudo nixos-rebuild test --flake ".#$host" 2>&1 | nom
         '';
       };
@@ -95,6 +98,7 @@
           if test -n "$argv[1]"
             set host $argv[1]
           end
+          sudo -v
           sudo nixos-rebuild dry-activate --flake ".#$host" 2>&1 | nom
         '';
       };

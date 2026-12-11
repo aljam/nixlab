@@ -6,8 +6,7 @@
 }:
 
 {
-  options.modules.features.printing.enable =
-    lib.mkEnableOption "CUPS printing and SANE scanning";
+  options.modules.features.printing.enable = lib.mkEnableOption "CUPS printing and SANE scanning";
 
   config = lib.mkIf config.modules.features.printing.enable {
     # CUPS listens on localhost only by default. Do not add

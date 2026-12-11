@@ -14,11 +14,13 @@
     services.printing = {
       enable = true;
 
-      # Gutenprint carries the bjc-PIXMA-MX532 PPD. cups-bjnp provides the
-      # network backend used by Canon PIXMA printers that do not speak IPP.
+      # Gutenprint carries the PIXMA MX532 PPD. HPLIP carries the PPDs for
+      # HP LaserJet models such as the Color LaserJet 2605dn. cups-bjnp
+      # provides the network backend used by Canon PIXMA printers.
       drivers = with pkgs; [
         cups-bjnp
         gutenprint
+        hplip
       ];
     };
 

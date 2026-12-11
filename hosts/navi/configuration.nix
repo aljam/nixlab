@@ -11,7 +11,6 @@
     ../../modules/hardware/navi-desktop.nix
     ../../modules/features/power-profiles.nix
     ../../modules/features/huggingface-cli.nix
-    ../../modules/features/printing.nix
     ../../users/aljam/modules/features/deploy-keychain.nix
   ];
 
@@ -27,7 +26,6 @@
 
   modules.features.power-profiles.enable = true;
   modules.features.huggingfaceCli.enable = true;
-  modules.features.printing.enable = true;
   services.power-profiles-daemon.enable = true;
 
   # Replaces GRUB. Follow docs/runbooks/secure-boot.md before the first rebuild:

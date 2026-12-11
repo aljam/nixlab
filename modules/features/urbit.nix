@@ -8,6 +8,10 @@
 {
   networking.proxyBackendPorts = [ 8181 ];
 
+  environment.systemPackages = [
+    inputs.jonabron.packages.x86_64-linux.lookinglass
+  ];
+
   users.users.urbit = {
     isSystemUser = true;
     group = "urbit";

@@ -27,6 +27,7 @@
     ../../modules/features/gen1recomp.nix
     ../../modules/features/desktop-portals.nix
     ../../modules/features/packet-tracer.nix
+    ../../modules/features/talon.nix
     ../../modules/features/node-exporter.nix
     ../../modules/features/restic-backup.nix
     ../../modules/features/backup-assurance.nix
@@ -95,6 +96,8 @@
   modules.features.virtualbox.enable = true;
 
   modules.features.packetTracer.enable = true;
+
+  modules.features.talon.enable = true;
 
   modules.features.developerTools.enable = true;
 

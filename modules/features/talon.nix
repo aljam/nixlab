@@ -22,12 +22,13 @@ let
     };
 
     # Compose Desktop / Skia runtime deps the AppImage expects on the host.
-    extraPkgs = pkgs: with pkgs; [
-      libGL
-      libxkbcommon
-      fontconfig
-      freetype
-    ];
+    extraPkgs =
+      pkgs: with pkgs; [
+        libGL
+        libxkbcommon
+        fontconfig
+        freetype
+      ];
 
     extraInstallCommands = ''
       install -Dm444 ${desktopItem}/share/applications/*.desktop -t $out/share/applications/
@@ -46,8 +47,7 @@ let
   };
 in
 {
-  options.modules.features.talon.enable =
-    lib.mkEnableOption "Talon, the nisfeb Urbit chat client";
+  options.modules.features.talon.enable = lib.mkEnableOption "Talon, the nisfeb Urbit chat client";
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ talon ];

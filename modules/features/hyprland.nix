@@ -39,7 +39,11 @@
       package = pkgs.kdePackages.kwallet-pam;
     };
 
-    rules.auth.kwallet.order = 0;
+    rules.auth.kwallet = {
+      order = 0;
+      control = "optional";
+      modulePath = "${pkgs.kdePackages.kwallet-pam}/lib/security/pam_kwallet5.so";
+    };
   };
 
   xdg.portal.config.hyprland.default = [

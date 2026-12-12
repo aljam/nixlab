@@ -3,7 +3,8 @@
 ## Goal
 
 Expose `github:silrypboltec/jonabron#lookinglass` on the graphical hosts
-`navi` and `oryx`, defaulting to the Urbit HTTP port `8181`.
+`navi` and `oryx`, defaulting local ships to port `8181` and supporting the
+hosted ship at `https://urbit.derezzed.info`.
 
 ## Findings
 
@@ -13,14 +14,15 @@ Expose `github:silrypboltec/jonabron#lookinglass` on the graphical hosts
 - A flake input URL does not take an output fragment. `#lookinglass` is an
   output selector used at build time, so the correct form is
   `inputs.jonabron.packages.x86_64-linux.lookinglass`.
-- Upstream exposes `lookinglass` as an Electron desktop wrapper for local Urbit
+- Upstream exposes `lookinglass` as an Electron desktop wrapper for Urbit web
   desks. It belongs in `desktopModules`, which is shared by `navi` and `oryx`,
   not in `modules/features/urbit.nix`, which is imported only by the headless
   `r730xd` host.
-- `LOOKINGLASS_HTTP_PORT` sets the port used for Jumpstart, Boot and the default
-  Attach port. Setting it to `8181` matches the `r730xd` ship.
-- Upstream only accepts `localhost`, `127.0.0.1` and `[::1]` URLs. It cannot be
-  pointed directly at `https://urbit.derezzed.info` without an upstream change.
+- `LOOKINGLASS_HTTP_PORT` sets the default port for Jumpstart, Boot and Attach.
+  Setting it to `8181` matches the `r730xd` ship.
+- Current lookinglass supports hosted ships through `Attach` -> "Or the address
+  of a hosted Urbit". The address is probed at `/~/host` and the ship name is
+  detected automatically.
 
 ## Change
 
@@ -34,31 +36,26 @@ environment.sessionVariables = {
 };
 ```
 
-No `flake.nix` input or `flake.lock` change is needed because the `jonabron`
-input is already pinned.
+## Using the hosted ship
 
-## Using the r730xd ship
+Start lookinglass, choose `Attach`, and enter this in the hosted-ship field:
 
-`lookinglass` only talks to a local HTTP port. Forward the server's Urbit port to
- the desktop, then use `Attach` with port `8181`:
-
-```bash
-ssh -N -L 8181:localhost:8181 aljam@r730xd
+```text
+https://urbit.derezzed.info
 ```
 
-Lookinglass probes `http://localhost:8181/~/host` and will show the ship name it
-finds, which should be `~hasdun-sartec`. The public
-`https://urbit.derezzed.info` hostname is only for browser access; lookinglass
-does not use it.
+Lookinglass probes `https://urbit.derezzed.info/~/host` and should display
+`~hasdun-sartec`. The URL uses HTTPS on port 443; `8181` remains the local
+Urbit HTTP port used by `r730xd` behind the proxy.
 
 ## Risk
 
 - `lookinglass` pulls in Electron and the `sovbus` Urbit build, increasing the
   desktop closure size.
-- The SSH tunnel must be running before `Attach` or the app checks will report
-  the ship offline.
-- Pointing lookinglass at the public HTTPS hostname would require changing its
-  localhost-only URL validation upstream.
+- The `jonabron` lock entry must be refreshed to a revision that includes
+  remote URL support before this builds. The current lock predates lookinglass.
+- Remote attach depends on `https://urbit.derezzed.info/~/host` being reachable
+  and returning the ship name without a redirect.
 
 ## Validation
 

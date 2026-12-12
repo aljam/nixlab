@@ -7,7 +7,7 @@
 }:
 {
   home.packages = with pkgs; [
-    inputs.nur.legacyPackages.${pkgs.stdenv.hostPlatform.system}.repos.mio.betterbird
+    inputs.nur.legacyPackages.${pkgs.stdenv.hostPlatform.system}.repos.thomas725.betterbird-bin
     deadbeef-with-plugins
     discord
     betterdiscordctl

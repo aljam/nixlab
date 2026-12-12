@@ -88,10 +88,6 @@
       url = "github:silrypboltec/jonabron";
     };
 
-    sekka = {
-      url = "github:bitemyapp/sekka";
-    };
-
     urbit-mcp = {
       url = "github:gwbtc/urbit-mcp";
       flake = false;
@@ -114,7 +110,6 @@
       nixos-hardware,
       llama-cpp,
       jonabron,
-      sekka,
       ...
     }@inputs:
     let
@@ -211,11 +206,9 @@
         ./modules/features/streamdeck.nix
         ./modules/features/hyprland.nix
         ./modules/features/nix-alias-browser.nix
-        ./modules/features/sekka.nix
 
         {
           features.streamdeck.enable = true;
-          features.sekka.enable = true;
           modules.features.nixAliasBrowser.enable = true;
 
           modules.features.nix-gc = {

@@ -30,20 +30,12 @@
 
   security.pam.services.hyprlock = { };
 
-  # Unlock the default KWallet when SDDM authenticates the session. The rule
-  # must run before SDDM's `include login` line; otherwise pam_unix succeeds
-  # first and pam_kwallet5 never sees the password.
-  security.pam.services.sddm = {
-    kwallet = {
-      enable = true;
-      package = pkgs.kdePackages.kwallet-pam;
-    };
-
-    rules.auth.kwallet = {
-      order = 0;
-      control = "optional";
-      modulePath = "${pkgs.kdePackages.kwallet-pam}/lib/security/pam_kwallet5.so";
-    };
+  # Unlock the default KWallet when SDDM authenticates the session. Plasma 6
+  # already enables the equivalent rule for the `login` PAM service; SDDM has
+  # its own service, so Hyprland sessions need this explicit rule.
+  security.pam.services.sddm.kwallet = {
+    enable = true;
+    package = pkgs.kdePackages.kwallet-pam;
   };
 
   xdg.portal.config.hyprland.default = [

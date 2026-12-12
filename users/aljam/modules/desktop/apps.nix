@@ -11,7 +11,9 @@
     discord
     betterdiscordctl
     telegram-desktop
-    element-desktop
+    # Element otherwise probes the legacy KWallet backend under Hyprland and
+    # prompts even though pam_kwallet5 unlocked the KWallet 6 daemon.
+    (element-desktop.override { commandLineArgs = "--password-store=kwallet6"; })
     mpv
     obsidian
     librewolf

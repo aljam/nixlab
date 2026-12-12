@@ -85,7 +85,12 @@
   environment.systemPackages = with pkgs; [
     brightnessctl
     playerctl
+    inputs.jonabron.packages.x86_64-linux.lookinglass
   ];
+
+  environment.sessionVariables = {
+    LOOKINGLASS_HTTP_PORT = "8181";
+  };
 
   modules.features.power-profiles.enable = true;
 

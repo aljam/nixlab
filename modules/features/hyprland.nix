@@ -37,6 +37,7 @@
 
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
+    LOOKINGLASS_HTTP_PORT = "8181";
   };
 
   # SDDM runs as its own user, so it cannot reliably read wallpapers directly

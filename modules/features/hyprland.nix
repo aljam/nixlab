@@ -30,6 +30,14 @@
 
   security.pam.services.hyprlock = { };
 
+  # Unlock the default KWallet when SDDM authenticates the session. Plasma 6
+  # already enables the equivalent rule for the `login` PAM service; SDDM has
+  # its own service, so Hyprland sessions need this explicit rule.
+  security.pam.services.sddm.kwallet = {
+    enable = true;
+    package = pkgs.kdePackages.kwallet-pam;
+  };
+
   xdg.portal.config.hyprland.default = [
     "hyprland"
     "gtk"
@@ -37,6 +45,9 @@
 
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
+    # Make Qt/KDE applications use kdeglobals under Hyprland, so the Plasma
+    # color scheme and KWallet integration apply outside a Plasma session.
+    QT_QPA_PLATFORMTHEME = "kde";
   };
 
   # SDDM runs as its own user, so it cannot reliably read wallpapers directly

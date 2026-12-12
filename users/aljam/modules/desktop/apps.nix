@@ -11,7 +11,8 @@
     discord
     betterdiscordctl
     telegram-desktop
-    element-desktop
+    # PAM unlocks KWallet5 via pam_kwallet5. Element must use the same backend.
+    (element-desktop.override { commandLineArgs = "--password-store=kwallet5"; })
     mpv
     obsidian
     librewolf

@@ -231,10 +231,6 @@
 
           home-manager.users.aljam.programs.plasma.enable = true;
 
-          environment.systemPackages = [
-            inputs.jonabron.packages.x86_64-linux.lookinglass
-          ];
-
           programs.appimage = {
             enable = true;
             binfmt = true;

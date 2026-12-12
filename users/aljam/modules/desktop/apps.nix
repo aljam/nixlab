@@ -7,13 +7,6 @@
 }:
 {
   home.packages = with pkgs; [
-    (inputs.nur.legacyPackages.${pkgs.stdenv.hostPlatform.system}.repos.thomas725.betterbird-bin.overrideAttrs (old: {
-      version = "153.2.0esr-bb8";
-      src = pkgs.fetchurl {
-        url = "https://www.betterbird.eu/downloads/LinuxArchive/betterbird-153.2.0esr-bb8.en-US.linux-x86_64.tar.xz";
-        hash = "sha256-FC67Y9P4TG1KiCUs7Swt0s5dKOs7CLBfENhB/j1PgAE=";
-      };
-    }))
     deadbeef-with-plugins
     discord
     betterdiscordctl

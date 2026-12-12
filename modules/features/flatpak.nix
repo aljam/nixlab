@@ -1,4 +1,8 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  ...
+}:
 
 {
   services.flatpak = {
@@ -21,6 +25,10 @@
     packages = [
       {
         appId = "org.vinegarhq.Sober";
+        origin = "flathub";
+      }
+      {
+        appId = "eu.betterbird.Betterbird";
         origin = "flathub";
       }
       "com.github.PintaProject.Pinta"

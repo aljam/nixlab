@@ -60,6 +60,15 @@ in
     cursor.theme = "Bibata-Modern-Ice";
   };
 
+  # WinSur Dark is a dark scheme; pin the foreground colors so KDE/Qt apps do
+  # not fall back to a dark-on-dark palette when run under Hyprland.
+  programs.plasma.configFile.kdeglobals = {
+    "Colors:Window".ForegroundNormal = "255,255,255";
+    "Colors:View".ForegroundNormal = "255,255,255";
+    "Colors:Button".ForegroundNormal = "255,255,255";
+    "Colors:Selection".ForegroundNormal = "255,255,255";
+  };
+
   xdg.configFile."Kvantum/kvantum.kvconfig".text = ''
     [General]
     theme=WinSur-dark

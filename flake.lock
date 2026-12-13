@@ -1004,22 +1004,6 @@
         "type": "github"
       }
     },
-    "nixpkgs_18": {
-      "locked": {
-        "lastModified": 1796878850,
-        "narHash": "sha256-TlmpqH6o1ciXoNPdBIHY8RT2AiH9EOpE5wBr7PCz4eI=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "aa994752b26810444f71141fd14eb427c0748824",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixpkgs-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "nixpkgs_2": {
       "locked": {
         "lastModified": 1796739320,
@@ -1289,8 +1273,7 @@
         "plasma-manager": "plasma-manager",
         "pulsemeeter": "pulsemeeter",
         "sops-nix": "sops-nix",
-        "urbit-mcp": "urbit-mcp",
-        "waybar-vd": "waybar-vd"
+        "urbit-mcp": "urbit-mcp"
       }
     },
     "rust-overlay": {
@@ -1390,24 +1373,6 @@
       "original": {
         "owner": "gwbtc",
         "repo": "urbit-mcp",
-        "type": "github"
-      }
-    },
-    "waybar-vd": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_18"
-      },
-      "locked": {
-        "lastModified": 1797029179,
-        "narHash": "sha256-hG/LdVYK+ugE6bm8AW1iQqUsQSzuU3urqCH2Vg7sGP8=",
-        "owner": "lz37",
-        "repo": "nur",
-        "rev": "3b2118593c0d077265072b4d7ddff1ce352d12a0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "lz37",
-        "repo": "nur",
         "type": "github"
       }
     },

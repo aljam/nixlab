@@ -55,6 +55,11 @@ assert_ssh_hardening() {
       exit 1
     fi
 
+    if [[ "$invocation" != *"-o StrictHostKeyChecking=yes"* ]]; then
+      echo "SSH invocation lacks StrictHostKeyChecking=yes: $invocation" >&2
+      exit 1
+    fi
+
     if [[ "$invocation" != *"-o ConnectTimeout=10"* ]]; then
       echo "SSH invocation lacks ConnectTimeout=10: $invocation" >&2
       exit 1

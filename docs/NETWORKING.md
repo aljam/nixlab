@@ -229,7 +229,7 @@ Facts first, then the concern. None of these are changed by this documentation s
 | SSH is open to any source on every host | `services.openssh.openFirewall` default, no `ip saddr` restriction | Brute-force surface is limited by key-only auth, `MaxAuthTries = 3` and fail2ban, but a vulnerable sshd is reachable from the whole LAN | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
 | Loki is unauthenticated, plaintext and LAN-wide | [Loki](#loki) | Log forgery and read access to every host's journal from any LAN host | [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext) |
 | Homepage is public without authentication | [`AUTHENTICATION.md`](AUTHENTICATION.md) | Discloses the service inventory and links | [KG-24](KNOWN-GAPS.md#kg-24-public-homepage-without-authentication) |
-| Mutable `:latest` container tags | `matrix-rtc.nix` | An upstream image change can alter a public service on the next pull | [KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags) |
+| Pinned container digests need manual bumps | `matrix-rtc.nix` | Security fixes in the images arrive only when the digest is bumped | [KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags) |
 | LiveKit 7881/tcp published on all addresses | `matrix-rtc.nix` | Unclear filtering ([Container ports](#container-ports)) | [KG-19](KNOWN-GAPS.md#kg-19-unproven-direct-exposure-of-livekit) |
 | Desktop `extraInputRules` were inert (resolved) | [Desktop firewall](#desktop-firewall) | Resolved by merged #931. A guard in `nftables-input-rules` prevents a repeat | [KG-17](KNOWN-GAPS.md#kg-17-inert-desktop-nftables-rules) |
 | Unreachable alerts for DNS and DHCP | [DNS](#dns) | A DNS or DHCP outage raises no alert | [KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire) |

@@ -43,7 +43,7 @@ update *inputs:
     git --no-pager diff --stat -- flake.lock
     just diff
 
-# Go back one generation and switch to it (hosts re-upgrade from release at 04:00)
+# Go back one generation and switch to it (hosts re-upgrade from main at 04:00)
 rollback:
     sudo nixos-rebuild switch --rollback
 
@@ -71,17 +71,58 @@ deploy-plan *hosts:
 deploy *hosts:
     nix run .#deploy -- {{hosts}}
 
-# How far release lags main, and the latest CI runs on main
-release-status:
+# Update flake inputs on a new branch from origin/main and open a PR with the nvd diff
+update-pr *inputs:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "$(git status --porcelain)" ]; then
+      echo "Refusing: working tree is dirty. Commit or stash first." >&2
+      exit 1
+    fi
+    start="$(git symbolic-ref --short -q HEAD || git rev-parse HEAD)"
     git fetch --quiet origin
-    @echo "main    $(git rev-parse --short origin/main)"
-    @echo "release $(git rev-parse --short origin/release)"
-    git --no-pager log --oneline origin/release..origin/main
-    gh run list --workflow ci.yml --branch main --limit 3
-
-# Optional date tag on the current release commit, e.g. release-2026.12.13 (pushes the tag)
-release-tag:
-    tag="release-$(date +%Y.%m.%d)"; \
-    git fetch --quiet origin; \
-    git tag -a "$tag" origin/release -m "$tag"; \
-    git push origin "$tag"
+    date="$(date +%Y-%m-%d)"
+    branch="flake-update-$date"
+    n=2
+    while git show-ref --quiet "refs/heads/$branch" || git show-ref --quiet "refs/remotes/origin/$branch"; do
+      branch="flake-update-$date-$n"
+      n=$((n + 1))
+    done
+    git switch --quiet -c "$branch" origin/main
+    trap 'git switch --quiet "$start"' EXIT
+    nix flake update {{inputs}} 2>&1 | tee /tmp/nixlab-update.log
+    if git diff --quiet -- flake.lock; then
+      echo "flake.lock is already up to date; no PR opened."
+      git switch --quiet "$start"
+      git branch -D "$branch" >/dev/null
+      exit 0
+    fi
+    git add flake.lock
+    git commit --quiet -m "flake.lock: update $date"
+    if out="$(nix build --no-link --print-out-paths ".#nixosConfigurations.$(hostname).config.system.build.toplevel" 2>/tmp/nixlab-build.log)"; then
+      nvd_out="$(nvd diff /run/current-system "$out" 2>&1)"
+    else
+      nvd_out="BUILD FAILED for $(hostname); see the CI run on this PR."
+      tail -n 20 /tmp/nixlab-build.log >&2
+    fi
+    {
+      echo "Manual flake input update."
+      echo
+      echo "<details><summary>Changed inputs</summary>"
+      echo
+      echo '```'
+      git diff origin/main -- flake.lock | grep -E '^[-+] ' | grep -E '"(url|ref|rev)"' | head -n 200 || true
+      echo '```'
+      echo
+      echo "</details>"
+      echo
+      echo "<details><summary>nvd diff ($(hostname))</summary>"
+      echo
+      echo '```'
+      echo "$nvd_out"
+      echo '```'
+      echo
+      echo "</details>"
+    } > /tmp/nixlab-pr-body.md
+    git push --quiet -u origin "$branch"
+    gh pr create --base main --head "$branch" --title "flake.lock: update $date" --body-file /tmp/nixlab-pr-body.md

@@ -65,6 +65,7 @@
       nrbld = "just build";
       nrdiff = "just diff";
       nrup = "just update";
+      nrpr = "just update-pr";
     };
   };
 

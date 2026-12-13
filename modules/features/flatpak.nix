@@ -37,16 +37,41 @@
   };
 
   # Flatpak exports the app as `eu.betterbird.Betterbird`, but the Hyprland
-  # session starts `betterbird`. Provide the expected command for every
-  # desktop host without duplicating a Flatpak-specific launch line.
+  # session starts `betterbird`. Keep the existing profile outside the Flatpak
+  # sandbox and force the Wayland backend; the sandbox does not receive DISPLAY.
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "betterbird" ''
-      exec ${pkgs.flatpak}/bin/flatpak run eu.betterbird.Betterbird "$@"
+      profile="$HOME/.config/thunderbird/d4bl3fd5.default"
+
+      if [ -d "$profile" ]; then
+        exec ${pkgs.flatpak}/bin/flatpak run \
+          --env=MOZ_ENABLE_WAYLAND=1 \
+          eu.betterbird.Betterbird \
+          -profile "$profile" "$@"
+      fi
+
+      exec ${pkgs.flatpak}/bin/flatpak run \
+        --env=MOZ_ENABLE_WAYLAND=1 \
+        eu.betterbird.Betterbird "$@"
     '')
   ];
 
   # Declarative Flatpak overrides for Fightcade
   services.flatpak.overrides = {
+    "eu.betterbird.Betterbird" = {
+      context.sockets = [
+        "wayland"
+        "fallback-x11"
+        "cups"
+        "pcsc"
+        "pulseaudio"
+      ];
+      context.filesystems = [
+        "${config.users.users.aljam.home}/.config/thunderbird:rw"
+      ];
+      environment.MOZ_ENABLE_WAYLAND = "1";
+    };
+
     "com.fightcade.Fightcade" = {
       context.sockets = [
         "x11"

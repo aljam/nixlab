@@ -46,15 +46,15 @@
 
       if [ -f "$profile_root/profiles.ini" ]; then
         profile="$(
-          awk -F= '
+          awk '
             /^\[Profile[0-9]+\]/ {
-              if (default && path) { print path; exit }
+              if (default && path) { print path; found = 1; exit }
               path = ""
               default = 0
             }
-            /^Path=/ { path = $2 }
+            /^Path=/ { path = substr($0, 6) }
             /^Default=1/ { default = 1 }
-            END { if (default && path) print path }
+            END { if (!found && default && path) print path }
           ' "$profile_root/profiles.ini"
         )"
       fi

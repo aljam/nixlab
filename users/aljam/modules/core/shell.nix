@@ -24,6 +24,8 @@
     ncdu
     fastfetch
     nix-output-monitor
+    just
+    nvd
   ];
 
   programs.fish = {
@@ -54,65 +56,15 @@
       ssh = "ssh";
     };
 
-    functions = {
-      nrs = {
-        description = "Rebuild NixOS (switch) with nom";
-        body = ''
-          set -l host (hostname)
-          if test -n "$argv[1]"
-            set host $argv[1]
-          end
-          sudo -v
-          sudo nixos-rebuild switch --flake ".#$host" 2>&1 | nom
-        '';
-      };
-
-      nrb = {
-        description = "Rebuild NixOS (boot) with nom";
-        body = ''
-          set -l host (hostname)
-          if test -n "$argv[1]"
-            set host $argv[1]
-          end
-          sudo -v
-          sudo nixos-rebuild boot --flake ".#$host" 2>&1 | nom
-        '';
-      };
-
-      nrt = {
-        description = "Rebuild NixOS (test) with nom";
-        body = ''
-          set -l host (hostname)
-          if test -n "$argv[1]"
-            set host $argv[1]
-          end
-          sudo -v
-          sudo nixos-rebuild test --flake ".#$host" 2>&1 | nom
-        '';
-      };
-
-      nrd = {
-        description = "Rebuild NixOS (dry-activate) with nom";
-        body = ''
-          set -l host (hostname)
-          if test -n "$argv[1]"
-            set host $argv[1]
-          end
-          sudo -v
-          sudo nixos-rebuild dry-activate --flake ".#$host" 2>&1 | nom
-        '';
-      };
-
-      nrbld = {
-        description = "Build a NixOS system closure with nom";
-        body = ''
-          set -l host (hostname)
-          if test -n "$argv[1]"
-            set host $argv[1]
-          end
-          nix build ".#nixosConfigurations.$host.config.system.build.toplevel" 2>&1 | nom
-        '';
-      };
+    # Thin shortcuts for the justfile at the repo root (run them inside the repo).
+    shellAbbrs = {
+      nrs = "just switch";
+      nrb = "just boot";
+      nrt = "just test";
+      nrd = "just dry";
+      nrbld = "just build";
+      nrdiff = "just diff";
+      nrup = "just update";
     };
   };
 

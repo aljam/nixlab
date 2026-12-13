@@ -63,7 +63,7 @@ Servers import `modules/roles/server-core.nix`, which sets `networking.nftables.
 
 | Rule | Source | Port | Defined in |
 |---|---|---|---|
-| SSH | any (NixOS opens 22 through `services.openssh.openFirewall`, whose default is true) | 22/tcp | `modules/features/ssh.nix` |
+| SSH | `192.168.1.0/24` only (`openFirewall = false` plus a source rule; desktops also accept it on `tailscale0` through tailscaled) | 22/tcp | `modules/features/ssh.nix` |
 | HAProxy backend | `networking.fleet.proxy.ip` | each of `proxyBackendPorts` | `modules/features/reverse-proxy-backends.nix` |
 | Node exporter scrape | `fleet.<monitoringServer>.ip` | 9100/tcp | `reverse-proxy-backends.nix` |
 | smartctl exporter scrape | `fleet.<monitoringServer>.ip` | its configured port | `reverse-proxy-backends.nix` |
@@ -137,7 +137,7 @@ These ports are reachable by sources other than the proxy or a single named peer
 
 | Port | Host | Service | Reachable from | Why it exists | Assessment |
 |---|---|---|---|---|---|
-| 22/tcp | all servers, desktops | SSH | Any source that can route to the host | Management | Key-only, `PermitRootLogin = "no"`, `AllowGroups` limited, fail2ban. The firewall rule has no source restriction. See [Risk register](#risk-register) |
+| 22/tcp | all servers, desktops | SSH | `192.168.1.0/24` (desktops: also `tailscale0`) | Management | Key-only, `PermitRootLogin = "no"`, `AllowGroups` limited, fail2ban, source-restricted firewall rule. See [Risk register](#risk-register) |
 | 6881/tcp, 6881/udp | `r730xd` | qBittorrent | Any source | Peer connectivity for torrents | Intentional. Asserted in `servarr.nix`. Whether pfSense forwards this port from WAN is not in the repository |
 | 50100-50200/udp | `r730xd` | LiveKit media | Any source | WebRTC media | Needed for calls. `use_external_ip = true` |
 | 7881/tcp | `r730xd` | LiveKit ICE/TCP | Published by Podman on all addresses; no NixOS rule | WebRTC TCP fallback | Open question: see [Container ports](#container-ports) |

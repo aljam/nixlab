@@ -220,7 +220,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-22 SSH reachable from any source
 
-- Evidence: the firewall rule for 22/tcp has no `ip saddr`. `services.openssh.openFirewall` is at its default ([Security](SECURITY.md#access-control)).
+- Evidence: `modules/features/ssh.nix` sets `services.openssh.openFirewall = false` and accepts 22/tcp only from `192.168.1.0/24` (nftables rule on servers, iptables rule on desktops), and the deploy key carries `from="192.168.1.0/24"`. Remaining: on desktops, tailscaled's own `ts-input` chain still accepts everything on `tailscale0`, so tailnet devices can still reach SSH there unless Tailscale ACLs forbid it ([Security](SECURITY.md#access-control)).
 - Mitigations in the repository: key-only authentication, `MaxAuthTries = 3`, fail2ban, AllowGroups restricted to `wheel` and `deploy`.
 - Impact: a vulnerable sshd is reachable from the whole LAN.
 - Recommendation: restrict by source to the LAN management range or to Tailscale, keeping console access as the recovery path.

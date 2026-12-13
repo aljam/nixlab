@@ -40,7 +40,7 @@ The main consequence is that a compromise of the GitHub account or of write acce
 | Forwarding | `AllowTcpForwarding`, `AllowAgentForwarding` and `X11Forwarding` are off | same |
 | Brute force | `MaxAuthTries = 3`, `LoginGraceTime = 20`, `MaxStartups = 10:30:60`, fail2ban `sshd` jail (5 failures in 10 minutes, 1 hour ban) | same |
 | Algorithms | Post-quantum hybrid and curve25519 key exchange, AEAD ciphers, ETM MACs | same |
-| Source restriction | None. The firewall rule for 22/tcp has no `ip saddr` ([KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source)) | `services.openssh.openFirewall` default |
+| Source restriction | 22/tcp only from `192.168.1.0/24`; the deploy key also has `from="192.168.1.0/24"` ([KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source)) | `modules/features/ssh.nix`, `modules/features/deploy-user.nix` |
 | Users | `users.mutableUsers = false`. Users are declared in `users/<name>/nixos.nix` | `ssh.nix`, `users/` |
 | Sudo | The assertion in `security-policy.nix` requires `wheelNeedsPassword` whenever sudo is enabled | `security-policy.nix` |
 

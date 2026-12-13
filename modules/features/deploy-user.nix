@@ -133,7 +133,7 @@ in
       # permits only the deployment wrapper.
       shell = pkgs.bash;
       openssh.authorizedKeys.keys = [
-        "command=\"${lib.getExe sshCommandWrapper}\",restrict ${lib.fileContents cfg.authorizedKeyFile}"
+        "from=\"${config.networking.subnets.lan}.0/24\",command=\"${lib.getExe sshCommandWrapper}\",restrict ${lib.fileContents cfg.authorizedKeyFile}"
       ];
     };
 

@@ -41,9 +41,35 @@
   # sandbox and force the Wayland backend; the sandbox does not receive DISPLAY.
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "betterbird" ''
-      profile="$HOME/.config/thunderbird/d4bl3fd5.default"
+      profile_root="$HOME/.config/thunderbird"
+      profile=""
 
-      if [ -d "$profile" ]; then
+      if [ -f "$profile_root/profiles.ini" ]; then
+        profile="$(
+          awk -F= '
+            /^\[Profile[0-9]+\]/ {
+              if (default && path) { print path; exit }
+              path = ""
+              default = 0
+            }
+            /^Path=/ { path = $2 }
+            /^Default=1/ { default = 1 }
+            END { if (default && path) print path }
+          ' "$profile_root/profiles.ini"
+        )"
+      fi
+
+      if [ -z "$profile" ]; then
+        profile="$(find "$profile_root" -maxdepth 1 -type d -name '*.default*' -print -quit 2>/dev/null)"
+      fi
+
+      case "$profile" in
+        /*) ;;
+        "") ;;
+        *) profile="$profile_root/$profile" ;;
+      esac
+
+      if [ -n "$profile" ] && [ -d "$profile" ]; then
         exec ${pkgs.flatpak}/bin/flatpak run \
           --env=MOZ_ENABLE_WAYLAND=1 \
           eu.betterbird.Betterbird \

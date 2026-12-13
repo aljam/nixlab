@@ -75,12 +75,11 @@
       "Email"
       "Office"
     ];
-    mimeTypes = [
+    mimeType = [
       "message/rfc822"
       "x-scheme-handler/mailto"
       "application/x-xpinstall"
     ];
     terminal = false;
-    settings.StartupWMClass = "Betterbird";
   };
 }

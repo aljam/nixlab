@@ -1,11 +1,23 @@
 {
   config,
+  lib,
   pkgs,
   stablePackages,
   inputs,
   ...
 }:
 {
+  # Betterbird looks in ~/.thunderbird, but the existing profile lives under
+  # ~/.config/thunderbird. Keep one profile by linking the expected path.
+  home.activation.prepareBetterbirdProfile = lib.hm.dag.entryBefore [ "linkGeneration" ] ''
+    if [ -e "$HOME/.thunderbird" ] && [ ! -L "$HOME/.thunderbird" ]; then
+      mv "$HOME/.thunderbird" "$HOME/.thunderbird.pre-nix-$(date +%s)"
+    fi
+  '';
+
+  home.file.".thunderbird".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.config/thunderbird";
+
   home.packages = with pkgs; [
     nur.repos.foolnotion.betterbird
     deadbeef-with-plugins

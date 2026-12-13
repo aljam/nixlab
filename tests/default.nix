@@ -25,14 +25,12 @@ let
   ];
 
   # Not plain checks (and "default", this generator itself):
-  #   firewall                 -> packages.firewall-isolation (slow, nightly VM job)
-  #   runtime-isolation        -> parameterised, instantiated below
-  #   audit-runtime-validation -> never registered in flake.nix before this change
+  #   firewall          -> packages.firewall-isolation (slow, nightly VM job)
+  #   runtime-isolation -> parameterised, instantiated below
   skipped = [
     "default" # this file
     "firewall"
     "runtime-isolation"
-    "audit-runtime-validation"
   ];
 
   available = {

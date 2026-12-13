@@ -144,11 +144,7 @@ Procedures: [Backups](BACKUPS.md), [`runbooks/restic-restore-drill.md`](runbooks
 
 ## Test files that are not registered
 
-These exist under `tests/` but `flake.nix` does not reference them, so no CI job builds them on `main`. 
-
-| File | Note |
-|---|---|
-| `audit-runtime-validation.nix` | Header says it is an initial regression test that intentionally does not repair the module. No pending PR touches it |
+None. `tests/default.nix` registers every `.nix` file in `tests/` as a check, apart from `firewall.nix` and `runtime-isolation.nix`, which are instantiated elsewhere. The last unregistered file, `audit-runtime-validation.nix`, was deleted because it asserted audit watch rules that `modules/features/audit-logging.nix` never defines.
 
 Five other unregistered files existed at the earlier baseline and were removed by merged pull requests: `loki-firewall.nix` and the two `postgres-dump-verification` files ([#938](https://github.com/aljam/nixlab/pull/938)), `haproxy-observability.nix` ([#937](https://github.com/aljam/nixlab/pull/937)) and `reboot-required.nix` ([#936](https://github.com/aljam/nixlab/pull/936)). Run `git log --diff-filter=D --name-only -- tests` to see them.
 
@@ -201,7 +197,6 @@ What no workflow validates, so reviewers have to:
 | Pull requests never build a host | A PR can evaluate cleanly and still fail to build, for example a package that does not compile. `build-hosts` runs only after merge. The nightly upgrade pulls `release`, which moves to a commit only after its `build-hosts` run passes |
 | Nothing deploys to a real host | Activation, service start order, secret decryption with real keys and hardware interaction (GPUs, IPMI fans, ZFS) are untested. VM tests approximate service logic only |
 | Several checks pass vacuously | `restic-replication` runs against a module enabled nowhere. Other checks only inspect hosts that enable a feature ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
-| One test file is unregistered (`audit-runtime-validation.nix`) | See [above](#test-files-that-are-not-registered) |
 | Modules that no host imports | `pgadmin` and `restic-replication` ([KG-29](KNOWN-GAPS.md#kg-29-orphan-modules-and-unregistered-tests)). Merged pull requests already removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring` and `reboot-required` |
 | Alert rules are checked for syntax and wiring, not for real metrics | The upstream DNS and DHCP alerts reference metrics nothing produces ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)). `NixOSRevisionDrift` cannot fire because `expectedRevision` is empty |
 | `docs/` links and anchors are not checked | No workflow validates Markdown links. See [`audits/documentation-links.md`](audits/documentation-links.md) |

@@ -37,16 +37,67 @@
   };
 
   # Flatpak exports the app as `eu.betterbird.Betterbird`, but the Hyprland
-  # session starts `betterbird`. Provide the expected command for every
-  # desktop host without duplicating a Flatpak-specific launch line.
+  # session starts `betterbird`. Keep the existing profile outside the Flatpak
+  # sandbox and force the Wayland backend; the sandbox does not receive DISPLAY.
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "betterbird" ''
-      exec ${pkgs.flatpak}/bin/flatpak run eu.betterbird.Betterbird "$@"
+      profile_root="$HOME/.config/thunderbird"
+      profile=""
+
+      if [ -f "$profile_root/profiles.ini" ]; then
+        profile="$(
+          awk -F= '
+            /^\[Profile[0-9]+\]/ {
+              if (default && path) { print path; exit }
+              path = ""
+              default = 0
+            }
+            /^Path=/ { path = $2 }
+            /^Default=1/ { default = 1 }
+            END { if (default && path) print path }
+          ' "$profile_root/profiles.ini"
+        )"
+      fi
+
+      if [ -z "$profile" ]; then
+        profile="$(find "$profile_root" -maxdepth 1 -type d -name '*.default*' -print -quit 2>/dev/null)"
+      fi
+
+      case "$profile" in
+        /*) ;;
+        "") ;;
+        *) profile="$profile_root/$profile" ;;
+      esac
+
+      if [ -n "$profile" ] && [ -d "$profile" ]; then
+        exec ${pkgs.flatpak}/bin/flatpak run \
+          --env=MOZ_ENABLE_WAYLAND=1 \
+          eu.betterbird.Betterbird \
+          -profile "$profile" "$@"
+      fi
+
+      exec ${pkgs.flatpak}/bin/flatpak run \
+        --env=MOZ_ENABLE_WAYLAND=1 \
+        eu.betterbird.Betterbird "$@"
     '')
   ];
 
   # Declarative Flatpak overrides for Fightcade
   services.flatpak.overrides = {
+    "eu.betterbird.Betterbird" = {
+      context.sockets = [
+        "wayland"
+        "fallback-x11"
+        "cups"
+        "pcsc"
+        "pulseaudio"
+      ];
+      context.filesystems = [
+        "${config.users.users.aljam.home}/.config/thunderbird:rw"
+      ];
+      environment.MOZ_ENABLE_WAYLAND = "1";
+    };
+
     "com.fightcade.Fightcade" = {
       context.sockets = [
         "x11"

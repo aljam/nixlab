@@ -61,4 +61,26 @@
     soundcraft
     wordcraft
   ];
+
+  # Use the system `betterbird` wrapper so the menu entry also gets the
+  # Wayland flag and the discovered profile path.
+  xdg.desktopEntries."eu.betterbird.Betterbird" = {
+    name = "Betterbird";
+    genericName = "Mail Client";
+    comment = "Fine-tuned version of Mozilla Thunderbird";
+    exec = "betterbird %u";
+    icon = "eu.betterbird.Betterbird";
+    categories = [
+      "Network"
+      "Email"
+      "Office"
+    ];
+    mimeTypes = [
+      "message/rfc822"
+      "x-scheme-handler/mailto"
+      "application/x-xpinstall"
+    ];
+    terminal = false;
+    settings.StartupWMClass = "Betterbird";
+  };
 }

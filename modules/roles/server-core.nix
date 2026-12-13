@@ -56,6 +56,19 @@ in
   # Use nftables for firewall
   networking.nftables.enable = true;
 
+  # Conservative kernel hardening for servers only (desktops are left alone
+  # for gaming). None of these changes a listening port or a route.
+  boot.kernel.sysctl = {
+    "kernel.kptr_restrict" = 2;
+    "kernel.dmesg_restrict" = 1;
+    "kernel.unprivileged_bpf_disabled" = 1;
+    "net.core.bpf_jit_harden" = 2;
+    "net.ipv4.conf.all.accept_redirects" = 0;
+    "net.ipv4.conf.default.accept_redirects" = 0;
+    "net.ipv4.conf.all.send_redirects" = 0;
+    "net.ipv4.conf.default.send_redirects" = 0;
+  };
+
   # Gateway and DNS from fleet configuration
   networking.defaultGateway = gateway;
   networking.nameservers = [ gateway ];

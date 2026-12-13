@@ -80,6 +80,29 @@
         --env=MOZ_ENABLE_WAYLAND=1 \
         eu.betterbird.Betterbird "$@"
     '')
+
+    # Install this at the system level so it appears before Flatpak's exported
+    # entry in XDG_DATA_DIRS. Rofi keeps the first entry with a given desktop
+    # file ID, so a Home Manager entry can lose to the Flatpak export.
+    (pkgs.makeDesktopItem {
+      name = "Betterbird";
+      desktopName = "eu.betterbird.Betterbird.desktop";
+      exec = "betterbird %u";
+      icon = "eu.betterbird.Betterbird";
+      genericName = "Mail Client";
+      comment = "Fine-tuned version of Mozilla Thunderbird";
+      categories = [
+        "Network"
+        "Email"
+        "Office"
+      ];
+      mimeTypes = [
+        "message/rfc822"
+        "x-scheme-handler/mailto"
+        "application/x-xpinstall"
+      ];
+      terminal = false;
+    })
   ];
 
   # Declarative Flatpak overrides for Fightcade

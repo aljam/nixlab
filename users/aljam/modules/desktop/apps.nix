@@ -7,6 +7,7 @@
 }:
 {
   home.packages = with pkgs; [
+    nur.repos.foolnotion.betterbird
     deadbeef-with-plugins
     discord
     betterdiscordctl

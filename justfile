@@ -88,9 +88,11 @@ update-pr *inputs:
       branch="flake-update-$date-$n"
       n=$((n + 1))
     done
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
     git switch --quiet -c "$branch" origin/main
-    trap 'git switch --quiet "$start"' EXIT
-    nix flake update {{inputs}} 2>&1 | tee /tmp/nixlab-update.log
+    trap 'git switch --quiet "$start"; rm -rf "$tmp"' EXIT
+    nix flake update {{inputs}}
     if git diff --quiet -- flake.lock; then
       echo "flake.lock is already up to date; no PR opened."
       git switch --quiet "$start"
@@ -99,11 +101,11 @@ update-pr *inputs:
     fi
     git add flake.lock
     git commit --quiet -m "flake.lock: update $date"
-    if out="$(nix build --no-link --print-out-paths ".#nixosConfigurations.$(hostname).config.system.build.toplevel" 2>/tmp/nixlab-build.log)"; then
+    if out="$(nix build --no-link --print-out-paths ".#nixosConfigurations.$(hostname).config.system.build.toplevel" 2>"$tmp/build.log")"; then
       nvd_out="$(nvd diff /run/current-system "$out" 2>&1)"
     else
       nvd_out="BUILD FAILED for $(hostname); see the CI run on this PR."
-      tail -n 20 /tmp/nixlab-build.log >&2
+      tail -n 20 "$tmp/build.log" >&2
     fi
     {
       echo "Manual flake input update."
@@ -123,6 +125,6 @@ update-pr *inputs:
       echo '```'
       echo
       echo "</details>"
-    } > /tmp/nixlab-pr-body.md
+    } > "$tmp/pr-body.md"
     git push --quiet -u origin "$branch"
-    gh pr create --base main --head "$branch" --title "flake.lock: update $date" --body-file /tmp/nixlab-pr-body.md
+    gh pr create --base main --head "$branch" --title "flake.lock: update $date" --body-file "$tmp/pr-body.md"

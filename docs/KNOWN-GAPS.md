@@ -245,9 +245,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-26 GitHub compromise equals fleet root
 
-- Evidence: every host runs `system.autoUpgrade` against `github:Aljam/nixlab/release` nightly. `release` is the newest `main` commit whose CI run passed. The `deploy` identity can rebuild hosts from `main`. Nothing verifies a commit signature or re-validates content between the repository and activation ([Security](SECURITY.md#trust-model)). The ruleset on `main` is not in the repository. Read from GitHub on 2026-12-04, it requires one status check (`Evaluate Nix checks`), no reviews and linear history, with no bypass actors ([Architecture](ARCHITECTURE.md#change-lifecycle)).
-- Impact: anyone able to push to `main`, or who steals a maintainer's GitHub session or token, controls root on all hosts within about a day. Merged [#932](https://github.com/aljam/nixlab/pull/932) adds auto-merge for the weekly lock update once the owner configures its credentials, which widens this if the required checks are weak.
-- Recommendation: require reviews and the `Evaluate Nix checks` status on `main`, restrict who can merge, require signed commits and hardware-backed authentication on the owner account, and keep the update bot's token narrowly scoped. These are GitHub settings and are not representable in the repository.
+- Evidence: every host runs `system.autoUpgrade` against `github:Aljam/nixlab/main` nightly (`modules/features/automatic-updates.nix`). There is no release branch: whatever is on `main` becomes the desired state of every host. The `deploy` identity can also rebuild hosts from the tip of `main`. Nothing verifies a commit signature or re-validates content between the repository and activation ([Security](SECURITY.md#trust-model)). The branch ruleset `Protect main` is configured in GitHub, not in this repository. It is temporarily disabled (read from GitHub on 2026-12-13), so no GitHub rule requires a pull request or a passing check before a commit lands on `main`. When it was last active it required the `Evaluate Nix checks` status, a pull request with no reviews and linear history, and had no bypass actors ([Architecture](ARCHITECTURE.md#change-lifecycle)).
+- Impact: anyone able to push to `main`, or who steals a maintainer's GitHub session or token, controls root on all hosts within about a day. Merged [#932](https://github.com/aljam/nixlab/pull/932) adds auto-merge for the weekly lock update once the owner configures its credentials, which widens this while the ruleset is off or its required checks are weak.
+- Recommendation: re-enable the ruleset, then require reviews and the `Evaluate Nix checks` status on `main`, require signed commits and hardware-backed authentication on the owner account, and keep the update bot's token narrowly scoped. These are GitHub settings and are not representable in the repository.
 
 ### KG-27 Deploy tooling gaps
 
@@ -263,7 +263,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 ### KG-29 Orphan modules and unregistered tests
 
 - Modules imported by no host: `pgadmin` and `restic-replication`. `alert-test` is used only by the `alert-delivery` VM test ([KG-20](#kg-20-alerts-that-cannot-fire)).
-- Test files not registered in `flake.nix`: `audit-runtime-validation` only. Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`.
+- Test files not registered in `flake.nix`: none. `audit-runtime-validation` was deleted because it asserted audit rules the module never defined. Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`.
 - Already removed on `main`: `nix-builder` ([#934](https://github.com/aljam/nixlab/pull/934)), `desktop-sync-monitoring`, `nix-hygiene`, `pawtunes`, `reboot-required` and its test ([#936](https://github.com/aljam/nixlab/pull/936)), the HAProxy dashboard module and its test ([#937](https://github.com/aljam/nixlab/pull/937)), `loki-firewall` and both `postgres-dump-verification` tests ([#938](https://github.com/aljam/nixlab/pull/938)), `qwen-inference` ([#921](https://github.com/aljam/nixlab/pull/921)), and the `mail-node` and `ai-node` roles ([#933](https://github.com/aljam/nixlab/pull/933)).
 - Pending: [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`.
 - Recommendation: decide whether `restic-replication` is meant to be enabled ([KG-04](#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)), then re-run the inventory in [Modules](MODULES.md).
@@ -340,7 +340,7 @@ Questions the repository cannot answer. Each needs a person or a host.
 
 | Question | Where | KG |
 |---|---|---|
-| Branch ruleset (read from the GitHub API on 2026-12-04): one required check, no reviews, no bypass. Allow auto-merge is off. | GitHub settings | KG-26, KG-32 |
+| Branch ruleset: was one required check, no reviews, no bypass (read 2026-12-04); read as disabled on 2026-12-13. Is auto-merge allowed in repository settings? | GitHub settings | KG-26, KG-32 |
 | Does `r730` have a `mediapool` pool? | Host | KG-03 |
 | Is the certificate always renewed before the 30-day window on `r820`? | Host and routine | KG-05 |
 | Do the two `r730` fan controllers conflict? | Host observation | KG-06 |

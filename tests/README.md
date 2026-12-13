@@ -36,7 +36,7 @@ nix build -L .#admin-isolation
 
 ## Unregistered files
 
-This file is in the directory but is not referenced by `flake.nix` on `main`, so nothing builds it: `audit-runtime-validation.nix`. Merged pull request [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline` and repaired its test. Pull requests [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937) and [#938](https://github.com/aljam/nixlab/pull/938) already removed five other unregistered files (`haproxy-observability.nix`, `loki-firewall.nix`, `postgres-dump-verification.nix`, `postgres-dump-verification-script.nix`, `reboot-required.nix`).
+No unregistered test files remain. `audit-runtime-validation.nix` was deleted: it asserted audit watch rules and `/usr/bin/sudo` that `modules/features/audit-logging.nix` never defines, so it could not have passed. Merged pull request [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline` and repaired its test. Pull requests [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937) and [#938](https://github.com/aljam/nixlab/pull/938) already removed five other unregistered files (`haproxy-observability.nix`, `loki-firewall.nix`, `postgres-dump-verification.nix`, `postgres-dump-verification-script.nix`, `reboot-required.nix`).
 
 ## Adding a test
 

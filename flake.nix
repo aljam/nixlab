@@ -286,12 +286,12 @@
           test = "admin-isolation";
         };
 
-        urbit-mcp = pkgs.callPackage ./pkgs/urbit-mcp { src = inputs.urbit-mcp; };
+        urbit-mcp = pkgs.callPackage ./modules/features/urbit-mcp.nix { src = inputs.urbit-mcp; };
       };
 
-      apps.${system} = import ./nix/apps.nix { inherit pkgs lib deployHosts; };
+      apps.${system} = import ./scripts/apps.nix { inherit pkgs lib deployHosts; };
 
-      checks.${system} = import ./nix/checks.nix {
+      checks.${system} = import ./tests/default.nix {
         inherit
           pkgs
           lib

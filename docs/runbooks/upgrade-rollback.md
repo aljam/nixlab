@@ -3,7 +3,7 @@
 Every host pulls `main` at 04:00 (`modules/features/automatic-updates.nix`). CI proves a commit evaluates and builds; it cannot prove the host still works. `modules/features/upgrade-rollback.nix` adds a health gate: if a critical service is down after a nightly upgrade, the host switches back to the system it ran before and refuses to apply the same revision again.
 
 - Module: `modules/features/upgrade-rollback.nix` (imported by every host through `roles/common.nix`, **disabled unless a host enables it**), logic in `upgrade-rollback.sh` (shellcheck-clean; installed as `nixlab-upgrade-rollback`).
-- Enabled on: **r820** only for now (canary). To roll out: add `modules.features.upgrade-rollback.enable = true;` to the host, one host per pull request.
+- Enabled on: the three servers, **r820**, **r730** and **r730xd**. The desktops (navi, oryx) stay off.
 - Tests: `tests/upgrade-rollback.nix` (shellcheck, wiring of `nixos-upgrade`, and the script against stubbed systemctl/nix-env/git).
 - Alert: `UpgradeCheckFailed` (`upgrade-rollback-rules.yml`), plus `SystemdUnitFailed` for `nixlab-upgrade-healthcheck.service`.
 
@@ -23,16 +23,30 @@ Every host pulls `main` at 04:00 (`modules/features/automatic-updates.nix`). CI 
 | Which switches can be rolled back? | Only ones started by `nixos-upgrade` | `prepare` is the only thing that sets the flag. A manual `deploy-rebuild` or `nixos-rebuild` never does, so an operator watching a deploy is never overruled. A switch during the settle wait cancels the check. |
 | Rollback target | The system recorded as healthy just before the upgrade | Not "the previous generation": a manual deploy in between would be skipped, and an already-broken host would "roll back" to its broken state. |
 | Loops | None possible | The bad commit is recorded, the gate skips it until `main` moves, and the flag is cleared before the switch. Rolling back clears the flag; the next 04:00 run skips. A stale flag (over 24 h) is ignored. |
-| Which hosts | Servers are the point (nobody is watching at 04:00); r820 first | One host per PR (`AGENTS.md`), and r820 is the lightest. Desktops are better left off: Allen is there and can pick a generation at the boot menu, and switching a running Hyprland or KDE session is riskier than a server. Navi's Secure Boot works with a rollback (it is a normal switch). |
+| Which hosts | The servers: r820 first, then r730 and r730xd | Nobody is watching a server at 04:00. Desktops are better left off: Allen is there and can pick a generation at the boot menu, and switching a running Hyprland or KDE session is riskier than a server. Navi's Secure Boot works with a rollback (it is a normal switch). |
 | What counts as unhealthy | A critical unit not active at the end of the timeout | Not "any failed unit": a flaky backup timer must not undo an upgrade. |
 | Kernel panic or boot loop | Not handled here | That is the hardware watchdog's job; the generation still boots from the menu. |
 
 ## Critical units
 
-The default is derived from what the host runs: `sshd`, `tailscaled`, PostgreSQL, Forgejo, Synapse, Prometheus, nginx, Grafana, Loki, Vaultwarden, Jellyfin, and `upsmon`/`upsd`. For r820 that is `sshd`, `postgresql`, `forgejo`, `upsmon`, `upsd`. Add one with a second definition in the host file, or replace the list with `lib.mkForce`:
+The default is derived from what the host runs: `sshd`, `tailscaled`, PostgreSQL, Forgejo, Synapse, Prometheus, nginx, Grafana, Loki, Vaultwarden, Jellyfin, and `upsmon`/`upsd`. For r820 that is `sshd`, `postgresql`, `forgejo`, `upsmon`, `upsd`. A host that sets `criticalUnits` replaces the derived list, so it repeats what it keeps:
+
+| Host | Critical units | Why |
+|---|---|---|
+| r820 | `sshd`, `postgresql`, `forgejo`, `upsmon`, `upsd` (derived) | Access, the Matrix and PeerTube databases, the git mirror, the UPS primary |
+| r730 | `sshd`, `upsmon`, `qwen-inference`, `gpu-fan-control` | Access, the UPS shutdown, the inference server, and the fan control that keeps the P40s cool. `inkling-inference` is disabled |
+| r730xd | `sshd`, `upsmon`, `matrix-synapse`, `prometheus`, `nginx`, `grafana`, `loki`, `vaultwarden`, `jellyfin`, `alertmanager`, `ntfy-alert-relay`, `peertube`, `redis-peertube`, `podman-livekit`, `podman-lk-jwt-service` | Access, the UPS shutdown, Matrix and its calls, monitoring and alert delivery, logs, passwords, PeerTube, media playback. Left out: `minecraft-server-fabric` (crash-loops, never initialised) and the media stack (servarr, downloaders, radio, urbit, homepage), whose failure does not mean the upgrade broke the host |
+
+All three use the default 180 s settle and 600 s timeout. On r730 a model load keeps `qwen-inference` active (it is `Type = simple`, active as soon as the process starts), so it needs no extra time. If a unit is slow to come up after a switch, raise `settleSeconds` or `timeoutSeconds` on that host.
+
+Example of a host list:
 
 ```nix
-modules.features.upgrade-rollback.criticalUnits = [ "qwen-inference.service" ];
+modules.features.upgrade-rollback.criticalUnits = [
+  "sshd.service"
+  "upsmon.service"
+  "qwen-inference.service"
+];
 ```
 
 A name that is not a service on the host fails the build (a typo would roll back every upgrade). Do not list oneshots that exit.

@@ -118,7 +118,7 @@ If a generation causes a regression, roll back on the host:
 sudo nixos-rebuild switch --rollback     # activates the previous system generation
 ```
 
-Hosts with `modules.features.upgrade-rollback` enabled (r820) roll a bad nightly upgrade back automatically and skip the bad revision until `main` moves ([runbook](runbooks/upgrade-rollback.md)).
+Hosts with `modules.features.upgrade-rollback` enabled (the servers) roll a bad nightly upgrade back automatically and skip the bad revision until `main` moves ([runbook](runbooks/upgrade-rollback.md)).
 
 This undoes the configuration, not state: database migrations, ZFS changes and files written by services remain. A rollback is also overwritten by the next nightly upgrade, which pulls `main` again. Revert or fix `main` first, or the problem returns the next night ([Deployment](DEPLOYMENT.md#roll-back)).
 

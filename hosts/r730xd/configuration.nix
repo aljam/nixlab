@@ -165,6 +165,33 @@ in
 
   services.nixlab.grafana.lokiUrl = "http://${config.networking.fleet.r730xd.ip}:3100";
 
+  # Rollback of a bad nightly upgrade (modules/features/upgrade-rollback.nix).
+  # Setting criticalUnits replaces the derived list, so it is repeated here
+  # together with the services it misses. minecraft-server-fabric is left
+  # out on purpose: it crash-loops because the server was never initialised.
+  # The media stack (servarr, downloaders, radio, urbit) is left out too: a
+  # failure there does not mean the upgrade broke the host.
+  modules.features.upgrade-rollback = {
+    enable = true;
+    criticalUnits = [
+      "sshd.service"
+      "upsmon.service"
+      "matrix-synapse.service"
+      "prometheus.service"
+      "nginx.service"
+      "grafana.service"
+      "loki.service"
+      "vaultwarden.service"
+      "jellyfin.service"
+      "alertmanager.service"
+      "ntfy-alert-relay.service"
+      "peertube.service"
+      "redis-peertube.service"
+      "podman-livekit.service"
+      "podman-lk-jwt-service.service"
+    ];
+  };
+
   modules.features.sanoid = {
     enable = true;
 

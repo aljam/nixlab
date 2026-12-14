@@ -10,6 +10,12 @@
 # Password authentication, empty passwords, direct root login, interactive
 # keyboard authentication, and X11, TCP, and agent forwarding are disabled.
 #
+# Port 22 is open only to the sources in
+# `networking.sshAllowedSources`: the home LAN (192.168.1.0/24) and the
+# Tailscale range (100.64.0.0/10), which is where SSH from navi and oryx
+# arrives. On desktops, tailscaled's own ts-input chain also accepts
+# everything on tailscale0. Recovery is the console.
+#
 # Fail2ban constrains repeated key probing, connection abuse, and noisy
 # authentication attempts. It is not a password-brute-force control because
 # password authentication is disabled.
@@ -19,9 +25,15 @@
   ...
 }:
 
+let
+  sshAllowedSources = config.networking.sshAllowedSources;
+  sshAllowedSource = lib.concatStringsSep "," sshAllowedSources;
+in
 {
   services.openssh = {
     enable = true;
+    # Opened below for sshAllowedSource only.
+    openFirewall = false;
     settings = {
       PasswordAuthentication = false;
       PermitEmptyPasswords = false;
@@ -82,6 +94,17 @@
       };
     };
   };
+
+  # Servers use nftables. Desktops use iptables, which ignores
+  # extraInputRules, so they get the same rule through extraCommands.
+  networking.firewall.extraInputRules = lib.mkIf (config.networking.firewall.backend == "nftables") ''
+    ip saddr { ${sshAllowedSource} } tcp dport 22 accept comment "SSH from home LAN and Tailscale"
+  '';
+  networking.firewall.extraCommands = lib.mkIf (config.networking.firewall.backend == "iptables") ''
+    ${lib.concatMapStringsSep "\n" (
+      s: "iptables -A nixos-fw -p tcp -s ${s} --dport 22 -j nixos-fw-accept"
+    ) sshAllowedSources}
+  '';
 
   users.mutableUsers = false;
 

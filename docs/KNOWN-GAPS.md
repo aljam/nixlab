@@ -220,10 +220,10 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-22 SSH reachable from any source
 
-- Evidence: the firewall rule for 22/tcp has no `ip saddr`. `services.openssh.openFirewall` is at its default ([Security](SECURITY.md#access-control)).
+- Evidence: `modules/features/ssh.nix` sets `services.openssh.openFirewall = false` and accepts 22/tcp only from `networking.sshAllowedSources`, `192.168.1.0/24` and `100.64.0.0/10` (nftables rule on servers, iptables rules on desktops), and the deploy key carries `from="192.168.1.0/24,100.64.0.0/10"` ([Security](SECURITY.md#access-control)).
 - Mitigations in the repository: key-only authentication, `MaxAuthTries = 3`, fail2ban, AllowGroups restricted to `wheel` and `deploy`.
-- Impact: a vulnerable sshd is reachable from the whole LAN.
-- Recommendation: restrict by source to the LAN management range or to Tailscale, keeping console access as the recovery path.
+- Impact: a vulnerable sshd is now reachable only from the home LAN and the Tailscale range, plus `tailscale0` on desktops, where tailscaled accepts traffic itself.
+- Recommendation: done as recommended, keeping console access as the recovery path.
 
 ### KG-23 Tailscale policy is undocumented
 
@@ -326,6 +326,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 - Evidence: neither `hosts/navi/hardware-configuration.nix` nor `hosts/oryx/hardware-configuration.nix` declares LUKS. Both mount Btrfs and a vfat boot partition, and use a plain swap partition (`swapDevices` with a `by-uuid` device). Lanzaboote Secure Boot protects the boot chain, not the data ([Secure Boot](runbooks/secure-boot.md)).
 - Impact: anyone holding a desktop disk can read `/home`. The local Restic repository of the `/home` backup sits on the same disk, so it is exposed too. `oryx` is a laptop, so loss or theft is the realistic case. Hibernation is not configured (no resume device), which is the safe state while swap is unencrypted: a hibernation image would write memory, secrets included, to the clear.
 - Recommendation: encrypt the disks at the next reinstall and put swap inside the encrypted volume. Converting an existing Btrfs install in place is not a repository change. This is a recommendation, not a decision.
+- How-to: start with `oryx`, the laptop. Follow the [LUKS migration runbook](runbooks/luks-migration.md): prove a Restic restore from a copy that is not on the disk, reinstall with LUKS on root and swap inside it, enroll the disk key in the TPM only after Secure Boot is in user mode (`systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7`), keep a recovery passphrase offline, then restore `/home`. Keep the old disk until the new install has run a backup. `navi` second.
 
 ### KG-39 Hyprland idle lock is not enabled
 

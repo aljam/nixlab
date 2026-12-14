@@ -7,9 +7,13 @@
 #   to the Kanidm login.
 # - Every hostname signs in through the portal hostname (Homepage), so the
 #   Kanidm client has one redirect URL. The cookie is set for the whole domain.
-# - The apps keep their own login. /api stays open on the apps (not on the
-#   portal), because it needs the app's API key anyway and phone apps and
-#   Homepage widgets cannot follow a browser login.
+# - The *arr apps and Bazarr behind it have their own login turned off, so
+#   Kanidm is the only login on the public hostnames. Anyone who reaches the
+#   apps' ports directly on the LAN skips every login. Homepage's password
+#   gate is turned off in homepage.nix while it is behind forward auth.
+# - /api stays open on the apps (not on the portal), because it needs the
+#   app's API key anyway and phone apps and Homepage widgets cannot follow a
+#   browser login.
 {
   config,
   lib,
@@ -76,6 +80,14 @@ in
       oauth2-proxy-client-secret = secret "oauth2-proxy-client-secret" ../../secrets/monitoring.yaml;
       oauth2-proxy-cookie-secret = secret "oauth2-proxy-cookie-secret" ../../secrets/media.yaml;
     };
+
+    # Servarr reads SONARR__AUTH__METHOD and friends; env vars win over config.xml.
+    services.sonarr.settings.auth.method = lib.mkIf (cfg.upstreams ? sonarr) "External";
+    services.radarr.settings.auth.method = lib.mkIf (cfg.upstreams ? radarr) "External";
+    services.prowlarr.settings.auth.method = lib.mkIf (cfg.upstreams ? prowlarr) "External";
+    services.lidarr.settings.auth.method = lib.mkIf (cfg.upstreams ? lidarr) "External";
+    # Bazarr reads DYNACONF_AUTH__TYPE; null is its "no authentication".
+    services.bazarr.settings.auth.type = lib.mkIf (cfg.upstreams ? bazarr) null;
 
     services.oauth2-proxy = {
       enable = true;

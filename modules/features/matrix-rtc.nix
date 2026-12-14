@@ -6,6 +6,10 @@
 # - The RTC TCP port and UDP media range are published directly because WebRTC
 #   clients need them; they are intentionally outside the HAProxy model.
 # - `livekit-jwt-env` supplies the shared LiveKit API secret to both containers.
+# - lk-jwt-service >= 0.11.0 only runs as a Matrix application service. Synapse
+#   (same host, see `matrix-synapse.nix`) loads a registration file rendered
+#   from sops, and the container gets the same two tokens as environment
+#   variables. See https://github.com/element-hq/lk-jwt-service/blob/main/docs/deployment.md
 # - LiveKit state is ephemeral; no persistent volume is declared.
 {
   config,
@@ -18,6 +22,9 @@ let
   rtcDomain = "rtc.${config.networking.myDomain}";
 
   hostIp = config.networking.servicesBindAddress;
+
+  # Synapse's `server_name` (the domain part of user IDs), not a hostname.
+  matrixServerName = config.services.matrix-synapse.settings.server_name;
 
   livekitConfig = pkgs.writeText "livekit.yaml" ''
     port: 7880
@@ -81,7 +88,89 @@ in
         "lk-jwt-service.service"
       ];
     };
+
+    # Application service tokens shared by Synapse and lk-jwt-service. Generate
+    # each with `openssl rand -hex 32`. They are only read by sops-nix when it
+    # renders the two templates below.
+    livekit-as-token = mkSecret {
+      name = "livekit-as-token";
+      sopsFile = ../../secrets/matrix.yaml;
+      owner = "matrix-synapse";
+      group = "matrix-synapse";
+      restartUnits = [
+        "matrix-synapse.service"
+        "podman-lk-jwt-service.service"
+      ];
+    };
+
+    livekit-hs-token = mkSecret {
+      name = "livekit-hs-token";
+      sopsFile = ../../secrets/matrix.yaml;
+      owner = "matrix-synapse";
+      group = "matrix-synapse";
+      restartUnits = [
+        "matrix-synapse.service"
+        "podman-lk-jwt-service.service"
+      ];
+    };
   };
+
+  sops.templates = {
+    # Application service registration, loaded by Synapse. `url` is null
+    # because lk-jwt-service needs no room events. Requests under
+    # /_matrix/{client,federation}/*/rtc/livekit/* are proxied to the service
+    # on the host's published port.
+    lk-jwt-service-registration = {
+      owner = "matrix-synapse";
+      group = "matrix-synapse";
+      mode = "0400";
+      restartUnits = [ "matrix-synapse.service" ];
+      content = ''
+        id: lk-jwt-service
+        as_token: "${config.sops.placeholder.livekit-as-token}"
+        hs_token: "${config.sops.placeholder.livekit-hs-token}"
+        sender_localpart: _lk_jwt_service
+        namespaces:
+          users:
+            - exclusive: false
+              regex: ".*"
+        url: null
+        io.element.msc4502.scopes: ["urn:matrix:client:io.element.msc4502:rooms:is_joined"]
+        io.element.msc4512.proxy_prefix: "rtc/livekit"
+        io.element.msc4512.proxy_url: "http://${hostIp}:8081"
+      '';
+    };
+
+    # The same two tokens for the container (read by podman as root).
+    lk-jwt-service-as-env = {
+      owner = "root";
+      group = "root";
+      mode = "0400";
+      restartUnits = [ "podman-lk-jwt-service.service" ];
+      content = ''
+        LIVEKIT_AS_TOKEN=${config.sops.placeholder.livekit-as-token}
+        LIVEKIT_HS_TOKEN=${config.sops.placeholder.livekit-hs-token}
+      '';
+    };
+  };
+
+  # Register lk-jwt-service with the Synapse that runs on this host and enable
+  # the MSC4502 (membership look-ups) and MSC4512 (/rtc/livekit proxying)
+  # features the registration relies on.
+  services.matrix-synapse.settings = {
+    app_service_config_files = [ config.sops.templates.lk-jwt-service-registration.path ];
+    experimental_features = {
+      msc4502_enabled = true;
+      msc4512_enabled = true;
+    };
+  };
+
+  assertions = [
+    {
+      assertion = config.services.matrix-synapse.enable;
+      message = "matrix-rtc.nix registers lk-jwt-service with Synapse, so services.matrix-synapse must be enabled on the same host.";
+    }
+  ];
 
   virtualisation.oci-containers.containers = {
     livekit = {
@@ -118,8 +207,13 @@ in
         LIVEKIT_JWT_BIND = ":8081";
         LIVEKIT_URL = "wss://${rtcDomain}";
         LIVEKIT_KEY = "matrixrtc";
+        # Required since 0.11.0 (application service mode only).
+        LIVEKIT_HS_SERVER_NAME = matrixServerName;
       };
-      environmentFiles = [ config.sops.secrets.livekit-jwt-env.path ];
+      environmentFiles = [
+        config.sops.secrets.livekit-jwt-env.path
+        config.sops.templates.lk-jwt-service-as-env.path
+      ];
       extraOptions = containerRuntimeOptions ++ [
         "--add-host=matrix.derezzed.info:${config.networking.fleet.proxy.ip}"
         "--cpus=0.5"

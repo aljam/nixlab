@@ -26,6 +26,21 @@ let
   # Kanidm (kanidm.nix) sends group names as SPNs: group@auth.<domain>.
   kanidm = fqdn "auth";
 
+  # nginx sees plain HTTP from HAProxy, so $scheme is http. Everything here is
+  # only reached through the HTTPS frontend: tell oauth2-proxy and the apps
+  # that the browser used https. These lines come before the ones the nginx
+  # modules add (X-Scheme $scheme and the recommended headers with
+  # X-Forwarded-Proto $scheme). nginx sends both, and Go reads the first.
+  httpsHeaders = ''
+    proxy_set_header X-Scheme https;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Auth-Request-Redirect https://$host$request_uri;
+  '';
+  httpsLocations = [
+    "/oauth2/"
+    "= /oauth2/auth"
+  ];
+
   secret =
     name: sopsFile:
     mkSecret {
@@ -105,18 +120,33 @@ in
               inherit port;
             }
           ];
-          locations = {
-            "/" = {
-              inherit proxyPass;
-              proxyWebsockets = true;
+          locations =
+            lib.genAttrs httpsLocations (_: {
+              extraConfig = httpsHeaders;
+            })
+            // {
+              "/" = {
+                inherit proxyPass;
+                proxyWebsockets = true;
+                extraConfig = httpsHeaders;
+              };
+              # The module sends people to sign in with rd=$scheme://...; use https.
+              "@redirectToAuth2ProxyLogin".return =
+                lib.mkForce "307 https://${portal}/oauth2/start?rd=https://$host$request_uri";
+            }
+            // lib.optionalAttrs (name != cfg.portal) {
+              "/api" = {
+                inherit proxyPass;
+                extraConfig = "auth_request off;\n" + httpsHeaders;
+              };
             };
-          }
-          // lib.optionalAttrs (name != cfg.portal) {
-            "/api" = {
-              inherit proxyPass;
-              extraConfig = "auth_request off;";
-            };
-          };
+          # oauth2-proxy's callback sets large cookies (ID and refresh tokens),
+          # which overflow nginx's default 4k/8k proxy buffers (502).
+          extraConfig = ''
+            proxy_buffer_size 16k;
+            proxy_buffers 8 16k;
+            proxy_busy_buffers_size 32k;
+          '';
         }
       ) cfg.upstreams;
     };

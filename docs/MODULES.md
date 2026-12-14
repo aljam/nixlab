@@ -110,6 +110,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `upgrade-rollback.nix`, `upgrade-rollback.sh` | Health gate around the nightly upgrade: if a critical unit is down afterwards, the host switches back to the last known-good system and skips that revision until `main` moves. Imported everywhere, enabled on the servers r820, r730 and r730xd. [`runbooks/upgrade-rollback.md`](runbooks/upgrade-rollback.md) |
 | `kanidm.nix` | Kanidm single sign-on (OIDC provider) on `servicesBindAddress`, port 8443 (HTTPS with a self-signed backend certificate), `auth.derezzed.info` through HAProxy. Groups, the `aljam` person and the Grafana and Jellyfin OAuth2 clients are provisioned declaratively. Imported by r820. [`runbooks/sso.md`](runbooks/sso.md) |
 | `forgejo.nix` | Private Forgejo on `servicesBindAddress`, port 3000, with an automatic pull mirror of the GitHub repository. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md) |
+| `forgejo-runner.nix` | One Forgejo Actions runner (host mode, one job at a time) that runs `.forgejo/workflows/ci.yml` on the mirror. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md#actions-runner-ci-on-r820) |
 | `matrix-synapse.nix`, `matrix-rtc.nix` | Matrix homeserver, and LiveKit plus JWT service in Podman |
 | `peertube.nix` | PeerTube with local Redis; database on r820 |
 | `radio.nix`, `radio-visualizer.nix` | Icecast and Liquidsoap; visualizer page. See [`radio/`](radio/) |

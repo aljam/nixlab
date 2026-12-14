@@ -10,25 +10,26 @@ Kanidm on r820 is the OIDC provider for the homelab. Phase 1 covers Grafana. The
 
 ## Secrets to create
 
-Two new files. Create and encrypt them on the branch before merging, or activation fails on r820 and r730xd. Use hex values (letters and digits only).
+One new file, plus one new key in the existing `secrets/monitoring.yaml`, which aljam, r730, r730xd and r820 can decrypt. Both hosts that need the Grafana client secret, Grafana on r730xd and Kanidm on r820, can already read `monitoring.yaml`. Create and change them on the branch before merging, or activation fails on r820 and r730xd. Use hex values (letters and digits only).
 
 | File | Recipients | Keys |
 |---|---|---|
-| `secrets/kanidm.yaml` | aljam, r820 | `kanidm-admin-password`, `kanidm-idm-admin-password`, `kanidm-jellyfin-client-secret` |
-| `secrets/grafana-oidc.yaml` | aljam, r730xd, r820 | `grafana-oidc-client-secret` |
+| `secrets/kanidm.yaml` (new) | aljam, r820 | `kanidm-admin-password`, `kanidm-idm-admin-password`, `kanidm-jellyfin-client-secret` |
+| `secrets/monitoring.yaml` (existing) | aljam, r730, r730xd, r820 | add `grafana-oidc-client-secret` |
 
 ```fish
 for k in kanidm-admin-password kanidm-idm-admin-password kanidm-jellyfin-client-secret
     echo "$k: "(openssl rand -hex 32)
 end > secrets/kanidm.yaml
-echo "grafana-oidc-client-secret: "(openssl rand -hex 32) > secrets/grafana-oidc.yaml
 sops --encrypt --in-place secrets/kanidm.yaml
-sops --encrypt --in-place secrets/grafana-oidc.yaml
 head -3 secrets/kanidm.yaml          # must show ENC[...] values, not plain hex
-git add secrets/kanidm.yaml secrets/grafana-oidc.yaml
+
+openssl rand -hex 32                 # copy the output
+sops secrets/monitoring.yaml         # add one top-level line: grafana-oidc-client-secret: <the value>
+git add secrets/kanidm.yaml secrets/monitoring.yaml
 ```
 
-(Or `sops secrets/kanidm.yaml` and type the lines by hand.) Save the `admin` and `idm_admin` passwords in Vaultwarden. The Jellyfin value is pasted into the Jellyfin plugin later; `sops -d secrets/kanidm.yaml` shows it.
+(Or `sops secrets/kanidm.yaml` and type the three lines by hand.) Save the `admin` and `idm_admin` passwords in Vaultwarden. The Jellyfin value is pasted into the Jellyfin plugin later; `sops -d secrets/kanidm.yaml` shows it.
 
 ## pfSense (not managed here)
 
@@ -113,7 +114,7 @@ Grafana needs a mail address on every person.
 ## Adding an OIDC client
 
 1. Add a group and, under `provision.systems.oauth2`, a client: `displayName`, `originUrl` (the exact redirect URL(s) the app uses), `originLanding`, `basicSecretFile` and `scopeMaps.<group> = [ "openid" "profile" "email" "groups" ]`. Add `preferShortUsername = true` if the app should see `alice` instead of `alice@auth.derezzed.info`.
-2. Add the secret: a new key in `secrets/kanidm.yaml` if only Kanidm needs it (the app's value is pasted into its UI), or a new file readable by r820 and the app's host when NixOS configures the app, following `grafana-oidc.yaml` (`.sops.yaml`, `scripts/sops_policy.py`, `sopsApprovedFiles` in `modules/features/sops.nix`, `sopsExpectedOwners` in `security-policy.nix` and `docs/SECRETS.md`).
+2. Add the secret: a new key in `secrets/kanidm.yaml` if only Kanidm needs it (the app's value is pasted into its UI), or a new file readable by r820 and the app's host when NixOS configures the app, as `monitoring.yaml` does for Grafana (`.sops.yaml`, `scripts/sops_policy.py`, `sopsApprovedFiles` in `modules/features/sops.nix`, `sopsExpectedOwners` in `security-policy.nix` and `docs/SECRETS.md`).
 3. Configure the app with: issuer/discovery `https://auth.derezzed.info/oauth2/openid/<client>/.well-known/openid-configuration`, authorize `https://auth.derezzed.info/ui/oauth2`, token `https://auth.derezzed.info/oauth2/token`, userinfo `https://auth.derezzed.info/oauth2/openid/<client>/userinfo`, client ID `<client>`. Kanidm enforces PKCE; only for an app that cannot do it, set `allowInsecureClientDisablePkce = true`.
 
 Per-app notes are in the upstream [Kanidm OAuth2 examples](https://kanidm.github.io/kanidm/stable/integrations/oauth2/examples.html).

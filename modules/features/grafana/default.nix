@@ -58,7 +58,7 @@ in
   config = {
     sops.secrets."grafana-oidc-client-secret" = lib.mkIf (kanidmUrl != null) (mkSecret {
       name = "grafana-oidc-client-secret";
-      sopsFile = ../../../secrets/grafana-oidc.yaml;
+      sopsFile = ../../../secrets/monitoring.yaml;
       owner = "grafana";
       group = "grafana";
       restartUnits = [ "grafana.service" ];

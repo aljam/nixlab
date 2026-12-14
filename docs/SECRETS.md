@@ -64,16 +64,15 @@ Source: `.sops.yaml` creation rules, which `sopsApprovedFiles` in `modules/featu
 | `secrets/common.yaml` | yes | yes | yes | yes | yes | User password, OpenCode and Inkling credentials |
 | `secrets/nas.yaml` | yes | yes | no | no | no | NAS credentials (desktops mount the NAS) |
 | `secrets/backups.yaml` | yes | yes | no | yes | yes | Restic repository password; replication password |
-| `secrets/monitoring.yaml` | no | no | yes | yes | yes | Grafana, Alertmanager relay URL |
+| `secrets/monitoring.yaml` | no | no | yes | yes | yes | Grafana, Alertmanager relay URL, Grafana's Kanidm OAuth2 client secret (Grafana on r730xd, Kanidm on r820) |
 | `secrets/matrix.yaml` | no | no | no | yes | yes | Matrix, LiveKit and CA material |
 | `secrets/vaultwarden.yaml` | no | no | no | yes | yes | Vaultwarden admin token |
 | `secrets/acme.yaml` | no | no | no | no | yes | Certificate material for the mail stack (only consumer is the removed mail stack) |
 | `secrets/media.yaml` | no | no | no | yes | no | Radarr API key for Recyclarr (the consumer is disabled on `main`) |
 | `secrets/radio.yaml` | no | no | no | yes | no | Icecast passwords |
 | `secrets/peertube.yaml` | no | no | no | yes | no | PeerTube secrets and database password |
-| `secrets/forgejo.yaml` | no | no | no | no | yes | Forgejo admin password (r820) |
+| `secrets/forgejo.yaml` | no | no | no | no | yes | Forgejo admin password and Actions runner secret (r820) |
 | `secrets/kanidm.yaml` | no | no | no | no | yes | Kanidm `admin` and `idm_admin` passwords, Jellyfin OAuth2 client secret (r820) |
-| `secrets/grafana-oidc.yaml` | no | no | no | yes | yes | Grafana's Kanidm OAuth2 client secret: Kanidm (r820) sets it, Grafana (r730xd) sends it |
 | `secrets/ups.yaml` | no | no | yes | yes | yes | NUT passwords for the rack UPS (r820 primary; r730 and r730xd secondaries) |
 
 Recipient lists are public keys and are safe to document. The key values are not reproduced here.
@@ -100,8 +99,9 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | `vaultwarden-admin-token` | `vaultwarden.yaml` | `vaultwarden` | `vaultwarden.service` | r730xd |
 | `forgejo-admin-password` | `forgejo.yaml` | `forgejo` | `forgejo-bootstrap.service` | r820 |
 | `kanidm-admin-password`, `kanidm-idm-admin-password`, `kanidm-jellyfin-client-secret` | `kanidm.yaml` | `kanidm` | `kanidm.service` | r820 |
-| `kanidm-grafana-client-secret` | `grafana-oidc.yaml` (key `grafana-oidc-client-secret`) | `kanidm` | `kanidm.service` | r820 |
-| `grafana-oidc-client-secret` | `grafana-oidc.yaml` | `grafana` | `grafana.service` | r730xd |
+| `kanidm-grafana-client-secret` | `monitoring.yaml` (key `grafana-oidc-client-secret`) | `kanidm` | `kanidm.service` | r820 |
+| `grafana-oidc-client-secret` | `monitoring.yaml` | `grafana` | `grafana.service` | r730xd |
+| `forgejo-runner-secret` | `forgejo.yaml` | `forgejo` | `forgejo-bootstrap.service`, `forgejo-runner-r820.service` | r820 |
 | `ups-primary-password` | `ups.yaml` | `nutmon` | `upsd.service`, `upsmon.service` | r820 |
 | `ups-secondary-password` | `ups.yaml` | `nutmon` | `upsmon.service` (and `upsd.service` on r820) | r820, r730, r730xd |
 | `peertube-secrets`, `peertube-db-password` | `peertube.yaml` | `peertube` | `peertube.service` | r730xd |

@@ -31,6 +31,32 @@ sops secrets/forgejo.yaml     # new file: add one top-level line: forgejo-admin-
 
 Use a letters-and-digits value such as hex. Save the same value in Vaultwarden to sign in at `https://git.derezzed.info` as `aljam`.
 
+## Actions runner (CI on r820)
+
+`modules/features/forgejo-runner.nix` runs one Forgejo Actions runner on r820, enabled in `hosts/r820/configuration.nix`. It runs `.forgejo/workflows/ci.yml` for the mirror: a `nix fmt` check and an evaluation of r820 and r730xd (nothing is built). Forgejo ignores `.github/workflows` when a repository has a `.forgejo/workflows` directory, so the GitHub security workflows never run on the mirror, and the workflow uses no secrets and no third-party actions.
+
+- **How jobs run:** label `nixos:host`, capacity 1, one job at a time. Jobs run directly on r820 as the user `forgejo-runner` (in the `users` group, which `nix.settings.allowed-users` requires) and build through the Nix daemon. There are no containers. The unit is limited to 8 GB of memory and 400% CPU, uses the repository's systemd hardening baseline, and opens no listening port (the act cache server is off).
+- **Registration:** `forgejo-bootstrap` enables Actions on the mirror and registers the runner for `aljam/nixlab` only, with Forgejo's shared-secret method. The secret reaches it on stdin (never argv) as a systemd credential; the runner reads the same secret as its token. When the mirror syncs a new commit on `main`, Forgejo runs the workflow.
+- **Secret:** `forgejo-runner-secret`, a second key in `secrets/forgejo.yaml` next to the admin password. Add it before merging, or r820 cannot decrypt it at activation. It must be 40 hex characters that start with `a3f1c90e5b7d2468` (those 16 characters are the runner's identifier; the runner's UUID in `forgejo-runner.nix` is their hex encoding, and bootstrap fails with a clear message if they do not match). In fish:
+
+```fish
+echo a3f1c90e5b7d2468(openssl rand -hex 12)    # 40 characters; copy the output
+sops secrets/forgejo.yaml                      # add a line: forgejo-runner-secret: <the value>
+```
+
+- **Rotate:** keep the first 16 characters and change the last 24, edit the sops file and deploy. Bootstrap re-registers and both units restart.
+- **Verify after a deploy:**
+
+```bash
+systemctl status forgejo-bootstrap forgejo-runner-r820
+journalctl -u forgejo-bootstrap -n 30 --no-pager      # "Registering runner r820 ..."
+journalctl -u forgejo-runner-r820 -n 30 --no-pager    # "declared successfully"
+```
+
+  In the web UI the runner appears (idle) under `aljam/nixlab` → Settings → Actions → Runners. Run the workflow by hand from the repository's Actions tab ("Run workflow"), or wait for the next mirror sync of `main`.
+- **Jobs fetch the commit** from `https://git.derezzed.info` (the Forgejo `ROOT_URL`), so r820 must resolve that name and trust its certificate (the pfSense DNS record and HAProxy backend from [pfSense and DNS](#pfsense-and-dns-not-managed-here) are needed, and the pfSense CA is installed on the servers).
+- **Failures** show up as `SystemdUnitFailed` for the units above. A failing job is not an alert; it shows in the Forgejo Actions tab only.
+
 ## Backups
 
 `services.forgejo.dump` writes a consistent archive (database, repositories, configuration) to `/var/lib/forgejo/dump` at 01:30 and tmpfiles deletes archives older than three days. The restic job `forgejo` backs that directory up at 02:15 into its own repository `/var/lib/restic-backup/forgejo-repo`, with the usual verify and restore-test timers and the `ResticBackupFailed` and `ResticBackupStale` alerts. A failed `forgejo-bootstrap` is reported by `SystemdUnitFailed`. The restic repository is on r820 itself like every other one (see [Backups](../BACKUPS.md)); the mirror's real source of truth is GitHub.

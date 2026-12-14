@@ -72,7 +72,7 @@ in
       # The same key that Grafana reads on r730xd.
       kanidm-grafana-client-secret = kanidmSecret {
         name = "kanidm-grafana-client-secret";
-        sopsFile = ../../secrets/grafana-oidc.yaml;
+        sopsFile = ../../secrets/monitoring.yaml;
         key = "grafana-oidc-client-secret";
       };
     };

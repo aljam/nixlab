@@ -73,7 +73,7 @@ Consequences:
 - Adding a user to `wheel` grants SSH access and sudo together. There is no way to grant one without the other with the current module.
 - A non-administrative automation account would need an additional group in `AllowGroups`. The repository has none ([Security](SECURITY.md#deployment-access) for the `deploy` pattern).
 - Because direct root login is off, remote activation uses the `deploy` user or a wheel user ([Deployment](DEPLOYMENT.md#two-delivery-paths)).
-- SSH is reachable from any source address on the LAN; there is no source restriction ([KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source)).
+- SSH is reachable only from `192.168.1.0/24` and `100.64.0.0/10` ([KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source)).
 
 ## SSH key hygiene
 

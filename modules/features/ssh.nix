@@ -101,7 +101,9 @@ in
     ip saddr { ${sshAllowedSource} } tcp dport 22 accept comment "SSH from home LAN and Tailscale"
   '';
   networking.firewall.extraCommands = lib.mkIf (config.networking.firewall.backend == "iptables") ''
-    ${lib.concatMapStringsSep "\n" (s: "iptables -A nixos-fw -p tcp -s ${s} --dport 22 -j nixos-fw-accept") sshAllowedSources}
+    ${lib.concatMapStringsSep "\n" (
+      s: "iptables -A nixos-fw -p tcp -s ${s} --dport 22 -j nixos-fw-accept"
+    ) sshAllowedSources}
   '';
 
   users.mutableUsers = false;

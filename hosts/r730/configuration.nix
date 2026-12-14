@@ -64,6 +64,22 @@
     allowedClients = [ "192.168.1.1" ];
   };
 
+  # Rollback of a bad nightly upgrade (modules/features/upgrade-rollback.nix).
+  # Setting criticalUnits replaces the derived list, so sshd and upsmon are
+  # repeated here. qwen-inference is the inference server this host exists
+  # for, and gpu-fan-control keeps the P40s cool while it runs. inkling is
+  # disabled. A model load keeps the unit active, so the default settle and
+  # timeout are enough.
+  modules.features.upgrade-rollback = {
+    enable = true;
+    criticalUnits = [
+      "sshd.service"
+      "upsmon.service"
+      "qwen-inference.service"
+      "gpu-fan-control.service"
+    ];
+  };
+
   modules.features.qwenInference = {
     enable = true;
     allowedClients = [ "192.168.1.1" ];

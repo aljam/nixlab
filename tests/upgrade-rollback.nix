@@ -25,6 +25,12 @@ let
       ++ problem (lib.elem "nixlab-upgrade-healthcheck.service" upgrade.unitConfig.OnSuccess) "no check after a successful upgrade"
       ++ problem (lib.elem "nixlab-upgrade-healthcheck.service" upgrade.unitConfig.OnFailure) "no check after a failed upgrade"
       ++ problem (lib.elem "sshd.service" units) "sshd.service is not a critical unit"
+      # A host that sets criticalUnits replaces the derived list. Dropping sshd
+      # or a UPS daemon by accident would leave the way back in, or the clean
+      # shutdown, unchecked.
+      ++ problem (
+        !(host.config.power.ups.enable or false) || lib.elem "upsmon.service" units
+      ) "upsmon.service is not a critical unit although the host runs NUT"
     ) enabled
   );
 in

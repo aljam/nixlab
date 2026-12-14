@@ -108,8 +108,8 @@ in
         Units that must be active after an upgrade. If any is down once the
         timeout has passed, the upgrade is rolled back. Every entry must be a
         long-running service: a oneshot that finishes and exits would look
-        failed. Replace the derived list with lib.mkForce, or extend it with
-        a second definition of this option in the host configuration.
+        failed. A definition in a host configuration replaces the derived
+        list, so repeat the units you want to keep.
       '';
     };
 

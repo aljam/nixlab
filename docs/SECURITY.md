@@ -83,7 +83,7 @@ system.autoUpgrade = {
 
 Assertions fail the build if auto-upgrade is disabled or `allowReboot` is true.
 
-`modules/features/upgrade-rollback.nix` (enabled on r820) wraps the upgrade in a health gate: a root-owned systemd unit and a small bash script, no new listener, sudo rule or secret. If a critical unit is down after the upgrade, it switches back to the last known-good system and skips that revision until `main` moves. It never acts on a manual deploy ([runbook](runbooks/upgrade-rollback.md)).
+`modules/features/upgrade-rollback.nix` (enabled on the servers) wraps the upgrade in a health gate: a root-owned systemd unit and a small bash script, no new listener, sudo rule or secret. If a critical unit is down after the upgrade, it switches back to the last known-good system and skips that revision until `main` moves. It never acts on a manual deploy ([runbook](runbooks/upgrade-rollback.md)).
 
 Consequences:
 

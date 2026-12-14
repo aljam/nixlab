@@ -40,8 +40,8 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | Rank | ID | Gap | Impact | Likelihood | Effort | Pending PR |
 |---|---|---|---|---|---|---|
 | 8 | [KG-09](#kg-09-sops-recipients-broader-than-declared-consumers) | Hosts can decrypt secret files they do not use | Medium | Certain | M | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the unused mail consumers |
-| 9 | [KG-22](#kg-22-ssh-reachable-from-any-source) | SSH was open to any source address; now limited to the home LAN and Tailscale | Low | Certain | S | none |
-| 10 | [KG-25](#kg-25-mutable-container-image-tags) | Public containers run `:latest` | Medium | Certain | S | none |
+| 9 | [KG-22](#kg-22-ssh-reachable-from-any-source) | SSH is open to any source address | Medium | Certain | S | none |
+| 10 | [KG-25](#kg-25-mutable-container-image-tags) | Public containers pinned by digest; nothing proposes updates | Low | Certain | S | none |
 | 11 | [KG-24](#kg-24-public-homepage-without-authentication) | Homepage is public without authentication | Medium | Certain | S | none |
 | 12 | [KG-05](#kg-05-postgresql-tls-certificate-has-two-writers) | Two mechanisms write the PostgreSQL certificate | Medium | Unverified | M | none |
 | 13 | [KG-32](#kg-32-ci-gates-are-partly-advisory) | The format job is advisory and PRs never build a host | Medium | Certain | S | none |
@@ -239,9 +239,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-25 Mutable container image tags
 
-- Evidence: `modules/features/matrix-rtc.nix` runs `docker.io/livekit/livekit-server:latest` and `ghcr.io/element-hq/lk-jwt-service:latest`. The orphan `pawtunes.nix` uses `:latest` as well. `image-security.yml` scans weekly with Trivy, and also scans `bgutil-ytdlp-pot-provider`, which no module references.
+- Evidence: `modules/features/matrix-rtc.nix` now pins LiveKit (`v1.14.0`) and lk-jwt-service (`0.11.0`) by digest, so they change only through a commit. Nothing proposes digest updates. The orphan `pawtunes.nix` uses `:latest` as well. `image-security.yml` scans weekly with Trivy, and also scans `bgutil-ytdlp-pot-provider`, which no module references.
 - Impact: a pull of a new image changes a public service without a review or a lock change.
-- Recommendation: pin by digest and let Dependabot propose updates.
+- Recommendation: bump the pinned digests on a schedule (or let Renovate/Dependabot propose them) and keep `image-security.yml` scanning the same references.
 
 ### KG-26 GitHub compromise equals fleet root
 
@@ -251,7 +251,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-27 Deploy tooling gaps
 
-- Evidence: `deploy` and `deploy-plan` share one `deployPreflight` since merged [#918](https://github.com/aljam/nixlab/pull/918). Neither validates host arguments: `known_hosts` is only the default list, so `nix run .#deploy -- <anything>` passes the argument to `ssh deploy@<anything>`. The broken `deploy-status` app was removed by merged [#926](https://github.com/aljam/nixlab/pull/926). The first-install procedure for a new host is not documented ([Deployment](DEPLOYMENT.md#known-defects), [Host onboarding](HOST-ONBOARDING.md#first-installation-not-documented)).
+- Evidence: `deploy` and `deploy-plan` share one `deployPreflight` since merged [#918](https://github.com/aljam/nixlab/pull/918). Neither validates host arguments: `deployTargets` is only the default list, so `nix run .#deploy -- <anything>` passes the argument to `ssh deploy@<anything>`. The broken `deploy-status` app was removed by merged [#926](https://github.com/aljam/nixlab/pull/926). The first-install procedure for a new host is not documented ([Deployment](DEPLOYMENT.md#known-defects), [Host onboarding](HOST-ONBOARDING.md#first-installation-not-documented)).
 - Recommendation: validate host names against `deployHosts`. Write down first installation, including how the host's age key reaches the recipient list.
 
 ### KG-28 Hard-coded host lists

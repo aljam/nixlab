@@ -181,7 +181,7 @@ in
     # inheriting an unintended group or relying on an implicit default.
     {
       assertion = lib.all (secret: secret.group != null) sopsSecrets;
-      message = "SOPS secrets must use owner-only mode 0400.";
+      message = "Every sops secret must declare an explicit group.";
     }
 
     # Make permissions explicit and restrict every secret to its owning
@@ -210,11 +210,11 @@ in
         + lib.concatStringsSep ", " (map (secret: secret.owner) undeclaredSecretOwners);
     }
 
-    # Prevent typos or accidental references to undeclared service identities.
+    # Prevent typos or accidental references to undeclared service groups.
     {
       assertion = undeclaredSecretGroups == [ ];
       message =
-        "SOPS secret owners must be declared system groups. Undeclared owners: "
+        "SOPS secret groups must be declared system groups. Undeclared groups: "
         + lib.concatStringsSep ", " (map (secret: secret.group) undeclaredSecretGroups);
     }
 

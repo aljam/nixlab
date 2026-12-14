@@ -26,15 +26,17 @@ jobs:
       matrix:
         include:
           - name: livekit
-            image: docker.io/livekit/livekit-server:latest
+            image: docker.io/livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2
           - name: lk-jwt-service
-            image: ghcr.io/element-hq/lk-jwt-service:latest
+            image: ghcr.io/element-hq/lk-jwt-service:0.11.0@sha256:72fe4465669c0cd5ebd2ade5466f6d03737543b370fc9978c80088009765f037
           - name: bgutil-pot-provider
             image: docker.io/brainicism/bgutil-ytdlp-pot-provider:latest
 
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Scan container image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

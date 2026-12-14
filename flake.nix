@@ -48,10 +48,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    waybar-vd = {
-      url = "github:lz37/nur";
-    };
-
     nur = {
       url = "github:nix-community/NUR";
     };

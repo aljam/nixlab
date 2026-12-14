@@ -85,7 +85,10 @@ in
 
   virtualisation.oci-containers.containers = {
     livekit = {
-      image = "docker.io/livekit/livekit-server:latest";
+      # Pinned by digest (KG-25). To update: pick a release tag and copy its
+      # index digest from the registry, then bump both here and in
+      # .github/workflows/image-security.yml.
+      image = "docker.io/livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2";
       autoStart = true;
       ports = [
         "${hostIp}:7880:7880"
@@ -108,7 +111,7 @@ in
     };
 
     lk-jwt-service = {
-      image = "ghcr.io/element-hq/lk-jwt-service:latest";
+      image = "ghcr.io/element-hq/lk-jwt-service:0.11.0@sha256:72fe4465669c0cd5ebd2ade5466f6d03737543b370fc9978c80088009765f037";
       autoStart = true;
       ports = [ "${hostIp}:8081:8081" ];
       environment = {

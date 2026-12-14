@@ -159,6 +159,8 @@ in
     "peertube-secrets" = "peertube";
     "vaultwarden-admin-token" = "vaultwarden";
     "forgejo-admin-password" = "forgejo";
+    "ups-primary-password" = "nutmon";
+    "ups-secondary-password" = "nutmon";
     "ntfy-url" = "alertmanager";
     "pfsense-root-ca-matrix" = "matrix-synapse";
     "radarr_api_key" = "recyclarr";

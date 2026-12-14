@@ -5,6 +5,7 @@ let
 
   nodeExporter = config.services.prometheus.exporters.node;
   smartctlExporter = config.services.prometheus.exporters.smartctl;
+  nutExporter = config.services.prometheus.exporters.nut;
   prometheusIP = config.networking.fleet.${config.networking.monitoringServer}.ip;
 
   haproxyRule = lib.concatMapStrings (port: ''
@@ -18,12 +19,17 @@ let
   smartctlRule = lib.optionalString (smartctlExporter.enable && prometheusIP != null) ''
     ip saddr ${prometheusIP} tcp dport ${toString smartctlExporter.port} accept comment "Prometheus smartctl exporter scrape"
   '';
+
+  nutRule = lib.optionalString (nutExporter.enable && prometheusIP != null) ''
+    ip saddr ${prometheusIP} tcp dport ${toString nutExporter.port} accept comment "Prometheus NUT exporter scrape"
+  '';
 in
 {
   networking.firewall.extraInputRules = lib.concatStrings [
     haproxyRule
     prometheusRule
     smartctlRule
+    nutRule
   ];
 
   # The allowlist itself (forbidden ports, duplicates, bind address) is

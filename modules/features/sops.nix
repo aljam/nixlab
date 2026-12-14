@@ -132,6 +132,12 @@ let
     "secrets/peertube.yaml" = [ "r730xd" ];
 
     "secrets/forgejo.yaml" = [ "r820" ];
+
+    "secrets/ups.yaml" = [
+      "r730"
+      "r730xd"
+      "r820"
+    ];
   };
 in
 {

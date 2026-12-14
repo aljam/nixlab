@@ -73,6 +73,8 @@ let
     9115 # Prometheus Blackbox exporter
     9093 # Alertmanager
     3100 # Loki
+    3493 # NUT upsd
+    9199 # Prometheus NUT exporter
   ];
 
   exposedInternalPorts = lib.intersectLists internalOnlyPorts config.networking.proxyBackendPorts;

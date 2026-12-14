@@ -118,7 +118,7 @@ Assertions turn security rules into evaluation failures. They run when a host is
 | Deploy user requires OpenSSH, `deploy` in `AllowGroups`, key-only auth | `deploy-user.nix` |
 | Auto-upgrade stays enabled and never reboots | `automatic-updates.nix` |
 | Kernel audit and persistent journal stay enabled | `audit-logging.nix` |
-| Internal-only ports (5432, 9090, 9100, 9115, 9093, 3100) are never proxied; no duplicate backend ports | `networking-options.nix`, `security-policy.nix` |
+| Internal-only ports (5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199) are never proxied; no duplicate backend ports | `networking-options.nix`, `security-policy.nix` |
 | `servicesBindAddress` is never `0.0.0.0` or `::` | `security-policy.nix` |
 | Fleet addresses are unique and inside the allowed prefixes | `networking-options.nix` |
 | Gaming and Steam firewall rules are not enabled on servers | `security-policy.nix` |

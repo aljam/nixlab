@@ -40,6 +40,17 @@ An alert is a detection signal, not a diagnosis. Confirm the affected host, serv
 | `DiskReallocatedSectors` | warning | Monitor the trend, run non-destructive diagnostics where appropriate, and plan replacement if degradation continues. |
 | `DiskPendingSectors` | warning | Run non-destructive diagnostics, monitor the trend, and prepare for replacement if pending sectors do not clear. |
 
+## UPS
+
+Procedures: [UPS runbook](ups.md).
+
+| Alert | Severity | Initial response |
+|---|---:|---|
+| `UpsOnBattery` | warning | Confirm the outage, check `battery.runtime` on r820 and, if it will outlast the UPS, shut non-essential hosts down by hand. |
+| `UpsLowBattery` | critical | NUT is shutting the servers down (r730 and r730xd first, r820 last). After power returns, check that every host booted. |
+| `UpsReplaceBattery` | warning | Plan a battery replacement; runtime estimates are optimistic until then. |
+| `UpsUnreachable` | critical | On r820 check `systemctl status upsd upsdrv prometheus-nut-exporter` and the USB cable (`lsusb`). Power cuts will not shut the servers down until fixed. |
+
 ## Public services
 
 | Alert | Severity | Initial response |

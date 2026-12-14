@@ -94,6 +94,7 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | `livekit-jwt-env` | `matrix.yaml` | `root` (allowlisted) | `livekit.service`, `lk-jwt-service.service` | r730xd |
 | `livekit-as-token`, `livekit-hs-token` | `matrix.yaml` | `matrix-synapse` | `matrix-synapse.service`, `podman-lk-jwt-service.service` | r730xd |
 | `vaultwarden-admin-token` | `vaultwarden.yaml` | `vaultwarden` | `vaultwarden.service` | r730xd |
+| `forgejo-admin-password` | `matrix.yaml` | `forgejo` | `forgejo-bootstrap.service` | r820 |
 | `peertube-secrets`, `peertube-db-password` | `peertube.yaml` | `peertube` | `peertube.service` | r730xd |
 | `icecast_source_password`, `icecast_admin_password` | `radio.yaml` | `icecast` (group `radio`) | `icecast.service`, `liquidsoap-radio.service` | r730xd |
 | `radarr_api_key` | `media.yaml` | `recyclarr` | `recyclarr.service` | none: declared only when `modules.features.recyclarr.enable` is set, and nothing sets it |

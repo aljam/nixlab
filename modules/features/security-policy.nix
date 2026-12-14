@@ -158,6 +158,7 @@ in
     "grafana-secret-key" = "grafana";
     "peertube-secrets" = "peertube";
     "vaultwarden-admin-token" = "vaultwarden";
+    "forgejo-admin-password" = "forgejo";
     "ntfy-url" = "alertmanager";
     "pfsense-root-ca-matrix" = "matrix-synapse";
     "radarr_api_key" = "recyclarr";

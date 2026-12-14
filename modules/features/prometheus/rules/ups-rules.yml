@@ -1,0 +1,41 @@
+groups:
+  - name: ups
+    rules:
+      - alert: UpsOnBattery
+        expr: network_ups_tools_ups_status{flag="OB"} == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: The rack UPS is running on battery
+          description: Mains power to the rack UPS has been out for a minute. If it stays out, the servers shut down cleanly once the UPS estimates less than ten minutes of runtime; check the estimate with `upsc ups@127.0.0.1 battery.runtime` on r820.
+          runbook_url: https://github.com/Aljam/nixlab/blob/main/docs/runbooks/ups.md
+
+      - alert: UpsLowBattery
+        expr: network_ups_tools_ups_status{flag="LB"} == 1
+        labels:
+          severity: critical
+        annotations:
+          summary: The rack UPS battery is low
+          description: The UPS is below its low-battery threshold. If it is on battery, NUT is shutting down r730 and r730xd, then r820. If it is back on mains it is recharging; a second outage now would shut the servers down at once.
+          runbook_url: https://github.com/Aljam/nixlab/blob/main/docs/runbooks/ups.md
+
+      - alert: UpsReplaceBattery
+        expr: network_ups_tools_ups_status{flag="RB"} == 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: The rack UPS reports that its battery needs replacing
+          description: The UPS has flagged its battery as worn. Runtime on battery is shorter than the estimate until it is replaced.
+          runbook_url: https://github.com/Aljam/nixlab/blob/main/docs/runbooks/ups.md
+
+      - alert: UpsUnreachable
+        expr: up{job="nut"} == 0 or absent(network_ups_tools_ups_status{flag="OL"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: The rack UPS cannot be read
+          description: Prometheus has had no UPS data for five minutes. The NUT exporter, upsd or the USB driver on r820 is down, or the USB cable is unplugged. While this lasts the servers will not shut down on a power cut.
+          runbook_url: https://github.com/Aljam/nixlab/blob/main/docs/runbooks/ups.md

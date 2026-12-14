@@ -182,6 +182,7 @@ in
         ./prometheus/rules/nix-gc-rules.yml
         ./prometheus/rules/storage-capacity-rules.yml
         ./prometheus/rules/tailscale-rules.yml
+        ./prometheus/rules/ups-rules.yml
       ];
 
       # Alertmanager comes from ./prometheus-alerts.nix, which must be imported
@@ -224,6 +225,23 @@ in
               host = host;
             };
           }) physicalHosts;
+        }
+
+        # NUT exporter on r820, where the UPS is attached (modules/features/ups.nix).
+        {
+          job_name = "nut";
+          metrics_path = "/ups_metrics";
+          params.ups = [ "ups" ];
+
+          static_configs = [
+            {
+              targets = [ "${config.networking.fleet.r820.ip}:9199" ];
+              labels = {
+                instance = "r820-ups";
+                host = "r820";
+              };
+            }
+          ];
         }
 
         {

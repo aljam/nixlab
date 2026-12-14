@@ -13,6 +13,7 @@
     ../../modules/features/libvirt.nix
     ../../modules/features/postgres.nix
     ../../modules/features/forgejo.nix
+    ../../modules/features/ups.nix
     ../../modules/features/disk-health.nix
   ];
 
@@ -100,6 +101,13 @@
   # r820 only runs PostgreSQL, so it is the lightest server, and the mirror
   # lives away from r730xd, which holds the other services and the monitoring.
   modules.features.forgejo.enable = true;
+
+  # The rack UPS (APC Smart-UPS 2200) is plugged into this host by USB. r820
+  # shuts down last, after r730 and r730xd (modules/features/ups.nix).
+  modules.features.ups = {
+    enable = true;
+    role = "primary";
+  };
 
   # Nightly Forgejo dump (01:30, see modules/features/forgejo.nix). It has its
   # own repository because the restore test restores the latest snapshot of

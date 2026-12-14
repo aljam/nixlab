@@ -17,7 +17,14 @@
     ../../modules/features/gpu-fan-control.nix
     ../../modules/features/inkling-inference.nix
     ../../modules/features/qwen-inference.nix
+    ../../modules/features/ups.nix
   ];
+
+  # Shuts down when the UPS on r820 signals a forced shutdown.
+  modules.features.ups = {
+    enable = true;
+    role = "secondary";
+  };
 
   networking.hostId = "acccc16e"; # Required for ZFS
 

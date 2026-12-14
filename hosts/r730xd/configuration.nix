@@ -67,7 +67,14 @@ in
     ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
     ../../modules/features/urbit.nix
+    ../../modules/features/ups.nix
   ];
+
+  # Shuts down when the UPS on r820 signals a forced shutdown.
+  modules.features.ups = {
+    enable = true;
+    role = "secondary";
+  };
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
 

@@ -105,6 +105,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `recyclarr.nix` | Imported by `media-node` but disabled: nothing sets `modules.features.recyclarr.enable`. The module body only declares the `radarr_api_key` secret and lists `recyclarr` in `roles.security.systemdHardenedServices`. It defines no service, timer or configuration file, so enabling it would add a hardened but empty unit stub and still not run Recyclarr ([KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete)) |
 | `homepage.nix` | Homepage dashboard |
 | `vaultwarden.nix` | Vaultwarden on `servicesBindAddress`, port 8222 |
+| `ups.nix` | NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd are secondaries that shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
 | `forgejo.nix` | Private Forgejo on `servicesBindAddress`, port 3000, with an automatic pull mirror of the GitHub repository. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md) |
 | `matrix-synapse.nix`, `matrix-rtc.nix` | Matrix homeserver, and LiveKit plus JWT service in Podman |
 | `peertube.nix` | PeerTube with local Redis; database on r820 |
@@ -231,6 +232,7 @@ The monitoring server is the host named by `networking.monitoringServer` (`r730x
 | `deployment-freshness-rules.yml` | 2 (`DeploymentStale`, `DeploymentVeryStale`). Loaded since the fix for [KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire). The age metric exists only on `r730xd` |
 | `storage-capacity-rules.yml` | 2 |
 | `tailscale-rules.yml` | 1 |
+| `ups-rules.yml` | 4 (`UpsOnBattery`, `UpsLowBattery`, `UpsReplaceBattery`, `UpsUnreachable`) |
 
 Run-time operations are in [Monitoring](MONITORING.md) and [Runbook](RUNBOOK.md).
 

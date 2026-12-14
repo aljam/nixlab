@@ -53,6 +53,8 @@ let
       backendPorts = cfg.networking.proxyBackendPorts;
       openTCP = cfg.networking.firewall.allowedTCPPorts;
       lokiEnabled = cfg.services.loki.enable or false;
+      upsdEnabled = cfg.power.ups.enable && cfg.power.ups.upsd.enable;
+      nutExporter = cfg.services.prometheus.exporters.nut;
       # extraInputRules only exists in the nftables ruleset; the iptables
       # backend (desktops) ignores it.
       nft = cfg.networking.firewall.backend == "nftables";
@@ -94,6 +96,19 @@ let
     # 7. Loki needs a source-scoped input rule for approved clients.
     ++ lib.optionals (nft && lokiEnabled && !(portCovered rules 3100)) [
       (fail "Loki is enabled but no input rule allows approved clients to reach it")
+    ]
+    # 8. upsd (NUT) and its exporter are reachable by named hosts only.
+    ++ lib.optionals (upsdEnabled && lib.elem 3493 openTCP) [
+      (fail "NUT upsd port 3493 is in allowedTCPPorts, so it is open to the whole LAN")
+    ]
+    ++ lib.optionals (nft && upsdEnabled && !(portCovered rules 3493)) [
+      (fail "upsd is enabled but no input rule allows the secondaries to reach it")
+    ]
+    ++ lib.optionals (nutExporter.enable && lib.elem nutExporter.port openTCP) [
+      (fail "NUT exporter port ${toString nutExporter.port} is in allowedTCPPorts")
+    ]
+    ++ lib.optionals (nft && nutExporter.enable && !(portCovered rules nutExporter.port)) [
+      (fail "the NUT exporter is enabled but no input rule allows the Prometheus server to scrape it")
     ];
 
   failures = lib.concatLists (lib.mapAttrsToList checkHost hosts);

@@ -28,6 +28,9 @@ let
       peertubeListener = peertubeSettings.listen or { };
       peertubeListenerAddress = peertubeListener.hostname or "";
 
+      upsdEnabled = (cfg.power.ups.enable or false) && (cfg.power.ups.upsd.enable or false);
+      upsdListen = cfg.power.ups.upsd.listen or [ ];
+
       livekitContainer = (cfg.virtualisation.oci-containers.containers or { }).livekit or null;
       matrixRtcEnabled = livekitContainer != null;
     in
@@ -103,6 +106,15 @@ let
         )
         [
           "${hostname}: PeerTube must bind its HTTP listener to an explicit service address"
+        ]
+    ++
+      lib.optionals
+        (
+          upsdEnabled
+          && (upsdListen == [ ] || lib.any (l: l.address == "0.0.0.0" || l.address == "::") upsdListen)
+        )
+        [
+          "${hostname}: NUT upsd must listen on explicit addresses, not on every interface"
         ]
     ++ lib.optionals (matrixRtcEnabled && !(lib.elem 7880 proxyPorts)) [
       "${hostname}: Matrix RTC must expose the LiveKit API through HAProxy port 7880"

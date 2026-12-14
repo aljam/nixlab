@@ -26,5 +26,6 @@ See [`docs/audits/alert-delivery.md`](audits/alert-delivery.md).
 - Alertmanager groups, repeats, and routes alerts.
 - Ntfy delivers notifications.
 - node_exporter exposes host metrics.
+- The NUT exporter on r820 exposes the rack UPS (battery, load, status); see [UPS runbook](runbooks/ups.md).
 - Loki collects logs.
 - Drift monitoring detects configuration and service drift.

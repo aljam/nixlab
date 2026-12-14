@@ -34,7 +34,7 @@ No document in this repository should repeat an IP address. Addresses live in on
 | `networking.monitoringServer` | Host that runs Prometheus. Default `r730xd` |
 | `networking.servicesBindAddress` | Address that proxied services bind to. Defaults to the host's `fleet.<host>.ip` |
 | `networking.proxyBackendPorts` | TCP ports the HAProxy source address may reach. Feature modules append their own ports |
-| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100 |
+| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199 |
 
 Assertions in `networking-options.nix` enforce unique fleet addresses, addresses inside the allowed prefixes (`lan`, `nas`, `100.`), and that no internal-only port is proxied. To find an address, evaluate it rather than reading it from a document:
 
@@ -67,6 +67,8 @@ Servers import `modules/roles/server-core.nix`, which sets `networking.nftables.
 | HAProxy backend | `networking.fleet.proxy.ip` | each of `proxyBackendPorts` | `modules/features/reverse-proxy-backends.nix` |
 | Node exporter scrape | `fleet.<monitoringServer>.ip` | 9100/tcp | `reverse-proxy-backends.nix` |
 | smartctl exporter scrape | `fleet.<monitoringServer>.ip` | its configured port | `reverse-proxy-backends.nix` |
+| NUT exporter scrape (r820) | `fleet.<monitoringServer>.ip` | 9199/tcp | `reverse-proxy-backends.nix` |
+| NUT upsd (r820) | one rule per entry of `modules.features.ups.clients` (`r730`, `r730xd`) | 3493/tcp | `modules/features/ups.nix` |
 | PostgreSQL | one rule per unique `allowedClients` address | 5432/tcp | `modules/features/postgres.nix` |
 | Loki | `networking.subnets.lan` as a /24 | 3100/tcp | `modules/features/loki.nix`, only when `services.nixlab.loki.listenAddress` is not loopback |
 | Inkling | one rule per `allowedClients` entry | 8002/tcp | `modules/features/inkling-inference.nix` |
@@ -121,7 +123,7 @@ How the pieces fit:
 
 1. HAProxy on pfSense terminates TLS for each hostname and forwards to `<backend ip>:<port>`. The HAProxy configuration, certificates and ACME or renewal setup live on pfSense and are not in this repository ([`PUBLIC_SERVICES.md`](PUBLIC_SERVICES.md) states the requirements it must meet).
 2. Each backend port is opened to the proxy address only, through `networking.proxyBackendPorts` and `reverse-proxy-backends.nix`.
-3. Assertions in `modules/features/security-policy.nix` and `networking-options.nix` fail the build if an internal-only port (5432, 9090, 9100, 9115, 9093, 3100) is added to the list.
+3. Assertions in `modules/features/security-policy.nix` and `networking-options.nix` fail the build if an internal-only port (5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199) is added to the list.
 4. Prometheus probes every public URL with the blackbox exporter and `PublicEndpointDown` fires when `probe_success` is 0 for five minutes.
 
 Things to know:
@@ -145,6 +147,8 @@ These ports are reachable by sources other than the proxy or a single named peer
 | 3100/tcp | `r730xd` | Loki | The LAN /24 | Log ingestion from every host | Unauthenticated. See [Loki](#loki) |
 | 5432/tcp | `r820` | PostgreSQL | `r730xd` address only | Application databases | `hostssl` with `scram-sha-256` is asserted in the module. See [`hosts/r820.md`](hosts/r820.md#postgresql) |
 | 8002/tcp | `r730` | Inkling | One address per `allowedClients` entry | LLM inference for desktops | Plain HTTP with an API key. The allowed client is the pfSense address because desktops route through it |
+| 3493/tcp | `r820` | NUT upsd | `r730` and `r730xd` addresses only; upsd also listens on loopback | UPS state and shutdown signal for the secondaries | Authenticated for control, unauthenticated for reads. See [`runbooks/ups.md`](runbooks/ups.md) |
+| 9199/tcp | `r820` | NUT exporter | `fleet.<monitoringServer>.ip` only | UPS metrics | Plain HTTP, unauthenticated |
 | 9100/tcp | all servers | node exporter | `fleet.<monitoringServer>.ip` only | Metrics | Plain HTTP, unauthenticated |
 
 Desktop port 9100 is a special case: it is not in `allowedTCPPorts`, so only Tailscale's own `ts-input` rule makes it reachable over `tailscale0` ([`hosts/navi.md`](hosts/navi.md#network-exposure)).

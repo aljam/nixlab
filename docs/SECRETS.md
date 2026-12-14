@@ -72,6 +72,7 @@ Source: `.sops.yaml` creation rules, which `sopsApprovedFiles` in `modules/featu
 | `secrets/radio.yaml` | no | no | no | yes | no | Icecast passwords |
 | `secrets/peertube.yaml` | no | no | no | yes | no | PeerTube secrets and database password |
 | `secrets/forgejo.yaml` | no | no | no | no | yes | Forgejo admin password (r820) |
+| `secrets/ups.yaml` | no | no | yes | yes | yes | NUT passwords for the rack UPS (r820 primary; r730 and r730xd secondaries) |
 
 Recipient lists are public keys and are safe to document. The key values are not reproduced here.
 
@@ -96,6 +97,8 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | `livekit-as-token`, `livekit-hs-token` | `matrix.yaml` | `matrix-synapse` | `matrix-synapse.service`, `podman-lk-jwt-service.service` | r730xd |
 | `vaultwarden-admin-token` | `vaultwarden.yaml` | `vaultwarden` | `vaultwarden.service` | r730xd |
 | `forgejo-admin-password` | `forgejo.yaml` | `forgejo` | `forgejo-bootstrap.service` | r820 |
+| `ups-primary-password` | `ups.yaml` | `nutmon` | `upsd.service`, `upsmon.service` | r820 |
+| `ups-secondary-password` | `ups.yaml` | `nutmon` | `upsmon.service` (and `upsd.service` on r820) | r820, r730, r730xd |
 | `peertube-secrets`, `peertube-db-password` | `peertube.yaml` | `peertube` | `peertube.service` | r730xd |
 | `icecast_source_password`, `icecast_admin_password` | `radio.yaml` | `icecast` (group `radio`) | `icecast.service`, `liquidsoap-radio.service` | r730xd |
 | `radarr_api_key` | `media.yaml` | `recyclarr` | `recyclarr.service` | none: declared only when `modules.features.recyclarr.enable` is set, and nothing sets it |

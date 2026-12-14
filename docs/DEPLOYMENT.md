@@ -54,7 +54,7 @@ sequenceDiagram
 - A checkout of this repository with `main` fetched, a clean working tree, and `HEAD` equal to `origin/main`.
 - Nix with flakes enabled on the operator machine ([Getting started](GETTING-STARTED.md)).
 - The deploy private key. The app reads `~/.ssh/nixlab_deploy`, or the path in `NIXLAB_DEPLOY_KEY`. The matching public key is `secrets/deploy_authorized_key.pub`. Keep the private key out of the repository, off shared machines, and passphrase-protected.
-- Name resolution and a known host key for each target. The app calls `ssh -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=10 deploy@<host>`. `BatchMode` cannot answer a host-key prompt, so connect once interactively as your normal user or add the key to `known_hosts` first. The repository does not provide an SSH config or hosts file. Open question: how the operator machine resolves `r820`, `r730` and `r730xd`.
+- Name resolution and a known host key for each target. The app calls `ssh -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 deploy@<host>`. An unknown or changed host key fails the deploy, so connect once interactively as your normal user or add the key to `known_hosts` first. The repository does not provide an SSH config or hosts file. Open question: how the operator machine resolves `r820`, `r730` and `r730xd`.
 - Enough time. Both apps run a full `nix flake check`, which builds every check including the NixOS VM tests ([Testing and CI](TESTING-AND-CI.md)).
 
 ## Plan

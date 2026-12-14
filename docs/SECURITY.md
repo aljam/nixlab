@@ -163,7 +163,7 @@ Rules of thumb:
 |---|---|
 | `security.yml` | Gitleaks on full history; SHA-pinned actions; SSH key comments; explicit SOPS creation rules; recipient, consistency, usage and host-authorization checks; `check-security-invariants.py` (evaluates `r730xd`); the non-decrypting SOPS recovery drill; `nix flake check` |
 | `edge-security.yml` | Daily external check of every URL in `docs/public-endpoints.json` for HTTP status, HSTS and TLS version |
-| `image-security.yml` | Weekly Trivy scan of three `:latest` images: LiveKit, lk-jwt-service and `bgutil-ytdlp-pot-provider`. No module on `main` references the third image |
+| `image-security.yml` | Weekly Trivy scan of three images: the pinned LiveKit and lk-jwt-service digests, and `bgutil-ytdlp-pot-provider:latest`. No module on `main` references the third image |
 | `dependency-triage.yml` | Weekly OSV scan and a check for credential-like content in triage records |
 | `vulnerability-scanning.yml` | OSV scan of `flake.lock` on changes and weekly. Fails on any vulnerability |
 

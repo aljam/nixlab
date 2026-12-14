@@ -15,7 +15,7 @@ let
     set -euo pipefail
 
     deployKey="''${NIXLAB_DEPLOY_KEY:-$HOME/.ssh/nixlab_deploy}"
-    known_hosts=(${lib.concatStringsSep " " deployHosts})
+    deployTargets=(${lib.concatStringsSep " " deployHosts})
 
     if [[ -n "$(git status --porcelain)" ]]; then
       echo "Refusing to deploy: Git working tree is dirty." >&2
@@ -42,7 +42,7 @@ let
 
     hosts=("$@")
     if (( ''${#hosts[@]} == 0 )); then
-      hosts=("''${known_hosts[@]}")
+      hosts=("''${deployTargets[@]}")
     fi
   '';
 in
@@ -54,7 +54,7 @@ in
       ${deployPreflight}
       for host in "''${hosts[@]}"; do
         echo "==> Deploying ''${host} @ ''${rev}"
-        ssh -i "$deployKey" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "deploy-rebuild switch ''${rev}"
+        ssh -i "$deployKey" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "deploy-rebuild switch ''${rev}"
       done
     ''}";
   };

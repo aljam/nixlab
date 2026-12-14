@@ -486,7 +486,9 @@
     let stationList = [];
     let reconnectTimer;
 
-    const RETRY_MS = 2000; // delay before reconnecting a dead stream
+    const RETRY_MS = 2000; // first delay before reconnecting a dead stream
+    const RETRY_MAX_MS = 30000; // cap for the doubling retry delay
+    let retryMs = RETRY_MS;
     const STALL_MS = 10000; // no playback progress for this long means a dead connection
     const RESUME_TIMEOUT_MS = 1000; // do not let a hung resume block playback
 
@@ -640,7 +642,10 @@
 
       status.textContent = "Reconnecting";
       clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(() => wantPlaying && connect(), RETRY_MS);
+      // Back off (2 s, 4 s, ... up to 30 s) so a failing stream is not retried every 2 s.
+      const delay = retryMs;
+      retryMs = Math.min(retryMs * 2, RETRY_MAX_MS);
+      reconnectTimer = setTimeout(() => wantPlaying && connect(), delay);
     }
 
     // A silently dropped connection raises no event; notice that playback stopped advancing.
@@ -935,6 +940,7 @@
 
     async function start() {
       wantPlaying = true;
+      retryMs = RETRY_MS;
       updatePlayButton();
       status.textContent = "Connecting";
 
@@ -1012,6 +1018,7 @@
       element.addEventListener("playing", () => {
         if (element !== audio) return;
         hasPlayed = true;
+        retryMs = RETRY_MS;
         status.textContent = "Playing";
         updatePlayButton();
       });

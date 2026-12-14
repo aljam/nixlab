@@ -266,21 +266,35 @@ in
     };
 
     sops.templates.liquidsoap-radio = {
+      # The rendered path is stable, so without this a changed script never
+      # restarts the running Liquidsoap.
+      restartUnits = [ "liquidsoap-radio.service" ];
       content = ''
+        # Tags can contain NUL or other control bytes, which process env vars
+        # reject ("Invalid argument in create_process"). Strip them, and never
+        # let one bad tag raise out of the metadata callback.
+        def clean(s) =
+          string.replace(pattern="[[:cntrl:]]", fun (_) -> "", s)
+        end
+
         def publish(station, m) =
-          ignore(
-            process.run(
-              env = [
-                ("RADIO_STATION", station),
-                ("RADIO_ARTIST", m["artist"] ?? ""),
-                ("RADIO_TITLE", m["title"] ?? ""),
-                ("RADIO_DJ", m["dj"] ?? ""),
-                ("RADIO_FILENAME", m["filename"] ?? "")
-              ],
+          try
+            ignore(
+              process.run(
+                env = [
+                  ("RADIO_STATION", clean(station)),
+                  ("RADIO_ARTIST", clean(m["artist"] ?? "")),
+                  ("RADIO_TITLE", clean(m["title"] ?? "")),
+                  ("RADIO_DJ", clean(m["dj"] ?? "")),
+                  ("RADIO_FILENAME", clean(m["filename"] ?? ""))
+                ],
               rwdirs = ["/run/radio"],
               "${nowPlayingScript}"
             )
-          )
+            )
+          catch _ do
+            log("radio: now-playing update failed")
+          end
         end
 
         ${radioOutputs}

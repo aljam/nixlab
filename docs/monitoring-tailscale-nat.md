@@ -79,8 +79,10 @@ curl -v --max-time 5 http://100.83.220.18:9100/metrics -o /dev/null
 The existing `NodeDown` alert fires when a `node` scrape target remains unavailable for five minutes:
 
 ```yaml
-expr: up{job="node"} == 0
+expr: up{job="node",instance!~"navi|oryx"} == 0
 for: 5m
 ```
+
+`navi` and `oryx` are excluded from `NodeDown` because the desktops are often switched off. Their scrape targets stay in Prometheus, so their metrics are still collected and the dashboards still show whether they are up.
 
 If `navi` or `oryx` becomes unavailable, first check the pfSense outbound NAT rule and the Tailscale subnet-router return path before changing the NixOS firewall or node-exporter configuration.

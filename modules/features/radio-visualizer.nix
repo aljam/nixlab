@@ -56,6 +56,18 @@ let
 
   listenAddress = config.networking.servicesBindAddress;
   nowPlayingDir = "/run/radio";
+
+  # Icecast reads a request into a 4 KiB buffer, so the browser's SSO cookies for
+  # .derezzed.info make it drop the request and nginx answers 502. Icecast needs
+  # neither cookies nor credentials from listeners.
+  icecastProxyConfig = ''
+    proxy_set_header Host $host;
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 3600s;
+  '';
 in
 {
   options.modules.features.radio-visualizer.enable =
@@ -164,29 +176,20 @@ in
 
           "/${name}" = {
             proxyPass = "http://127.0.0.1:8000/${name}";
-            extraConfig = ''
-              proxy_set_header Host $host;
-              proxy_buffering off;
-              proxy_cache off;
-              proxy_read_timeout 3600s;
-            '';
+            extraConfig = icecastProxyConfig;
           };
         }) radioStations
         // {
           "/status.xsl" = {
             proxyPass = "http://127.0.0.1:8000/status.xsl";
+            extraConfig = icecastProxyConfig;
           };
 
           # Preserve the legacy combined-stream URL for the visualizer
           # fallback and external players.
           "/stream" = {
             proxyPass = "http://127.0.0.1:8000/stream";
-            extraConfig = ''
-              proxy_set_header Host $host;
-              proxy_buffering off;
-              proxy_cache off;
-              proxy_read_timeout 3600s;
-            '';
+            extraConfig = icecastProxyConfig;
           };
         };
       };

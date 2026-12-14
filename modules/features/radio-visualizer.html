@@ -505,6 +505,16 @@
     // instead of replayed.
     const STALE_MS = 15000;
     let pausedAt = 0;
+    // Android: Chromium drops the media session, and with it the headphone buttons,
+    // when the audio element is paused, and Beats send discrete PLAY/PAUSE keys that
+    // only reach an active session. So on Android "pause" keeps the element playing
+    // and silences it with a gain node, and the next press un-silences it at the live
+    // edge. After SOFT_PAUSE_MAX_MS it really pauses to stop using data.
+    const SOFT_PAUSE = /Android/i.test(navigator.userAgent);
+    const SOFT_PAUSE_MAX_MS = 10 * 60 * 1000;
+    let softPaused = false;
+    let softPauseTimer;
+    let gainNode;
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -592,7 +602,7 @@
     }
 
     function isActuallyPlaying() {
-      return wantPlaying && !audio.paused && !audio.ended && !audio.error;
+      return wantPlaying && !softPaused && !audio.paused && !audio.ended && !audio.error;
     }
 
     function updatePlayButton() {
@@ -638,14 +648,14 @@
     }
 
     function scheduleReconnect() {
-      if (!wantPlaying) return;
+      if (!wantPlaying && !softPaused) return;
 
-      status.textContent = "Reconnecting";
+      if (wantPlaying) status.textContent = "Reconnecting";
       clearTimeout(reconnectTimer);
       // Back off (2 s, 4 s, ... up to 30 s) so a failing stream is not retried every 2 s.
       const delay = retryMs;
       retryMs = Math.min(retryMs * 2, RETRY_MAX_MS);
-      reconnectTimer = setTimeout(() => wantPlaying && connect(), delay);
+      reconnectTimer = setTimeout(() => (wantPlaying || softPaused) && connect(), delay);
     }
 
     // A silently dropped connection raises no event; notice that playback stopped advancing.
@@ -715,7 +725,9 @@
       sourceNode = context.createMediaElementSource(audio);
 
       sourceNode.connect(analyser);
-      analyser.connect(context.destination);
+      gainNode = context.createGain();
+      analyser.connect(gainNode);
+      gainNode.connect(context.destination);
 
       // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
       // to running, the interruption is over: replay the paused element then.
@@ -770,6 +782,7 @@
 
       audioContext = null;
       analyser = null;
+      gainNode = null;
       sourceNode = null;
       visualizer = null;
 
@@ -807,7 +820,7 @@
       updateMediaSession();
       refreshMetadata();
 
-      if (wantPlaying) connect();
+      if (wantPlaying || softPaused) connect();
     }
 
     async function loadStations() {
@@ -941,6 +954,7 @@
     async function start() {
       wantPlaying = true;
       retryMs = RETRY_MS;
+      leaveSoftPause();
       updatePlayButton();
       status.textContent = "Connecting";
 
@@ -968,11 +982,35 @@
     // browser-initiated media play/pause.
     function stop() {
       wantPlaying = false;
-      hasPlayed = false;
       clearTimeout(reconnectTimer);
-      audio.pause();
+
+      if (SOFT_PAUSE && gainNode && !audio.paused && !audio.error) {
+        softPaused = true;
+        gainNode.gain.value = 0;
+        // Really pause after a while so a forgotten radio does not stream forever.
+        softPauseTimer = setTimeout(() => {
+          if (!softPaused) return;
+          softPaused = false;
+          gainNode.gain.value = 1;
+          audio.pause();
+        }, SOFT_PAUSE_MAX_MS);
+      } else {
+        hasPlayed = false;
+        audio.pause();
+      }
+
       updatePlayButton();
       status.textContent = "Paused";
+    }
+
+    // Leave a soft pause. Returns true when the element is still playing, so the
+    // stream is already at the live edge and only needs un-silencing.
+    function leaveSoftPause() {
+      clearTimeout(softPauseTimer);
+      if (!softPaused) return false;
+      softPaused = false;
+      if (gainNode) gainNode.gain.value = 1;
+      return !audio.paused && !audio.ended && !audio.error;
     }
 
     // One press of a headphone button flips playback, whichever action it sends
@@ -986,6 +1024,13 @@
     function resumePlayback() {
       wantPlaying = true;
       retryMs = RETRY_MS;
+
+      if (leaveSoftPause()) {
+        status.textContent = "Playing";
+        updatePlayButton();
+        return;
+      }
+
       updatePlayButton();
 
       if (!audioContext) setupGraph();

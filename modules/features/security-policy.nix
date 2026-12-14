@@ -159,6 +159,11 @@ in
     "peertube-secrets" = "peertube";
     "vaultwarden-admin-token" = "vaultwarden";
     "forgejo-admin-password" = "forgejo";
+    "kanidm-admin-password" = "kanidm";
+    "kanidm-idm-admin-password" = "kanidm";
+    "kanidm-grafana-client-secret" = "kanidm";
+    "kanidm-jellyfin-client-secret" = "kanidm";
+    "grafana-oidc-client-secret" = "grafana";
     "ups-primary-password" = "nutmon";
     "ups-secondary-password" = "nutmon";
     "ntfy-url" = "alertmanager";

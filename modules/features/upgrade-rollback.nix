@@ -46,6 +46,7 @@ let
     (lib.optional svc.tailscale.enable "tailscaled.service")
     (lib.optional svc.postgresql.enable "postgresql.service")
     (lib.optional svc.forgejo.enable "forgejo.service")
+    (lib.optional svc.kanidm.server.enable "kanidm.service")
     (lib.optional svc.matrix-synapse.enable "matrix-synapse.service")
     (lib.optional svc.prometheus.enable "prometheus.service")
     (lib.optional svc.nginx.enable "nginx.service")
@@ -98,7 +99,7 @@ in
     criticalUnits = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = derivedUnits;
-      defaultText = lib.literalMD "sshd, tailscaled, PostgreSQL, Forgejo, Synapse, Prometheus, nginx, Grafana, Loki, Vaultwarden, Jellyfin and the NUT daemons, for whichever of them the host runs";
+      defaultText = lib.literalMD "sshd, tailscaled, PostgreSQL, Forgejo, Kanidm, Synapse, Prometheus, nginx, Grafana, Loki, Vaultwarden, Jellyfin and the NUT daemons, for whichever of them the host runs";
       example = [
         "sshd.service"
         "tailscaled.service"

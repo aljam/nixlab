@@ -13,6 +13,7 @@
     ../../modules/features/libvirt.nix
     ../../modules/features/postgres.nix
     ../../modules/features/forgejo.nix
+    ../../modules/features/kanidm.nix
     ../../modules/features/ups.nix
     ../../modules/features/disk-health.nix
   ];
@@ -102,6 +103,9 @@
   # lives away from r730xd, which holds the other services and the monitoring.
   modules.features.forgejo.enable = true;
 
+  # Single sign-on at https://auth.derezzed.info (docs/runbooks/sso.md).
+  modules.features.kanidm.enable = true;
+
   # Canary for the nightly-upgrade rollback (modules/features/upgrade-rollback.nix).
   # r820 is the lightest server; r730 and r730xd get the same line in later PRs.
   modules.features.upgrade-rollback.enable = true;
@@ -120,6 +124,15 @@
     repository = "/var/lib/restic-backup/forgejo-repo";
     paths = [ config.services.forgejo.dump.backupDir ];
     schedule = "*-*-* 02:15:00";
+    randomizedDelay = "10m";
+  };
+
+  # Kanidm's online backup (06:00 UTC, see modules/features/kanidm.nix), in
+  # its own repository like the forgejo job.
+  modules.features.restic-backup.jobs.kanidm = {
+    repository = "/var/lib/restic-backup/kanidm-repo";
+    paths = [ config.services.kanidm.server.settings.online_backup.path ];
+    schedule = "*-*-* 02:45:00";
     randomizedDelay = "10m";
   };
 }

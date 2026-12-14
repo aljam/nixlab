@@ -11,6 +11,8 @@ let
   grafanaExposed = lib.elem grafanaPort config.networking.proxyBackendPorts;
   grafanaAnonymous = config.services.grafana.settings."auth.anonymous".enabled or false;
   grafanaSignup = config.services.grafana.settings.users.allow_sign_up or false;
+  kanidmUrl = config.services.nixlab.grafana.kanidmUrl;
+  publicUrl = "https://grafana.${config.networking.myDomain}/";
 
   securityDashboard = pkgs.writeTextDir "security-posture.json" (
     builtins.readFile ./assets/security-posture.json
@@ -43,7 +45,25 @@ in
     description = "Loki URL to provision as a Grafana datasource, if any.";
   };
 
+  options.services.nixlab.grafana.kanidmUrl = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    example = "https://auth.derezzed.info";
+    description = ''
+      Public URL of the Kanidm server (modules/features/kanidm.nix). When set,
+      Grafana offers "Sign in with Kanidm" next to the local login form.
+    '';
+  };
+
   config = {
+    sops.secrets."grafana-oidc-client-secret" = lib.mkIf (kanidmUrl != null) (mkSecret {
+      name = "grafana-oidc-client-secret";
+      sopsFile = ../../../secrets/grafana-oidc.yaml;
+      owner = "grafana";
+      group = "grafana";
+      restartUnits = [ "grafana.service" ];
+    });
+
     sops.secrets."grafana-admin-password" = mkSecret {
       name = "grafana-admin-password";
       sopsFile = ../../../secrets/monitoring.yaml;
@@ -69,6 +89,8 @@ in
         server = {
           http_addr = config.networking.servicesBindAddress;
           http_port = 3000;
+          # The OAuth redirect URL is built from root_url.
+          root_url = lib.mkIf (kanidmUrl != null) publicUrl;
         };
 
         security = {
@@ -82,6 +104,26 @@ in
         users.allow_sign_up = false;
 
         log.filters = "search-manifest-watcher:error";
+
+        # Single sign-on through Kanidm. The local login form stays as the
+        # fallback. Members of grafana_admins get Admin, the rest Viewer; who
+        # may sign in at all is decided in Kanidm (grafana_users).
+        "auth.generic_oauth" = lib.mkIf (kanidmUrl != null) {
+          enabled = true;
+          name = "Kanidm";
+          client_id = "grafana";
+          client_secret = "$__file{${config.sops.secrets."grafana-oidc-client-secret".path}}";
+          scopes = "openid profile email groups";
+          auth_url = "${kanidmUrl}/ui/oauth2";
+          token_url = "${kanidmUrl}/oauth2/token";
+          api_url = "${kanidmUrl}/oauth2/openid/grafana/userinfo";
+          use_pkce = true;
+          use_refresh_token = true;
+          allow_sign_up = true;
+          login_attribute_path = "preferred_username";
+          groups_attribute_path = "groups";
+          role_attribute_path = "contains(grafana_role[*], 'Admin') && 'Admin' || 'Viewer'";
+        };
       };
 
       provision.datasources.settings = {

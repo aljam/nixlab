@@ -108,6 +108,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `vaultwarden.nix` | Vaultwarden on `servicesBindAddress`, port 8222 |
 | `ups.nix` | NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd are secondaries that shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
 | `upgrade-rollback.nix`, `upgrade-rollback.sh` | Health gate around the nightly upgrade: if a critical unit is down afterwards, the host switches back to the last known-good system and skips that revision until `main` moves. Imported everywhere, enabled on the servers r820, r730 and r730xd. [`runbooks/upgrade-rollback.md`](runbooks/upgrade-rollback.md) |
+| `kanidm.nix` | Kanidm single sign-on (OIDC provider) on `servicesBindAddress`, port 8443 (HTTPS with a self-signed backend certificate), `auth.derezzed.info` through HAProxy. Groups, the `aljam` person and the Grafana and Jellyfin OAuth2 clients are provisioned declaratively. Imported by r820. [`runbooks/sso.md`](runbooks/sso.md) |
 | `forgejo.nix` | Private Forgejo on `servicesBindAddress`, port 3000, with an automatic pull mirror of the GitHub repository. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md) |
 | `matrix-synapse.nix`, `matrix-rtc.nix` | Matrix homeserver, and LiveKit plus JWT service in Podman |
 | `peertube.nix` | PeerTube with local Redis; database on r820 |

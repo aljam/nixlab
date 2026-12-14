@@ -104,6 +104,21 @@ creation_rules:
           - *aljam
           - *r820
 
+  # Kanidm admin passwords and OAuth2 client secrets. Only r820 runs Kanidm.
+  - path_regex: secrets/kanidm\.yaml$
+    key_groups:
+      - age:
+          - *aljam
+          - *r820
+
+  # Grafana's Kanidm client secret: Kanidm (r820) and Grafana (r730xd).
+  - path_regex: secrets/grafana-oidc\.yaml$
+    key_groups:
+      - age:
+          - *aljam
+          - *r730xd
+          - *r820
+
   # UPS monitoring (NUT). r820 has the UPS; r730 and r730xd are secondaries.
   - path_regex: secrets/ups\.yaml$
     key_groups:

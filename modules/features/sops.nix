@@ -133,6 +133,13 @@ let
 
     "secrets/forgejo.yaml" = [ "r820" ];
 
+    "secrets/kanidm.yaml" = [ "r820" ];
+
+    "secrets/grafana-oidc.yaml" = [
+      "r730xd"
+      "r820"
+    ];
+
     "secrets/ups.yaml" = [
       "r730"
       "r730xd"

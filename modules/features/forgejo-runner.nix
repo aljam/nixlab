@@ -12,7 +12,7 @@
 # - It opens no listening port: it polls Forgejo, and the act cache server is
 #   turned off.
 # - Registration uses Forgejo's shared-secret method. The 40-character secret in
-#   secrets/forgejo-runner.yaml is registered by forgejo-bootstrap.service
+#   secrets/forgejo.yaml is registered by forgejo-bootstrap.service
 #   (forgejo-bootstrap.sh, with --secret-stdin so it never appears in argv),
 #   and the runner reads it as a systemd credential. The first 16 characters
 #   of the secret are the runner's identifier, so they are fixed here and the
@@ -55,7 +55,7 @@ in
 
     sops.secrets.${secretName} = mkSecret {
       name = secretName;
-      sopsFile = ../../secrets/forgejo-runner.yaml;
+      sopsFile = ../../secrets/forgejo.yaml;
       owner = fcfg.user;
       group = fcfg.group;
       restartUnits = [

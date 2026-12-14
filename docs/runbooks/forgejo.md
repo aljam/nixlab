@@ -37,11 +37,11 @@ Use a letters-and-digits value such as hex. Save the same value in Vaultwarden t
 
 - **How jobs run:** label `nixos:host`, capacity 1, one job at a time. Jobs run directly on r820 as the user `forgejo-runner` (in the `users` group, which `nix.settings.allowed-users` requires) and build through the Nix daemon. There are no containers. The unit is limited to 8 GB of memory and 400% CPU, uses the repository's systemd hardening baseline, and opens no listening port (the act cache server is off).
 - **Registration:** `forgejo-bootstrap` enables Actions on the mirror and registers the runner for `aljam/nixlab` only, with Forgejo's shared-secret method. The secret reaches it on stdin (never argv) as a systemd credential; the runner reads the same secret as its token. When the mirror syncs a new commit on `main`, Forgejo runs the workflow.
-- **Secret:** `forgejo-runner-secret` in its own file, `secrets/forgejo-runner.yaml`, encrypted for the operator and `r820` only. Create it before merging, or r820 cannot decrypt it at activation. It must be 40 hex characters that start with `a3f1c90e5b7d2468` (those 16 characters are the runner's identifier; the runner's UUID in `forgejo-runner.nix` is their hex encoding, and bootstrap fails with a clear message if they do not match). In fish:
+- **Secret:** `forgejo-runner-secret`, a second key in `secrets/forgejo.yaml` next to the admin password. Add it before merging, or r820 cannot decrypt it at activation. It must be 40 hex characters that start with `a3f1c90e5b7d2468` (those 16 characters are the runner's identifier; the runner's UUID in `forgejo-runner.nix` is their hex encoding, and bootstrap fails with a clear message if they do not match). In fish:
 
 ```fish
 echo a3f1c90e5b7d2468(openssl rand -hex 12)    # 40 characters; copy the output
-sops secrets/forgejo-runner.yaml               # new file: forgejo-runner-secret: <the value>
+sops secrets/forgejo.yaml                      # add a line: forgejo-runner-secret: <the value>
 ```
 
 - **Rotate:** keep the first 16 characters and change the last 24, edit the sops file and deploy. Bootstrap re-registers and both units restart.

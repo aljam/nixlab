@@ -134,6 +134,18 @@ in
       description = "TCP ports reachable from the pfSense HAProxy backend. Feature modules append their own ports.";
     };
 
+    sshAllowedSources = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "${subnets.lan}.0/24"
+        "100.64.0.0/10"
+      ];
+      description = ''
+        IPv4 sources allowed to reach SSH: the home LAN and the Tailscale range.
+        Used by the firewall rule for port 22 and by the deploy key's `from=`.
+      '';
+    };
+
     internalOnlyPorts = lib.mkOption {
       type = lib.types.listOf lib.types.port;
       readOnly = true;

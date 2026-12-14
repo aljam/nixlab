@@ -40,7 +40,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | Rank | ID | Gap | Impact | Likelihood | Effort | Pending PR |
 |---|---|---|---|---|---|---|
 | 8 | [KG-09](#kg-09-sops-recipients-broader-than-declared-consumers) | Hosts can decrypt secret files they do not use | Medium | Certain | M | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the unused mail consumers |
-| 9 | [KG-22](#kg-22-ssh-reachable-from-any-source) | SSH is open to any source address | Medium | Certain | S | none |
+| 9 | [KG-22](#kg-22-ssh-reachable-from-any-source) | SSH was open to any source address; now limited to the home LAN and Tailscale | Low | Certain | S | none |
 | 10 | [KG-25](#kg-25-mutable-container-image-tags) | Public containers run `:latest` | Medium | Certain | S | none |
 | 11 | [KG-24](#kg-24-public-homepage-without-authentication) | Homepage is public without authentication | Medium | Certain | S | none |
 | 12 | [KG-05](#kg-05-postgresql-tls-certificate-has-two-writers) | Two mechanisms write the PostgreSQL certificate | Medium | Unverified | M | none |
@@ -220,10 +220,10 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-22 SSH reachable from any source
 
-- Evidence: `modules/features/ssh.nix` sets `services.openssh.openFirewall = false` and accepts 22/tcp only from `192.168.1.0/24` (nftables rule on servers, iptables rule on desktops), and the deploy key carries `from="192.168.1.0/24"`. Remaining: on desktops, tailscaled's own `ts-input` chain still accepts everything on `tailscale0`, so tailnet devices can still reach SSH there unless Tailscale ACLs forbid it ([Security](SECURITY.md#access-control)).
+- Evidence: `modules/features/ssh.nix` sets `services.openssh.openFirewall = false` and accepts 22/tcp only from `networking.sshAllowedSources`, `192.168.1.0/24` and `100.64.0.0/10` (nftables rule on servers, iptables rules on desktops), and the deploy key carries `from="192.168.1.0/24,100.64.0.0/10"` ([Security](SECURITY.md#access-control)).
 - Mitigations in the repository: key-only authentication, `MaxAuthTries = 3`, fail2ban, AllowGroups restricted to `wheel` and `deploy`.
-- Impact: a vulnerable sshd is reachable from the whole LAN.
-- Recommendation: restrict by source to the LAN management range or to Tailscale, keeping console access as the recovery path.
+- Impact: a vulnerable sshd is now reachable only from the home LAN and the Tailscale range, plus `tailscale0` on desktops, where tailscaled accepts traffic itself.
+- Recommendation: done as recommended, keeping console access as the recovery path.
 
 ### KG-23 Tailscale policy is undocumented
 

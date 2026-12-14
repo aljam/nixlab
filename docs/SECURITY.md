@@ -40,7 +40,7 @@ The main consequence is that a compromise of the GitHub account or of write acce
 | Forwarding | `AllowTcpForwarding`, `AllowAgentForwarding` and `X11Forwarding` are off | same |
 | Brute force | `MaxAuthTries = 3`, `LoginGraceTime = 20`, `MaxStartups = 10:30:60`, fail2ban `sshd` jail (5 failures in 10 minutes, 1 hour ban) | same |
 | Algorithms | Post-quantum hybrid and curve25519 key exchange, AEAD ciphers, ETM MACs | same |
-| Source restriction | 22/tcp only from `192.168.1.0/24`; the deploy key also has `from="192.168.1.0/24"` ([KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source)) | `modules/features/ssh.nix`, `modules/features/deploy-user.nix` |
+| Source restriction | 22/tcp only from `192.168.1.0/24` and `100.64.0.0/10`; the deploy key also has `from="192.168.1.0/24,100.64.0.0/10"` ([KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source)) | `modules/features/ssh.nix`, `modules/features/deploy-user.nix` |
 | Users | `users.mutableUsers = false`. Users are declared in `users/<name>/nixos.nix` | `ssh.nix`, `users/` |
 | Sudo | The assertion in `security-policy.nix` requires `wheelNeedsPassword` whenever sudo is enabled | `security-policy.nix` |
 
@@ -184,7 +184,7 @@ Full list with triggers and limits: [Testing and CI](TESTING-AND-CI.md).
 |---|---|---|
 | GitHub write access equals root on the fleet | High | [KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root) |
 | Loki is unauthenticated, plaintext and open to the LAN /24 | High | [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext) |
-| SSH reachable from any source | Medium | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
+| SSH reachable from sources outside the home LAN and Tailscale | Low | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
 | Homepage is public without authentication | Medium | [KG-24](KNOWN-GAPS.md#kg-24-public-homepage-without-authentication) |
 | Mutable `:latest` container images | Medium | [KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags) |
 | SOPS recipients broader than consumers | Medium | [KG-09](KNOWN-GAPS.md#kg-09-sops-recipients-broader-than-declared-consumers) |

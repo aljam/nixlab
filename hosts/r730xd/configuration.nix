@@ -165,6 +165,9 @@ in
 
   services.nixlab.grafana.lokiUrl = "http://${config.networking.fleet.r730xd.ip}:3100";
 
+  # "Sign in with Kanidm" (Kanidm runs on r820, docs/runbooks/sso.md).
+  services.nixlab.grafana.kanidmUrl = "https://auth.${config.networking.myDomain}";
+
   # Rollback of a bad nightly upgrade (modules/features/upgrade-rollback.nix).
   # Setting criticalUnits replaces the derived list, so it is repeated here
   # together with the services it misses. minecraft-server-fabric is left

@@ -15,7 +15,8 @@ The Port column is the backend port on `r730xd` that the gateway forwards to (`n
 | `prowlarr.derezzed.info` | Prowlarr | 9696 | Application authentication | Public, authenticated | N/A | Not supported | Protected | 2026-11-01 |
 | `bazarr.derezzed.info` | Bazarr | 6767 | Application authentication | Public, authenticated | N/A | Not supported | Protected | 2026-11-01 |
 | `autobrr.derezzed.info` | Autobrr | 7474 | Application authentication | Public, authenticated | N/A | Not supported | Protected | 2026-11-01 |
-| `grafana.derezzed.info` | Grafana | 3000 | Local accounts | Dedicated administrator account | Disabled | Authenticator app | Service-account tokens | 2026-11-01 |
+| `auth.derezzed.info` | Kanidm (on r820) | 8443 | Kanidm accounts | `admin` and `idm_admin` | Disabled | Passkey or TOTP | OAuth2 client secrets | 2026-12-14 |
+| `grafana.derezzed.info` | Grafana | 3000 | Kanidm SSO, local accounts as fallback | Dedicated administrator account | Disabled | Authenticator app | Service-account tokens | 2026-11-01 |
 | `git.derezzed.info` | Forgejo | 3000 | Local accounts | Dedicated administrator account | Disabled | Not supported | None | 2026-12-13 |
 | `vault.derezzed.info` | Vaultwarden | 8222 | Local accounts | Admin token required | Disabled | Authenticator app | None | 2026-11-01 |
 | `matrix.derezzed.info` | Matrix Synapse | 8008 | Local accounts | Dedicated administrator account | Enabled with CAPTCHA | Not supported | None | 2026-11-01 |

@@ -31,6 +31,9 @@ let
       upsdEnabled = (cfg.power.ups.enable or false) && (cfg.power.ups.upsd.enable or false);
       upsdListen = cfg.power.ups.upsd.listen or [ ];
 
+      kanidmEnabled = cfg.services.kanidm.server.enable or false;
+      kanidmBind = cfg.services.kanidm.server.settings.bindaddress or "";
+
       livekitContainer = (cfg.virtualisation.oci-containers.containers or { }).livekit or null;
       matrixRtcEnabled = livekitContainer != null;
     in
@@ -115,6 +118,15 @@ let
         )
         [
           "${hostname}: NUT upsd must listen on explicit addresses, not on every interface"
+        ]
+    ++ lib.optionals (kanidmEnabled && !(lib.elem 8443 proxyPorts)) [
+      "${hostname}: Kanidm must expose its HTTPS listener through HAProxy port 8443"
+    ]
+    ++
+      lib.optionals
+        (kanidmEnabled && (lib.hasPrefix "0.0.0.0:" kanidmBind || lib.hasPrefix "[::]:" kanidmBind))
+        [
+          "${hostname}: Kanidm must bind to an explicit service address, not every interface"
         ]
     ++ lib.optionals (matrixRtcEnabled && !(lib.elem 7880 proxyPorts)) [
       "${hostname}: Matrix RTC must expose the LiveKit API through HAProxy port 7880"

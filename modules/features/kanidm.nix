@@ -124,16 +124,12 @@ in
           forgejo_users = { };
           # Signs in to everything behind oauth2-proxy (sso-forward-auth.nix).
           arr_users = { };
-          # May log in over SSH and at the shell (kanidm-unix.nix).
-          unix_login.enableUnix = true;
         };
 
         persons.aljam = {
           displayName = "Aljam";
           mailAddresses = [ cfg.personMail ];
-          enableUnix = true;
           groups = [
-            "unix_login"
             "grafana_users"
             "grafana_admins"
             "jellyfin_users"

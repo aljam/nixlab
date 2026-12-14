@@ -1,14 +1,36 @@
 # Single sign-on (Kanidm)
 
-Kanidm on r820 is the OIDC provider for the homelab. Phase 1 covers Grafana. The Jellyfin client is provisioned too, for the SSO plugin, which is set up by hand in the Jellyfin UI ([below](#jellyfin-sso-plugin)). Synapse, Vaultwarden and PeerTube are deliberately not connected, so existing logins keep working.
+Kanidm on r820 is the OIDC provider for the homelab. It covers Grafana and Forgejo natively, Homepage and the *arr apps through oauth2-proxy ([forward auth](#homepage-and-the-arr-apps-forward-auth)), and Jellyfin through the SSO plugin, which is set up by hand in the Jellyfin UI ([below](#jellyfin-sso-plugin)). Synapse, Vaultwarden, PeerTube and Seerr are deliberately not connected, so existing logins keep working.
 
 - Host: `r820`, `modules/features/kanidm.nix`, enabled in `hosts/r820/configuration.nix`.
 - URL: `https://auth.derezzed.info` through the pfSense HAProxy. Backend: `192.168.1.4:8443`, reachable only from the HAProxy address (`networking.proxyBackendPorts`).
 - TLS: Kanidm only serves HTTPS, even behind a proxy. `kanidm-tls-cert.service` creates a self-signed certificate once in `/var/lib/kanidm-tls` (ten years, never replaced; delete both files and restart `kanidm` to make a new one). HAProxy talks TLS to it without verifying it, and browsers only see HAProxy's certificate.
-- Declarative: on every start the upstream provisioning step sets the `admin` and `idm_admin` passwords from sops and creates the groups `grafana_users`, `grafana_admins`, `jellyfin_users`, `jellyfin_admins`, the person `aljam` (member of all four) and the OAuth2 clients `grafana` and `jellyfin` with their secrets. Anything removed from the Nix file is removed from Kanidm. People's own credentials (passkeys, passwords, TOTP) are not in Nix.
+- Declarative: on every start the upstream provisioning step sets the `admin` and `idm_admin` passwords from sops and creates the groups `grafana_users`, `grafana_admins`, `jellyfin_users`, `jellyfin_admins`, `forgejo_users`, `arr_users`, the person `aljam` (member of all of them) and the OAuth2 clients `grafana`, `jellyfin`, `forgejo` and `oauth2_proxy` with their secrets. Anything removed from the Nix file is removed from Kanidm. People's own credentials (passkeys, passwords, TOTP) are not in Nix.
 - Grafana (r730xd): `services.nixlab.grafana.kanidmUrl` turns on "Sign in with Kanidm". The local login form stays as the fallback (`aljam` with `grafana-admin-password`). Members of `grafana_admins` get Admin, other members of `grafana_users` get Viewer, and nobody else can sign in.
+- Forgejo (r820): `modules.features.forgejo.kanidmUrl` makes `forgejo-bootstrap` add the login source `kanidm`. The local login stays; registration stays off, so a Kanidm login links to an existing Forgejo user ([below](#verify-forgejo-sso)).
+- Homepage and the *arr apps (r730xd): `modules/features/sso-forward-auth.nix`. Only members of `arr_users` get past nginx; the apps keep their own login behind it.
 
-## Secrets to create
+## Secrets to add for Forgejo and forward auth
+
+Three new keys in existing files, no new file and no recipient change. Add them on the PR branch before merging, or activation fails (r820 for the first two, r730xd for the last two).
+
+| File | Recipients | New key | Read by | Generate with |
+|---|---|---|---|---|
+| `secrets/kanidm.yaml` | aljam, r820 | `kanidm-forgejo-client-secret` | Kanidm and Forgejo (both r820) | `openssl rand -hex 32` |
+| `secrets/monitoring.yaml` | aljam, r730, r730xd, r820 | `oauth2-proxy-client-secret` | Kanidm (r820) and oauth2-proxy (r730xd) | `openssl rand -hex 32` |
+| `secrets/media.yaml` | aljam, r730xd | `oauth2-proxy-cookie-secret` | oauth2-proxy (r730xd) | `openssl rand -hex 16` (must be exactly 32 characters: oauth2-proxy only takes a 16, 24 or 32 byte secret) |
+
+```fish
+openssl rand -hex 32; openssl rand -hex 32; openssl rand -hex 16   # three values to paste
+sops secrets/kanidm.yaml       # add: kanidm-forgejo-client-secret: <64 hex chars>
+sops secrets/monitoring.yaml   # add: oauth2-proxy-client-secret: <64 hex chars>
+sops secrets/media.yaml        # add: oauth2-proxy-cookie-secret: <32 hex chars>
+git add secrets/kanidm.yaml secrets/monitoring.yaml secrets/media.yaml
+```
+
+None of the values is pasted anywhere by hand; Nix hands them to both sides.
+
+## Secrets created in phase 1
 
 One new file, plus one new key in the existing `secrets/monitoring.yaml`, which aljam, r730, r730xd and r820 can decrypt. Both hosts that need the Grafana client secret, Grafana on r730xd and Kanidm on r820, can already read `monitoring.yaml`. Create and change them on the branch before merging, or activation fails on r820 and r730xd. Use hex values (letters and digits only).
 
@@ -43,11 +65,13 @@ git add secrets/kanidm.yaml secrets/monitoring.yaml
    - Make sure "Use 'forwardfor' option" is ticked (it is a frontend setting). The package then adds `X-Forwarded-For` and sets `X-Forwarded-Proto`. Kanidm trusts `X-Forwarded-For` only from `192.168.1.1` (`http_client_address_info`), so its logs show the real client address.
    - The frontend certificate must cover `auth.derezzed.info` (a wildcard does).
 
+Forgejo needs nothing in pfSense. Homepage and the *arr apps need one backend and six ACL changes ([below](#homepage-and-the-arr-apps-forward-auth)); Jellyfin needs the frame exception in [HAProxy lessons](#haproxy-lessons-pfsense).
+
 Kanidm checks that the browser is on its origin, so it must be reached as `https://auth.derezzed.info`, not by IP. Do not add it to `docs/public-endpoints.json` until it is live, or the edge-security job fails.
 
 ## Deploy
 
-Merge after the two secret files are in the branch. Deploy r820 first, then r730xd:
+Merge after the secrets are in the branch. Deploy r820 first (Kanidm must know a client before an app uses it), then r730xd:
 
 ```fish
 nix run .#deploy -- (git rev-parse HEAD) r820
@@ -73,7 +97,16 @@ kanidm login -D idm_admin
 kanidm person credential create-reset-token aljam -D idm_admin
 ```
 
-Open the printed `https://auth.derezzed.info/ui/reset?token=…` link and enrol a passkey, or a password plus TOTP. Then sign in at `https://auth.derezzed.info` as `aljam`. Before pfSense is set up, run the same commands on r820 with `set -x KANIDM_URL https://192.168.1.4:8443` and `--accept-invalid-certs`.
+Open the printed `https://auth.derezzed.info/ui/reset?token=…` link and enrol a passkey, or a password plus TOTP. Then sign in at `https://auth.derezzed.info` as `aljam`. For other admin tasks on r820 (groups, clients, `kanidm system oauth2 get <client>`), log in as `idm_admin` with the password from the host's own secret:
+
+```fish
+set -x KANIDM_URL https://auth.derezzed.info
+set -x KANIDM_PASSWORD (sudo cat /run/secrets/kanidm-idm-admin-password)
+kanidm login -D idm_admin
+set -e KANIDM_PASSWORD
+```
+
+Before pfSense is set up, run the same commands on r820 with `set -x KANIDM_URL https://192.168.1.4:8443` and `--accept-invalid-certs`.
 
 Break-glass, if nobody can log in: recover an account from the server itself. `kanidmd` prints a new random password.
 
@@ -127,67 +160,97 @@ Kanidm writes a consistent online backup daily at 06:00 UTC to `/var/lib/kanidm/
 
 `kanidm.service` is in r820's derived upgrade-rollback list (a nightly upgrade that leaves it down is rolled back) and a failure raises `SystemdUnitFailed`. `tests/service-exposure.nix` checks that Kanidm is exposed only through port 8443 and binds an explicit address.
 
-## Next steps (not in phase 1)
+## Verify Forgejo SSO
 
-### Forgejo
+1. Deploy r820. `forgejo-bootstrap` logs `Adding login source kanidm` (`journalctl -u forgejo-bootstrap -n 30`). It writes the source again only when the secret or the URL changes, because `forgejo admin auth` takes the secret in argv; a hash of both is kept in `/var/lib/forgejo/.bootstrap-oidc.sha256`.
+2. `https://git.derezzed.info/user/login` shows "Sign in with kanidm". Click it, sign in as `aljam` and accept the consent screen.
+3. Forgejo asks to link the account (registration is off): sign in with the local `aljam` password (and its 2FA, if set) once. After that the Kanidm button signs straight in.
+4. Someone outside `forgejo_users` is refused by Kanidm.
 
-Forgejo has no NixOS option for login sources. They are created with `forgejo admin auth add-oauth` or the web UI, so it would mean more logic in `forgejo-bootstrap.sh` (and a Forgejo-readable copy of a client secret). When wanted: add a `forgejo` client with `originUrl = "https://git.derezzed.info/user/oauth2/kanidm/callback"`, then add the login source by hand once (Site Administration > Identity & Access > Authentication sources, provider "OpenID Connect", auto-discovery URL `https://auth.derezzed.info/oauth2/openid/forgejo/.well-known/openid-configuration`). Kanidm's Gitea notes say Gitea cannot do PKCE; test with PKCE first and only disable it for this client if Kanidm logs `No PKCE code challenge`.
+If the bootstrap fails with a discovery error, r820 cannot reach `https://auth.derezzed.info` (Forgejo fetches the discovery document when the source is saved, and again on every login). `redirect_uri` errors in `journalctl -u kanidm` mean the source is not named exactly `kanidm`. Forgejo supports PKCE, which Kanidm enforces.
 
-### Jellyfin SSO plugin
+## Homepage and the *arr apps (forward auth)
 
-- The original plugin, [9p4/jellyfin-plugin-sso](https://github.com/9p4/jellyfin-plugin-sso), is **not compatible** with the Jellyfin in this nixpkgs (12.4): its newest release, 4.0.0.4, targets ABI 10.11.0.0 ([manifest](https://raw.githubusercontent.com/9p4/jellyfin-plugin-sso/manifest-release/manifest.json)), and Jellyfin 12 moved to .NET 10 and needs plugins rebuilt.
-- The maintained fork [K0lin/jellyfin-plugin-sso](https://github.com/K0lin/jellyfin-plugin-sso) 5.1.x targets ABI 12.0.0.0. In Jellyfin, Dashboard > Plugins > Repositories, add `https://raw.githubusercontent.com/k0lin/jellyfin-plugin-sso/manifest-release/manifest.json`, install "SSO Authentication" and restart Jellyfin. Its 5.1.0 release notes also close a hole where SSO-created accounts could be signed into with an empty password.
-- Kanidm side: already provisioned as client `jellyfin` with redirect URLs `https://jellyfin.derezzed.info/sso/OID/redirect/kanidm` and `…/sso/OID/r/kanidm` (the plugin's `/sso/OID/redirect/<PROVIDER_NAME>` format), `preferShortUsername`, and scopes `openid profile groups` for `jellyfin_users`.
-- Plugin provider (name it exactly `kanidm`), from the plugin's Kanidm notes: OID Endpoint `https://auth.derezzed.info/oauth2/openid/jellyfin/`, Client ID `jellyfin`, Secret = `kanidm-jellyfin-client-secret`, Enable Authorization on, Role Claim `groups`, Roles `jellyfin_users@auth.derezzed.info` and `jellyfin_admins@auth.derezzed.info`, Admin Roles `jellyfin_admins@auth.derezzed.info`, scope `groups`, default username claim `preferred_username`.
-- Jellyfin apps (TV, phone) cannot do a browser login; they keep using Jellyfin passwords or Quick Connect. Seerr signs in with Jellyfin credentials, so a user who only has SSO cannot use Seerr.
+None of them speak OIDC (Homepage only has a password gate), so nginx on r730xd sits in front of them with `auth_request` to oauth2-proxy (`modules/features/sso-forward-auth.nix`):
 
-### Homepage
+- Hostnames: `home`, `sonarr`, `radarr`, `prowlarr`, `lidarr`, `bazarr` `.derezzed.info`, all on nginx `192.168.1.2:8090`. That listener already exists for the radio visualizer, which stays the default for any other hostname, so the port is already in `proxyBackendPorts`.
+- Sign-in goes through `https://home.derezzed.info/oauth2/…`: the Kanidm client `oauth2_proxy` has one redirect URL, `https://home.derezzed.info/oauth2/callback`, and the `_oauth2_proxy` cookie is set for `.derezzed.info`, so one sign-in covers all six. oauth2-proxy only lets in members of `arr_users` (`arr_users@auth.derezzed.info` in the groups claim) and uses PKCE.
+- Each app keeps its own login behind it. `/api` on the apps is not behind Kanidm, because it needs the app's API key anyway and phone apps and Homepage widgets cannot do a browser login. Homepage's `/api` stays behind it.
+- The direct ports (8082, 8989, …) stay in `proxyBackendPorts`, so rollback is only a pfSense change. They are reachable only from HAProxy.
+- Optional, once it works: set `AuthenticationMethod` to `External` in an app's `config.xml` to drop its second login ([Servarr FAQ](https://wiki.servarr.com/sonarr/faq-v4)). Not done here; with `External` the app trusts anything that reaches its port.
+- Not covered: Seerr (below), autobrr and qBittorrent. Adding another app is one line in `upstreams` in `hosts/r730xd/configuration.nix` plus the pfSense ACL change.
 
-Homepage 2.x (nixpkgs has 2.9.1) supports OIDC natively in its existing auth gate: add `HOMEPAGE_OIDC_ISSUER=https://auth.derezzed.info/oauth2/openid/homepage`, `HOMEPAGE_OIDC_CLIENT_ID=homepage` and `HOMEPAGE_OIDC_CLIENT_SECRET` to the `homepage-auth-env` template, and a `homepage` client with `originUrl = "https://home.derezzed.info/api/auth/callback/homepage-oidc"` ([Homepage docs](https://github.com/gethomepage/homepage/blob/main/docs/installation/index.md)). Its secret would need a file readable by r820 and r730xd. No pfSense change.
+pfSense, after r820 and r730xd are deployed:
 
-### Seerr
+1. Services > HAProxy > Backend, Add: Name `r730xd_sso`. Server list: Mode `active`, Name `r730xd`, Address `192.168.1.2`, Port `8090`, no SSL. Health check method `Basic` (or HTTP `GET /`, which the radio visualizer answers).
+2. Services > HAProxy > Frontend, the shared HTTPS frontend: change the `Use Backend` action of the ACLs for `home`, `sonarr`, `radarr`, `prowlarr`, `lidarr` and `bazarr` to `r730xd_sso`. No new hostname, DNS record or certificate. Forgejo needs no pfSense change.
+3. Apply, then open `https://sonarr.derezzed.info` in a private window: it should go to the Kanidm login, then back to Sonarr's own login.
 
-Seerr in nixpkgs is 3.5.2, which has no OIDC; upstream only has a `preview-new-oidc` build. Leave it on its Jellyfin login until OIDC is in a release.
+Rollback: point those ACLs back at their old backends.
 
-### Sonarr, Radarr, Prowlarr, Lidarr (and Bazarr): forward auth
+After the switch, check the status the edge-security job will see, and update `expected_status` in `docs/public-endpoints.json` if it changed (it follows redirects with `HEAD`, so it ends on the Kanidm login page):
 
-None of them speak OIDC. They support `AuthenticationMethod` `External`, set in `config.xml` only, which turns their own login off so a proxy can do it ([Servarr FAQ](https://wiki.servarr.com/sonarr/faq-v4)). Readarr is not in this repository.
-
-Today HAProxy sends each `*arr` hostname straight to its port on r730xd (`servarr.nix` puts them in `proxyBackendPorts`). nginx already runs on r730xd, so the smallest change is nginx in front of them with `auth_request` to oauth2-proxy (`services.oauth2-proxy` and its `nginx.virtualHosts` integration in nixpkgs), and one pfSense change. Sketch for r730xd:
-
-```nix
-services.oauth2-proxy = {
-  enable = true;
-  provider = "oidc";
-  clientID = "arr";
-  oidcIssuerUrl = "https://auth.derezzed.info/oauth2/openid/arr";
-  clientSecretFile = config.sops.secrets.arr-oidc-client-secret.path; # new file for r820 + r730xd
-  keyFile = config.sops.templates.oauth2-proxy-env.path;               # OAUTH2_PROXY_COOKIE_SECRET=...
-  scope = "openid email groups";
-  email.domains = [ "*" ];
-  reverseProxy = true;
-  cookie.domain = ".derezzed.info";
-  extraConfig.whitelist-domain = ".derezzed.info";
-  nginx.virtualHosts = lib.genAttrs (map (n: "${n}.derezzed.info") [ "sonarr" "radarr" "prowlarr" "lidarr" ]) (_: {
-    allowed_groups = [ "arr_users@auth.derezzed.info" ];
-  });
-};
-
-services.nginx.virtualHosts = lib.mapAttrs' (name: port: lib.nameValuePair "${name}.derezzed.info" {
-  listen = [ { addr = config.networking.servicesBindAddress; port = 8090; } ];
-  locations."/".proxyPass = "http://127.0.0.1:${toString port}";
-  # API calls carry the app's API key; keep phone apps and Homepage widgets working.
-  locations."/api".proxyPass = "http://127.0.0.1:${toString port}";
-  locations."/api".extraConfig = "auth_request off;";
-}) { sonarr = 8989; radarr = 7878; prowlarr = 9696; lidarr = 8686; };
+```fish
+for h in home sonarr radarr prowlarr lidarr bazarr
+    echo $h (curl -sSIL -o /dev/null -w '%{http_code}' https://$h.derezzed.info)
+end
 ```
 
-plus a Kanidm client `arr` with group `arr_users` and `originUrl` listing `https://<app>.derezzed.info/oauth2/callback` for each app, port 8090 in `proxyBackendPorts`, and `AuthenticationMethod` `External` in each app once it works. Check the exact oauth2-proxy option names and redirect handling against nixpkgs when building it.
+If sign-in fails: `journalctl -u oauth2-proxy -n 50` and `journalctl -u nginx -n 50` on r730xd. A 403 after signing in means the person is not in `arr_users` (or the `groups` scope is missing). `invalid cookie secret` means `oauth2-proxy-cookie-secret` is not 16, 24 or 32 characters.
 
-pfSense: one backend `r730xd_sso` (`192.168.1.2:8090`, no SSL), and change the `Use Backend` action of the sonarr, radarr, prowlarr and lidarr ACLs to it. Rollback is pointing them back. Doing forward auth in HAProxy itself would need the Lua auth-request script, which the pfSense package does not configure from the GUI, and oauth2-proxy on its own as the backend routes upstreams by path, not by hostname ([oauth2-proxy Upstream](https://oauth2-proxy.github.io/oauth2-proxy/configuration/alpha-config#upstream)), so it would take one instance per app. nginx on r730xd is the smaller change.
+## Jellyfin SSO plugin
+
+- The original plugin, [9p4/jellyfin-plugin-sso](https://github.com/9p4/jellyfin-plugin-sso), is **not compatible** with the Jellyfin in this nixpkgs (12.4): its newest release, 4.0.0.4, targets ABI 10.11.0.0, and Jellyfin 12 moved to .NET 10 and needs plugins rebuilt. Use the maintained fork [K0lin/jellyfin-plugin-sso](https://github.com/K0lin/jellyfin-plugin-sso) 5.1.x: Dashboard > Plugins > Repositories, add `https://raw.githubusercontent.com/k0lin/jellyfin-plugin-sso/manifest-release/manifest.json`, install "SSO Authentication" and restart Jellyfin.
+- Kanidm side: client `jellyfin`, redirect URLs `https://jellyfin.derezzed.info/sso/OID/redirect/kanidm` and `…/sso/OID/r/kanidm`, `preferShortUsername`, scopes `openid profile groups` for `jellyfin_users`.
+
+Plugin settings that work (Dashboard > Plugins > SSO-Auth):
+
+| Setting | Value |
+|---|---|
+| Provider name | `kanidm` (exactly; it is part of the redirect URL) |
+| OID Endpoint | `https://auth.derezzed.info/oauth2/openid/jellyfin` |
+| OpenID Client ID | `jellyfin` |
+| OID Secret | `kanidm-jellyfin-client-secret` (`sops -d secrets/kanidm.yaml`) |
+| Enabled, Enable Authorization by Plugin | ticked |
+| Request Additional Scopes | `groups` (without it Kanidm sends no groups claim and every role check fails) |
+| Role Claim | `groups` |
+| Roles | `jellyfin_users@auth.derezzed.info` |
+| Admin Roles | `jellyfin_admins@auth.derezzed.info` |
+| Scheme Override | `https` |
+
+Role matching is exact: Kanidm sends group names as SPNs (`group@auth.derezzed.info`), not bare names. The plugin logs the claims it saw (`journalctl -u jellyfin | grep SSO`).
+
+Login button: Dashboard > General > Branding, Login disclaimer:
+
+```html
+<form action="/sso/OID/start/kanidm"><button class="raised block emby-button button-submit">Sign in with Kanidm</button></form>
+```
+
+Existing local user: sign in with the Jellyfin password, open `https://jellyfin.derezzed.info/SSOViews/linking` and link it to `kanidm`, so the Kanidm login uses that account (libraries, history, admin) instead of creating a new user. If a separate SSO user was created first, give it library access under Dashboard > Users or delete it. If "Logging in…" or the linking page hangs in a normal tab but works in a private window, clear the site data for `jellyfin.derezzed.info` (padlock > Clear cookies and site data).
+
+Jellyfin apps (TV, phone) cannot do a browser login; they keep using Jellyfin passwords or Quick Connect.
+
+## Seerr
+
+Seerr in nixpkgs is 3.5.2, which has no OIDC; upstream only has a `preview-new-oidc` build. It stays on its Jellyfin login and is not behind forward auth, because its users sign in with Jellyfin accounts that are not in Kanidm. A user who only has SSO cannot use Seerr.
+
+## HAProxy lessons (pfSense)
+
+- Kanidm backend: Kanidm only serves TLS, so the backend server needs **Encrypt(SSL)** with `ssl verify none` ("Check certificate" unticked). Without it HAProxy speaks plain HTTP to port 8443 and gets errors.
+- pfSense keeps server state across reloads in `/tmp/haproxy_server_state`, which can keep the old SSL setting of a server after you change it. If a backend change does not take effect: Status > Services, stop HAProxy, run `rm /tmp/haproxy_server_state` (Diagnostics > Command Prompt), start HAProxy.
+- The shared frontend sets `X-Frame-Options: DENY` on every response. The Jellyfin SSO plugin finishes the login in a frame of Jellyfin itself, so Jellyfin needs `SAMEORIGIN`. In the frontend's advanced pass-thru, after the existing stickers exception:
+
+```
+acl is_jellyfin var(txn.txnhost) -m str -i jellyfin.derezzed.info
+http-response set-header X-Frame-Options "SAMEORIGIN" if is_jellyfin
+```
+
+  This is a documented exception in `docs/PUBLIC_SERVICES.md`.
 
 ## Files
 
 - `modules/features/kanidm.nix`: server, provisioning, certificate oneshot.
 - `modules/features/grafana/default.nix`: `services.nixlab.grafana.kanidmUrl` and the `auth.generic_oauth` block.
-- `hosts/r820/configuration.nix`: enable and restic job; `hosts/r730xd/configuration.nix`: `kanidmUrl`.
+- `modules/features/forgejo.nix`, `forgejo-bootstrap.sh`: `modules.features.forgejo.kanidmUrl` and the `kanidm` login source.
+- `modules/features/sso-forward-auth.nix`: oauth2-proxy and the nginx hosts on :8090.
+- `hosts/r820/configuration.nix`: enable, Forgejo `kanidmUrl` and restic job; `hosts/r730xd/configuration.nix`: Grafana `kanidmUrl` and the forward-auth `upstreams`.

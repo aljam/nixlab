@@ -68,6 +68,7 @@ in
     ../../modules/features/minecraft-fabric.nix
     ../../modules/features/urbit.nix
     ../../modules/features/ups.nix
+    ../../modules/features/sso-forward-auth.nix
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
@@ -167,6 +168,21 @@ in
 
   # "Sign in with Kanidm" (Kanidm runs on r820, docs/runbooks/sso.md).
   services.nixlab.grafana.kanidmUrl = "https://auth.${config.networking.myDomain}";
+
+  # Kanidm sign-in in front of Homepage and the *arr apps, which have no OIDC
+  # (docs/runbooks/sso.md). Ports as in homepage.nix and servarr.nix. Seerr is
+  # left out: its users sign in with their Jellyfin accounts.
+  modules.features.sso-forward-auth = {
+    enable = true;
+    upstreams = {
+      home = 8082;
+      sonarr = 8989;
+      radarr = 7878;
+      prowlarr = 9696;
+      lidarr = 8686;
+      bazarr = 6767;
+    };
+  };
 
   # Rollback of a bad nightly upgrade (modules/features/upgrade-rollback.nix).
   # Setting criticalUnits replaces the derived list, so it is repeated here

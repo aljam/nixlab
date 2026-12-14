@@ -69,6 +69,9 @@ in
     services.nginx = {
       enable = true;
       virtualHosts."radio-backend" = {
+        # sso-forward-auth.nix adds name-based hosts on this port; anything
+        # else (radio.derezzed.info) still lands here.
+        default = true;
         listen = [
           {
             addr = listenAddress;

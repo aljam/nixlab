@@ -8,7 +8,8 @@
 #   like the other web services (networking.proxyBackendPorts).
 # - forgejo-bootstrap is an idempotent oneshot. It makes sure the admin user
 #   exists with the password from sops and that the pull mirror exists.
-#   Forgejo then re-syncs the mirror itself on mirror.interval.
+#   Forgejo then re-syncs the mirror itself on mirror.interval. With
+#   kanidmUrl set it also adds the "kanidm" login source (docs/runbooks/sso.md).
 # - A nightly "forgejo dump" gives restic a consistent copy of the database and
 #   repositories; the restic job itself is declared in the host configuration.
 {
@@ -55,6 +56,17 @@ in
       description = "Email address of the administrator account. Nothing is ever mailed to it.";
     };
 
+    kanidmUrl = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "https://auth.derezzed.info";
+      description = ''
+        Public URL of the Kanidm server (kanidm.nix). When set, Forgejo offers
+        "Sign in with kanidm" next to the local login form. Kanidm accounts
+        cannot register; they link to an existing Forgejo user on first login.
+      '';
+    };
+
     mirror = {
       source = lib.mkOption {
         type = lib.types.str;
@@ -88,6 +100,16 @@ in
       group = fcfg.group;
       restartUnits = [ "forgejo-bootstrap.service" ];
     };
+
+    # The key Kanidm reads as kanidm-forgejo-client-secret.
+    sops.secrets."forgejo-oidc-client-secret" = lib.mkIf (cfg.kanidmUrl != null) (mkSecret {
+      name = "forgejo-oidc-client-secret";
+      sopsFile = ../../secrets/kanidm.yaml;
+      key = "kanidm-forgejo-client-secret";
+      owner = fcfg.user;
+      group = fcfg.group;
+      restartUnits = [ "forgejo-bootstrap.service" ];
+    });
 
     services.forgejo = {
       enable = true;
@@ -140,7 +162,7 @@ in
     systemd.services.forgejo-bootstrap = {
       description = "Ensure the Forgejo admin user and the GitHub pull mirror exist";
       wantedBy = [ "multi-user.target" ];
-      after = [ "forgejo.service" ];
+      after = [ "forgejo.service" ] ++ lib.optional config.services.kanidm.server.enable "kanidm.service";
       requires = [ "forgejo.service" ];
 
       environment = {
@@ -153,6 +175,9 @@ in
         MIRROR_SOURCE = cfg.mirror.source;
         MIRROR_NAME = cfg.mirror.name;
         MIRROR_INTERVAL = cfg.mirror.interval;
+      }
+      // lib.optionalAttrs (cfg.kanidmUrl != null) {
+        OIDC_DISCOVERY_URL = "${cfg.kanidmUrl}/oauth2/openid/forgejo/.well-known/openid-configuration";
       };
 
       serviceConfig = {
@@ -166,7 +191,12 @@ in
 
         # The password is handed over as a credential and never appears in
         # argv or the environment.
-        LoadCredential = [ "admin-password:${config.sops.secrets."forgejo-admin-password".path}" ];
+        LoadCredential = [
+          "admin-password:${config.sops.secrets."forgejo-admin-password".path}"
+        ]
+        ++
+          lib.optional (cfg.kanidmUrl != null)
+            "oidc-client-secret:${config.sops.secrets."forgejo-oidc-client-secret".path}";
         RuntimeDirectory = "forgejo-bootstrap";
         RuntimeDirectoryMode = "0700";
 

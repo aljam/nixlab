@@ -40,6 +40,22 @@ exception:
 Do not add headers that conflict with an application’s required embedding,
 API, or media-streaming behavior without documenting the exception.
 
+Documented exceptions (set in the shared pfSense HAProxy frontend, after the
+global `X-Frame-Options "DENY"`):
+
+- `jellyfin.derezzed.info`: `X-Frame-Options: SAMEORIGIN`. The Jellyfin SSO
+  plugin (Kanidm sign-in) finishes the login in a frame of Jellyfin itself,
+  which `DENY` blocks. `SAMEORIGIN` still refuses framing by other sites.
+  See [docs/runbooks/sso.md](runbooks/sso.md#haproxy-lessons-pfsense).
+
+  ```
+  acl is_jellyfin var(txn.txnhost) -m str -i jellyfin.derezzed.info
+  http-response set-header X-Frame-Options "SAMEORIGIN" if is_jellyfin
+  ```
+
+- `stickers.derezzed.info`: `X-Frame-Options` removed, so Matrix clients can
+  embed the sticker picker.
+
 ## Authentication review
 
 For each public service, record and verify:

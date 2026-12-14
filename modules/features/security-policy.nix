@@ -163,6 +163,11 @@ in
     "kanidm-idm-admin-password" = "kanidm";
     "kanidm-grafana-client-secret" = "kanidm";
     "kanidm-jellyfin-client-secret" = "kanidm";
+    "kanidm-forgejo-client-secret" = "kanidm";
+    "kanidm-oauth2-proxy-client-secret" = "kanidm";
+    "forgejo-oidc-client-secret" = "forgejo";
+    "oauth2-proxy-client-secret" = "oauth2-proxy";
+    "oauth2-proxy-cookie-secret" = "oauth2-proxy";
     "grafana-oidc-client-secret" = "grafana";
     "ups-primary-password" = "nutmon";
     "ups-secondary-password" = "nutmon";

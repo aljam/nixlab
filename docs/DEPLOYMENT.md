@@ -148,6 +148,8 @@ sudo nix-env --list-generations -p /nix/var/nix/profiles/system   # read-only: l
 
 At boot you can also pick an earlier generation from the boot menu.
 
+Hosts that enable `modules.features.upgrade-rollback` (r820 so far) do this by themselves when a nightly upgrade leaves a critical service down, and then skip that revision until `main` moves. It never acts on a manual deploy. See [Upgrade rollback](runbooks/upgrade-rollback.md).
+
 A rollback is temporary unless `main` changes too. The nightly job will rebuild the host from `main` and undo the rollback. To make a rollback stick, revert the offending commit through a pull request and let CI pass, or deploy the reverted revision. Do not stop `nixos-upgrade.timer` as a long-term measure: the assertions in `automatic-updates.nix` fail any build that disables auto-upgrade, and a manual `systemctl stop` is lost at the next activation.
 
 Rolling back does not undo state changes. PostgreSQL schema changes, restored backups, and application data migrations stay. Use the restore runbooks for data ([Recovery](RECOVERY.md), [Backups](BACKUPS.md)).

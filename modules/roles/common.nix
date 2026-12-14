@@ -21,6 +21,7 @@
     ../features/systemd-hardening.nix
     ../features/audit-logging.nix
     ../features/automatic-updates.nix
+    ../features/upgrade-rollback.nix
   ];
 
   options.networking.servicesBindAddress = lib.mkOption {

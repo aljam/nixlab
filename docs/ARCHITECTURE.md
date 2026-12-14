@@ -129,12 +129,11 @@ flowchart TD
   C --> D
   D -->|merge| E[main]
   E --> F[ci.yml build-hosts: build 5 hosts, push closures to Cachix]
-  F --> P[promote: fast-forward release when CI passes]
-  P --> G[Daily 04:00 system.autoUpgrade on every host, from release]
+  E --> G[Daily 04:00 system.autoUpgrade on every host, from main]
   E --> H[Operator runs nix run .#deploy for servers]
 ```
 
-The branch ruleset on `main` is configured in GitHub, not in this repository. Read from the GitHub API on 2026-12-04 (not stored in the repository, so it can change without a commit): ruleset `Protect main` is active on `refs/heads/main` with no bypass actors. It blocks deletion and non-fast-forward updates, requires a pull request with 0 approving reviews (stale approvals are dismissed on push), requires the status check `Evaluate Nix checks` from GitHub Actions without requiring the branch to be up to date, and requires linear history. The repository setting Allow auto-merge is off. Actions workflow permissions default to read and Actions cannot approve pull requests. [Flake update automation](FLAKE-UPDATE-AUTOMATION.md) records the same ruleset.
+The branch ruleset on `main` is configured in GitHub, not in this repository. Ruleset `Protect main` is temporarily disabled (read from GitHub on 2026-12-13; not stored in the repository, so it can change without a commit), so the required checks above are not enforced at the moment ([KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root)). When it was last active (read 2026-12-04) it applied to `refs/heads/main` with no bypass actors. It blocked deletion and non-fast-forward updates, required a pull request with 0 approving reviews (stale approvals dismissed on push), required the status check `Evaluate Nix checks` from GitHub Actions without requiring the branch to be up to date, and required linear history. The repository setting Allow auto-merge is off. Actions workflow permissions default to read and Actions cannot approve pull requests. [Flake update automation](FLAKE-UPDATE-AUTOMATION.md) records the same ruleset.
 
 ## Trust boundaries
 

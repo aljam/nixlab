@@ -74,7 +74,7 @@ Extend the allowed command set only if the deployment workflow needs it, the new
 ```nix
 system.autoUpgrade = {
   enable = true;
-  flake = "github:Aljam/nixlab/release";
+  flake = "github:Aljam/nixlab/main";
   dates = "04:00";
   randomizedDelaySec = "30min";
   allowReboot = false;
@@ -85,12 +85,12 @@ Assertions fail the build if auto-upgrade is disabled or `allowReboot` is true.
 
 Consequences:
 
-- Merging to `main` is a deployment. Once CI passes on the merge commit it becomes `release`, and every host picks it up the next night without any operator action, in addition to the manual `deploy` flow. See [Two delivery paths](DEPLOYMENT.md#two-delivery-paths).
+- Merging to `main` is a deployment. Every host picks up the tip of `main` the next night, whether or not CI passed on it, without any operator action, in addition to the manual `deploy` flow. See [Two delivery paths](DEPLOYMENT.md#two-delivery-paths).
 - The kernel and some services need a manual reboot or restart to take effect. No automatic reboot is configured.
-- The trust root is the `main` branch of one GitHub repository plus `flake.lock`. Hosts read the `release` branch, which only the `promote` job in `ci.yml` moves. Anyone with write access, including the flake bot App token, can still push to it and skip CI. The optional `Protect release` ruleset in [Updates](UPDATES.md#how-a-merge-reaches-hosts) only blocks deletion and force pushes. There is no signature verification of commits or of fetched inputs beyond the hashes in the lock file.
+- The trust root is the `main` branch of one GitHub repository plus `flake.lock`. Hosts read `main` directly; there is no release branch. Anyone with write access to `main`, including the flake bot App token, controls every host, and the `Protect main` ruleset is temporarily disabled ([KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root)). There is no signature verification of commits or of fetched inputs beyond the hashes in the lock file.
 - A failing build leaves the host on its previous generation. Look at `journalctl -u nixos-upgrade.service`.
 
-Recommendations, not repository facts: protect `main` with required reviews and required status checks, limit who can push or merge, and require signed commits if the owner wants a stronger boundary than a single account. Facts: the current ruleset on `main` is summarised in [Architecture](ARCHITECTURE.md#change-lifecycle). It requires one status check and no reviews, and has no bypass actors.
+Recommendations, not repository facts: protect `main` with required reviews and required status checks, limit who can push or merge, and require signed commits if the owner wants a stronger boundary than a single account. Facts: the current ruleset on `main` is summarised in [Architecture](ARCHITECTURE.md#change-lifecycle). It is temporarily disabled; when active it required one status check and no reviews, and had no bypass actors.
 
 ## Systemd hardening
 

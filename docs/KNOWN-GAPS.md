@@ -326,6 +326,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 - Evidence: neither `hosts/navi/hardware-configuration.nix` nor `hosts/oryx/hardware-configuration.nix` declares LUKS. Both mount Btrfs and a vfat boot partition, and use a plain swap partition (`swapDevices` with a `by-uuid` device). Lanzaboote Secure Boot protects the boot chain, not the data ([Secure Boot](runbooks/secure-boot.md)).
 - Impact: anyone holding a desktop disk can read `/home`. The local Restic repository of the `/home` backup sits on the same disk, so it is exposed too. `oryx` is a laptop, so loss or theft is the realistic case. Hibernation is not configured (no resume device), which is the safe state while swap is unencrypted: a hibernation image would write memory, secrets included, to the clear.
 - Recommendation: encrypt the disks at the next reinstall and put swap inside the encrypted volume. Converting an existing Btrfs install in place is not a repository change. This is a recommendation, not a decision.
+- How-to: start with `oryx`, the laptop. Follow the [LUKS migration runbook](runbooks/luks-migration.md): prove a Restic restore from a copy that is not on the disk, reinstall with LUKS on root and swap inside it, enroll the disk key in the TPM only after Secure Boot is in user mode (`systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7`), keep a recovery passphrase offline, then restore `/home`. Keep the old disk until the new install has run a backup. `navi` second.
 
 ### KG-39 Hyprland idle lock is not enabled
 

@@ -6,6 +6,7 @@ This page documents `main` at commit `abb49ec`. Changes proposed by open pull re
 
 - [Rules](#rules)
 - [Model](#model)
+- [Personal key split](#personal-key-split)
 - [Who can decrypt what](#who-can-decrypt-what)
 - [Declared secrets](#declared-secrets)
 - [Enforcement](#enforcement)
@@ -39,6 +40,20 @@ This page documents `main` at commit `abb49ec`. Changes proposed by open pull re
 - `.sops.yaml` defines one explicit creation rule per secret file. There is no fallback rule. A new file without a rule cannot be created by accident with the wrong recipients, and CI rejects a broad fallback.
 - Secret files are scoped by trust boundary and service, not by host. The same file may be decrypted by several hosts when they share a service.
 - Every `sops.secrets` entry declares its file, owner and group through `mkSecret` ([Modules](MODULES.md#shared-arguments-and-helpers)) with mode `0400`.
+
+## Personal key split
+
+The personal recipient `&aljam` in `.sops.yaml` is the SSH login key `aljam@navi`, the same key `users/aljam/nixos.nix` authorizes on every host. Whoever steals that one private key can log in as a wheel user and decrypt every secret file, including all ciphertext already in the public history. A separate age key, ideally on a hardware token, splits the two.
+
+How to switch, in one pull request (needs `sops`, `age` and optionally `age-plugin-yubikey`):
+
+1. Create the key on a trusted machine: `age-keygen -o ~/.config/sops/age/keys.txt` (or `age-plugin-yubikey` for a hardware-backed identity). Back the identity up offline.
+2. In `.sops.yaml`, replace the value of the `&aljam` anchor with the new `age1...` public key. Keep the alias name `aljam` so `scripts/sops_policy.py`, `sopsApprovedFiles` and the CI recipient check need no change.
+3. Re-wrap every file with your current SSH identity still available: `for f in secrets/*.yaml; do sops updatekeys -y "$f"; done`. This changes recipients only, not secret values.
+4. Check that the new key alone decrypts, for example as another local user with only `keys.txt`: `SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt sops -d secrets/common.yaml >/dev/null`.
+5. Commit `.sops.yaml` and `secrets/`. Hosts are unaffected because their recipients do not change.
+
+The old SSH key still opens every older ciphertext in git history, so rotate the secrets that matter afterwards ([Rotate a secret](#rotate-a-secret)). Roll back by reverting the commit: the previous files are still encrypted to the SSH key.
 
 ## Who can decrypt what
 

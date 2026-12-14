@@ -44,6 +44,36 @@
     openarena
   ];
 
+  # Sunshine, the game streaming host for Moonlight (for example on the Steam
+  # Deck). capSysAdmin adds the setcap wrapper that KMS capture needs on
+  # Wayland. It starts with the graphical session and pairs through its web
+  # UI at https://localhost:47990.
+  #
+  # Its ports (base 47989: TCP 47984, 47989, 47990, 48010; UDP 47998-48000,
+  # 48002, 48010) are not opened with openFirewall, which would open them on
+  # every interface. Like SSH (ssh.nix), they accept only the LAN and
+  # Tailscale sources in networking.sshAllowedSources. Desktops use iptables.
+  services.sunshine = {
+    enable = true;
+    capSysAdmin = true;
+    autoStart = true;
+    openFirewall = false;
+  };
+  networking.firewall.extraCommands =
+    let
+      sources = config.networking.sshAllowedSources;
+      rule =
+        proto: ports: s:
+        "iptables -A nixos-fw -p ${proto} -s ${s} -m multiport --dports ${ports} -j nixos-fw-accept";
+    in
+    lib.concatMapStringsSep "\n" (
+      s:
+      lib.concatMapStringsSep "\n" (r: r s) [
+        (rule "tcp" "47984,47989,47990,48010")
+        (rule "udp" "47998:48000,48002,48010")
+      ]
+    ) sources;
+
   programs.gamemode.settings.general.renice = 10;
   boot.kernel.sysctl = {
     "vm.max_map_count" = 2147483642; # required by many Proton titles / DX12

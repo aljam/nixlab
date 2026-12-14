@@ -45,7 +45,7 @@ Sleep and lid: the repository sets no lid or sleep policy, so `systemd-logind` k
 
 ## Network exposure
 
-Identical to [navi](navi.md#network-exposure): iptables firewall, Steam ports, SSH, and Tailscale-only node exporter exposure. As a laptop, `oryx` also joins untrusted networks. The Steam and SSH ports are open on every non-trusted interface, so on a foreign network they are reachable by that network. Recommendation: confirm that this is acceptable or restrict them per interface. This is a recommendation, not a repository fact.
+Identical to [navi](navi.md#network-exposure): iptables firewall, Steam ports, SSH, Sunshine ports (from `192.168.1.0/24` and `100.64.0.0/10` only), and Tailscale-only node exporter exposure. As a laptop, `oryx` also joins untrusted networks. The Steam and SSH ports are open on every non-trusted interface, so on a foreign network they are reachable by that network. Recommendation: confirm that this is acceptable or restrict them per interface. This is a recommendation, not a repository fact.
 
 ## Secrets
 

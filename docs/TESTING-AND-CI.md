@@ -91,6 +91,7 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 | `public-service-hardening` | Eval | Security baseline for services published through the HAProxy gateway |
 | `public-endpoint-inventory` | Eval | Structure and consistency of `docs/public-endpoints.json` |
 | `public-service-recovery-drill` | Eval | The repository keeps the controls needed to recover public services |
+| `upgrade-rollback` | Eval | The upgrade rollback script passes shellcheck, every host that enables `upgrade-rollback` has the gate, prepare and check wired into `nixos-upgrade` and watches sshd, and the script behaves against stubbed `systemctl`, `nix-env`, `systemd-run` and `git` (healthy upgrade, rollback, bad-revision skip, manual deploy untouched, concurrent switch, no target, dry run, reboot) using `tests/fixtures/upgrade-rollback` |
 | `deploy-behavior` | Eval | Deploy and plan apps refuse unsafe states, `deploy-plan` never connects or invokes `deploy-rebuild`, and the `deploy` app behaves against stubbed `git` and `ssh` using `tests/fixtures/deploy` |
 | `sops-recovery` | Eval | Static, non-decrypting check of SOPS creation-rule coverage and recipient authorisation. `tests/sops-recovery-check.py` receives `.sops.yaml` and the `secrets/` directory as inputs, so any change to either invalidates the derivation |
 | `postgresql-database-isolation` | VM | Per-database users cannot reach each other's databases |

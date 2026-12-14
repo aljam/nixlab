@@ -183,6 +183,7 @@ in
         ./prometheus/rules/storage-capacity-rules.yml
         ./prometheus/rules/tailscale-rules.yml
         ./prometheus/rules/ups-rules.yml
+        ./prometheus/rules/upgrade-rollback-rules.yml
       ];
 
       # Alertmanager comes from ./prometheus-alerts.nix, which must be imported

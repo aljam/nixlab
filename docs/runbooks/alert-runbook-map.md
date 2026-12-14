@@ -51,6 +51,14 @@ Procedures: [UPS runbook](ups.md).
 | `UpsReplaceBattery` | warning | Plan a battery replacement; runtime estimates are optimistic until then. |
 | `UpsUnreachable` | critical | On r820 check `systemctl status upsd upsdrv prometheus-nut-exporter` and the USB cable (`lsusb`). Power cuts will not shut the servers down until fixed. |
 
+## Upgrades
+
+Procedures: [Upgrade rollback runbook](upgrade-rollback.md).
+
+| Alert | Severity | Initial response |
+|---|---:|---|
+| `UpgradeCheckFailed` | warning | Read `journalctl -u nixlab-upgrade-healthcheck` on the host and `sudo nixlab-upgrade-rollback status`. If a bad revision is marked, the host is back on its previous system and skips that revision; fix or revert `main`. Without a mark, nothing could be rolled back and the host runs the new system: investigate the listed units. |
+
 ## Public services
 
 | Alert | Severity | Initial response |

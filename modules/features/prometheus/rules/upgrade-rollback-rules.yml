@@ -1,0 +1,11 @@
+groups:
+  - name: upgrade-rollback
+    rules:
+      - alert: UpgradeCheckFailed
+        expr: nixlab_upgrade_rollback_last_check_healthy == 0
+        labels:
+          severity: warning
+        annotations:
+          summary: The last automatic upgrade left critical services down
+          description: "{{ $labels.instance }} failed the health check after its last nightly upgrade. If a revision is marked bad, the host was switched back to its last known-good system and skips upgrades until main moves; otherwise there was nothing to roll back to and the host is still running the new system. The alert clears after the next upgrade that passes, or with 'sudo nixlab-upgrade-rollback clear'."
+          runbook_url: https://github.com/Aljam/nixlab/blob/main/docs/runbooks/upgrade-rollback.md

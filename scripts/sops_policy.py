@@ -16,7 +16,6 @@ POLICY = {
     "secrets/media.yaml": {"aljam", "r730xd"},
     "secrets/acme.yaml": {"aljam", "r820"},
     "secrets/radio.yaml": {"aljam", "r730xd"},
-    "secrets/homepage.yaml": {"aljam", "r730xd"},
     "secrets/peertube.yaml": {"aljam", "r730xd"},
     "secrets/forgejo.yaml": {"aljam", "r820"},
     "secrets/kanidm.yaml": {"aljam", "r820"},

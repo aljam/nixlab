@@ -6,6 +6,14 @@
 }:
 
 {
+  # Reset the server if the kernel or PID 1 hard-hangs (modules/features/reliability.nix).
+  modules.features.reliability.hardwareWatchdog = true;
+
+  # The servers have no disk swap. Cap zram so a large-RAM host such as r730
+  # does not hand a big share of its RAM to compressed swap, which would
+  # compete with the ZFS ARC on r730 and r730xd.
+  modules.features.reliability.zramMemoryMax = 8 * 1024 * 1024 * 1024;
+
   environment.systemPackages = with pkgs; [
     ipmitool
     lm_sensors

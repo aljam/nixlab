@@ -64,15 +64,15 @@ Source: `.sops.yaml` creation rules, which `sopsApprovedFiles` in `modules/featu
 | `secrets/common.yaml` | yes | yes | yes | yes | yes | User password, OpenCode and Inkling credentials |
 | `secrets/nas.yaml` | yes | yes | no | no | no | NAS credentials (desktops mount the NAS) |
 | `secrets/backups.yaml` | yes | yes | no | yes | yes | Restic repository password; replication password |
-| `secrets/monitoring.yaml` | no | no | yes | yes | yes | Grafana, Alertmanager relay URL, Grafana's Kanidm OAuth2 client secret (Grafana on r730xd, Kanidm on r820) |
+| `secrets/monitoring.yaml` | no | no | yes | yes | yes | Grafana, Alertmanager relay URL, the Kanidm OAuth2 client secrets of Grafana and oauth2-proxy (apps on r730xd, Kanidm on r820) |
 | `secrets/matrix.yaml` | no | no | no | yes | yes | Matrix, LiveKit and CA material |
 | `secrets/vaultwarden.yaml` | no | no | no | yes | yes | Vaultwarden admin token |
 | `secrets/acme.yaml` | no | no | no | no | yes | Certificate material for the mail stack (only consumer is the removed mail stack) |
-| `secrets/media.yaml` | no | no | no | yes | no | Radarr API key for Recyclarr (the consumer is disabled on `main`) |
+| `secrets/media.yaml` | no | no | no | yes | no | Radarr API key for Recyclarr (the consumer is disabled on `main`), oauth2-proxy cookie secret |
 | `secrets/radio.yaml` | no | no | no | yes | no | Icecast passwords |
 | `secrets/peertube.yaml` | no | no | no | yes | no | PeerTube secrets and database password |
 | `secrets/forgejo.yaml` | no | no | no | no | yes | Forgejo admin password and Actions runner secret (r820) |
-| `secrets/kanidm.yaml` | no | no | no | no | yes | Kanidm `admin` and `idm_admin` passwords, Jellyfin OAuth2 client secret (r820) |
+| `secrets/kanidm.yaml` | no | no | no | no | yes | Kanidm `admin` and `idm_admin` passwords, Jellyfin and Forgejo OAuth2 client secrets (r820) |
 | `secrets/ups.yaml` | no | no | yes | yes | yes | NUT passwords for the rack UPS (r820 primary; r730 and r730xd secondaries) |
 
 Recipient lists are public keys and are safe to document. The key values are not reproduced here.
@@ -101,6 +101,11 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | `kanidm-admin-password`, `kanidm-idm-admin-password`, `kanidm-jellyfin-client-secret` | `kanidm.yaml` | `kanidm` | `kanidm.service` | r820 |
 | `kanidm-grafana-client-secret` | `monitoring.yaml` (key `grafana-oidc-client-secret`) | `kanidm` | `kanidm.service` | r820 |
 | `grafana-oidc-client-secret` | `monitoring.yaml` | `grafana` | `grafana.service` | r730xd |
+| `kanidm-forgejo-client-secret` | `kanidm.yaml` | `kanidm` | `kanidm.service` | r820 |
+| `forgejo-oidc-client-secret` | `kanidm.yaml` (key `kanidm-forgejo-client-secret`) | `forgejo` | `forgejo-bootstrap.service` | r820 |
+| `kanidm-oauth2-proxy-client-secret` | `monitoring.yaml` (key `oauth2-proxy-client-secret`) | `kanidm` | `kanidm.service` | r820 |
+| `oauth2-proxy-client-secret` | `monitoring.yaml` | `oauth2-proxy` | `oauth2-proxy.service` | r730xd |
+| `oauth2-proxy-cookie-secret` | `media.yaml` | `oauth2-proxy` | `oauth2-proxy.service` | r730xd |
 | `forgejo-runner-secret` | `forgejo.yaml` | `forgejo` | `forgejo-bootstrap.service`, `forgejo-runner-r820.service` | r820 |
 | `ups-primary-password` | `ups.yaml` | `nutmon` | `upsd.service`, `upsmon.service` | r820 |
 | `ups-secondary-password` | `ups.yaml` | `nutmon` | `upsmon.service` (and `upsd.service` on r820) | r820, r730, r730xd |

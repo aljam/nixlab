@@ -102,7 +102,11 @@
   # Private git mirror of the GitHub repository at https://git.derezzed.info.
   # r820 only runs PostgreSQL, so it is the lightest server, and the mirror
   # lives away from r730xd, which holds the other services and the monitoring.
-  modules.features.forgejo.enable = true;
+  modules.features.forgejo = {
+    enable = true;
+    # "Sign in with kanidm" (docs/runbooks/sso.md).
+    kanidmUrl = "https://auth.${config.networking.myDomain}";
+  };
 
   # Single sign-on at https://auth.derezzed.info (docs/runbooks/sso.md).
   modules.features.kanidm.enable = true;

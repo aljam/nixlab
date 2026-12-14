@@ -9,8 +9,9 @@
 #   on every start: the admin passwords, the groups, the person and the OAuth2
 #   clients with their secrets. Passwords of people are not; set those with a
 #   reset token (docs/runbooks/sso.md).
-# - Clients: Grafana (r730xd), and Jellyfin for the SSO plugin, which is
-#   configured in the Jellyfin UI.
+# - Clients: Grafana (r730xd), Forgejo (this host), oauth2-proxy in front of
+#   the *arr apps and Homepage (r730xd, sso-forward-auth.nix), and Jellyfin
+#   for the SSO plugin, which is configured in the Jellyfin UI.
 # - A nightly online backup gives restic a consistent copy of the database; the
 #   restic job itself is declared in the host configuration.
 {
@@ -69,11 +70,22 @@ in
         name = "kanidm-jellyfin-client-secret";
         sopsFile = ../../secrets/kanidm.yaml;
       };
+      # Forgejo reads the same key (forgejo.nix).
+      kanidm-forgejo-client-secret = kanidmSecret {
+        name = "kanidm-forgejo-client-secret";
+        sopsFile = ../../secrets/kanidm.yaml;
+      };
       # The same key that Grafana reads on r730xd.
       kanidm-grafana-client-secret = kanidmSecret {
         name = "kanidm-grafana-client-secret";
         sopsFile = ../../secrets/monitoring.yaml;
         key = "grafana-oidc-client-secret";
+      };
+      # The same key that oauth2-proxy reads on r730xd.
+      kanidm-oauth2-proxy-client-secret = kanidmSecret {
+        name = "kanidm-oauth2-proxy-client-secret";
+        sopsFile = ../../secrets/monitoring.yaml;
+        key = "oauth2-proxy-client-secret";
       };
     };
 
@@ -109,6 +121,9 @@ in
           grafana_admins = { };
           jellyfin_users = { };
           jellyfin_admins = { };
+          forgejo_users = { };
+          # Signs in to everything behind oauth2-proxy (sso-forward-auth.nix).
+          arr_users = { };
         };
 
         persons.aljam = {
@@ -119,6 +134,8 @@ in
             "grafana_admins"
             "jellyfin_users"
             "jellyfin_admins"
+            "forgejo_users"
+            "arr_users"
           ];
         };
 
@@ -153,6 +170,36 @@ in
             scopeMaps.jellyfin_users = [
               "openid"
               "profile"
+              "groups"
+            ];
+          };
+
+          # Login source "kanidm", added by forgejo-bootstrap.
+          forgejo = {
+            displayName = "Forgejo";
+            originUrl = "https://git.${myDomain}/user/oauth2/kanidm/callback";
+            originLanding = "https://git.${myDomain}/";
+            basicSecretFile = secretPath "kanidm-forgejo-client-secret";
+            # Forgejo user names cannot contain "@".
+            preferShortUsername = true;
+            scopeMaps.forgejo_users = [
+              "openid"
+              "profile"
+              "email"
+            ];
+          };
+
+          # oauth2-proxy on r730xd. Every protected hostname signs in through
+          # the Homepage hostname, so there is one redirect URL.
+          oauth2_proxy = {
+            displayName = "Media apps";
+            originUrl = "https://home.${myDomain}/oauth2/callback";
+            originLanding = "https://home.${myDomain}/";
+            basicSecretFile = secretPath "kanidm-oauth2-proxy-client-secret";
+            scopeMaps.arr_users = [
+              "openid"
+              "profile"
+              "email"
               "groups"
             ];
           };

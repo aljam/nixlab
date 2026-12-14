@@ -4,13 +4,16 @@
 # 2. Make sure the GitHub pull mirror exists and has the configured interval.
 # 3. If a runner secret credential is present (forgejo-runner.nix), turn on
 #    Actions for the mirror and register the runner for it.
+# 4. If an OIDC client secret credential is present (kanidmUrl), make sure the
+#    "kanidm" login source exists and matches it.
 #
 # The password is read from $CREDENTIALS_DIRECTORY and only ever travels in an
 # HTTP header read from a file, never in argv or the environment.
 #
 # Environment: FORGEJO_URL, FORGEJO_ADMIN_USER, FORGEJO_ADMIN_EMAIL,
 # MIRROR_SOURCE, MIRROR_NAME, MIRROR_INTERVAL (set by the systemd unit), and
-# RUNNER_NAME, RUNNER_UUID when a runner is configured.
+# RUNNER_NAME, RUNNER_UUID when a runner is configured, OIDC_DISCOVERY_URL
+# when Kanidm sign-in is configured.
 
 umask 077
 
@@ -131,6 +134,39 @@ if [ -e "$CREDENTIALS_DIRECTORY/runner-secret" ]; then
     echo "The runner secret does not start with the identifier that forgejo-runner.nix expects (docs/runbooks/forgejo.md)." >&2
     exit 1
   fi
+fi
+
+# --- Kanidm login source ----------------------------------------------------
+
+# "forgejo admin auth" only takes the client secret in argv, so the source is
+# only written when it is missing or the secret or URL changed (a hash of them
+# is kept in the state directory). The name "kanidm" is part of the redirect
+# URL that kanidm.nix allows.
+if [ -e "$CREDENTIALS_DIRECTORY/oidc-client-secret" ]; then
+  secret="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/oidc-client-secret")"
+  if [ -z "$secret" ]; then
+    echo "kanidm-forgejo-client-secret is empty. Add it to secrets/kanidm.yaml with sops." >&2
+    exit 1
+  fi
+  marker="$FORGEJO_WORK_DIR/.bootstrap-oidc.sha256"
+  want="$(printf '%s\n' "$secret" "$OIDC_DISCOVERY_URL" | sha256sum | cut -d' ' -f1)"
+  id="$(forgejo admin auth list | awk '$2 == "kanidm" { print $1 }')"
+
+  if [ -n "$id" ] && [ "$(cat "$marker" 2>/dev/null || true)" = "$want" ]; then
+    echo "Login source kanidm is up to date."
+  else
+    set -- --name kanidm --provider openidConnect --key forgejo --secret "$secret" \
+      --auto-discover-url "$OIDC_DISCOVERY_URL" --scopes email --scopes profile
+    if [ -n "$id" ]; then
+      echo "Updating login source kanidm"
+      forgejo admin auth update-oauth --id "$id" "$@"
+    else
+      echo "Adding login source kanidm"
+      forgejo admin auth add-oauth "$@"
+    fi
+    printf '%s\n' "$want" > "$marker"
+  fi
+  unset secret
 fi
 
 echo "Done."

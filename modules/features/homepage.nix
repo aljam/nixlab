@@ -336,7 +336,7 @@ in
         layout = {
           "General" = {
             style = "row";
-            columns = 2;
+            columns = 3;
           };
 
           "Media & Requests" = {
@@ -372,6 +372,7 @@ in
               "https://icons.duckduckgo.com/ip3/derezzed.info.ico"
             )
             (mkLink "Urbit" "urbit" "Urbit" "https://icons.duckduckgo.com/ip3/urbit.derezzed.info.ico")
+            (mkLink "Forgejo" "git" "Private Git Mirror" "forgejo.png")
           ];
         }
 

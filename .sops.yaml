@@ -96,3 +96,10 @@ creation_rules:
       - age:
           - *aljam
           - *r730xd
+
+  # Forgejo admin password. Only r820 runs Forgejo.
+  - path_regex: secrets/forgejo\.yaml$
+    key_groups:
+      - age:
+          - *aljam
+          - *r820

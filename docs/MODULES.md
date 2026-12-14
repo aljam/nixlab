@@ -105,6 +105,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `recyclarr.nix` | Imported by `media-node` but disabled: nothing sets `modules.features.recyclarr.enable`. The module body only declares the `radarr_api_key` secret and lists `recyclarr` in `roles.security.systemdHardenedServices`. It defines no service, timer or configuration file, so enabling it would add a hardened but empty unit stub and still not run Recyclarr ([KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete)) |
 | `homepage.nix` | Homepage dashboard |
 | `vaultwarden.nix` | Vaultwarden on `servicesBindAddress`, port 8222 |
+| `forgejo.nix` | Private Forgejo on `servicesBindAddress`, port 3000, with an automatic pull mirror of the GitHub repository. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md) |
 | `matrix-synapse.nix`, `matrix-rtc.nix` | Matrix homeserver, and LiveKit plus JWT service in Podman |
 | `peertube.nix` | PeerTube with local Redis; database on r820 |
 | `radio.nix`, `radio-visualizer.nix` | Icecast and Liquidsoap; visualizer page. See [`radio/`](radio/) |

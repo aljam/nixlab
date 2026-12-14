@@ -12,6 +12,7 @@
     ../../modules/roles/server-core.nix
     ../../modules/features/libvirt.nix
     ../../modules/features/postgres.nix
+    ../../modules/features/forgejo.nix
     ../../modules/features/disk-health.nix
   ];
 
@@ -93,5 +94,20 @@
   modules.features.disk-health = {
     enable = true;
     autoDiscover = true;
+  };
+
+  # Private git mirror of the GitHub repository at https://git.derezzed.info.
+  # r820 only runs PostgreSQL, so it is the lightest server, and the mirror
+  # lives away from r730xd, which holds the other services and the monitoring.
+  modules.features.forgejo.enable = true;
+
+  # Nightly Forgejo dump (01:30, see modules/features/forgejo.nix). It has its
+  # own repository because the restore test restores the latest snapshot of
+  # the whole repository and checks that this job's path is in it.
+  modules.features.restic-backup.jobs.forgejo = {
+    repository = "/var/lib/restic-backup/forgejo-repo";
+    paths = [ config.services.forgejo.dump.backupDir ];
+    schedule = "*-*-* 02:15:00";
+    randomizedDelay = "10m";
   };
 }

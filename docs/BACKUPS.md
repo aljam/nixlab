@@ -35,6 +35,7 @@ Key fact: every Restic repository is on the host it protects. Nothing is copied 
 | `r730xd` | `vaultwarden-data` | `/var/lib/vaultwarden` | 02:30, up to 15 minutes late | Password vault data |
 | `r730xd` | `minecraft-data` | `/var/lib/minecraft` | 02:30, up to 15 minutes late | |
 | `r820` | `postgresql` | `pg_dump --format=custom` of every database in `ensureDatabases`, written to `/var/lib/restic-backup/postgresql/<db>.dump`, then backed up | 03:30 daily (module default), up to 15 minutes late | Includes the Matrix and PeerTube databases ([`hosts/r820.md`](hosts/r820.md#backups)) |
+| `r820` | `forgejo` | `/var/lib/forgejo/dump`, a nightly `forgejo dump` (01:30) of the GitHub mirror's database and repositories, kept three days on disk | 02:15 daily, up to 10 minutes late | Own repository `/var/lib/restic-backup/forgejo-repo` ([runbook](runbooks/forgejo.md)) |
 | `navi`, `oryx` | `home-directories` | `/home` | 03:30 (module default) | Defined in `modules/roles/desktop-node.nix`. Same-machine repository |
 
 Retention for every job is the module default: 7 daily, 4 weekly and 6 monthly snapshots, with prune after backup. Source: [Modules](MODULES.md#modulesfeaturesrestic-backup). `r730xd` details are in [`hosts/r730xd.md`](hosts/r730xd.md#backups).

@@ -8,6 +8,9 @@
 {
   networking.proxyBackendPorts = [ 8181 ];
 
+  # Shared sandbox baseline (modules/features/systemd-hardening.nix).
+  roles.security.systemdHardenedServices = [ "urbit" ];
+
   users.users.urbit = {
     isSystemUser = true;
     group = "urbit";
@@ -30,7 +33,7 @@
       Group = "urbit";
       StateDirectory = "urbit";
       WorkingDirectory = "/var/lib/urbit";
-      ExecStart = "${lib.getExe inputs.jonabron.packages.x86_64-linux.urbit} -t -b 0.0.0.0 --http-port 8181 /var/lib/urbit/hasdun-sartec";
+      ExecStart = "${lib.getExe inputs.jonabron.packages.x86_64-linux.urbit} -t -b ${config.networking.servicesBindAddress} --http-port 8181 /var/lib/urbit/hasdun-sartec";
       Restart = "on-failure";
       RestartSec = 10;
 
@@ -39,6 +42,15 @@
       ProtectSystem = "strict";
       ProtectHome = true;
       ReadWritePaths = [ "/var/lib/urbit" ];
+      CapabilityBoundingSet = [ "" ];
+      RestrictAddressFamilies = [
+        "AF_INET"
+        "AF_INET6"
+        "AF_UNIX"
+        "AF_NETLINK"
+      ];
+      RestrictNamespaces = true;
+      SystemCallArchitectures = "native";
     };
   };
 }

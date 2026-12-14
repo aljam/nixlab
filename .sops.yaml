@@ -104,6 +104,13 @@ creation_rules:
           - *aljam
           - *r820
 
+  # Forgejo Actions runner secret. Only r820 runs the runner.
+  - path_regex: secrets/forgejo-runner\.yaml$
+    key_groups:
+      - age:
+          - *aljam
+          - *r820
+
   # UPS monitoring (NUT). r820 has the UPS; r730 and r730xd are secondaries.
   - path_regex: secrets/ups\.yaml$
     key_groups:

@@ -13,6 +13,7 @@
     ../../modules/features/libvirt.nix
     ../../modules/features/postgres.nix
     ../../modules/features/forgejo.nix
+    ../../modules/features/forgejo-runner.nix
     ../../modules/features/ups.nix
     ../../modules/features/disk-health.nix
   ];
@@ -101,6 +102,9 @@
   # r820 only runs PostgreSQL, so it is the lightest server, and the mirror
   # lives away from r730xd, which holds the other services and the monitoring.
   modules.features.forgejo.enable = true;
+
+  # CI for the mirror: one host-mode runner running .forgejo/workflows/ci.yml.
+  modules.features.forgejo-runner.enable = true;
 
   # Canary for the nightly-upgrade rollback (modules/features/upgrade-rollback.nix).
   # r820 is the lightest server; r730 and r730xd get the same line in later PRs.

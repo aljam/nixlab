@@ -2,12 +2,15 @@
 #
 # 1. Make sure the admin user exists and its password matches the sops secret.
 # 2. Make sure the GitHub pull mirror exists and has the configured interval.
+# 3. If a runner secret credential is present (forgejo-runner.nix), turn on
+#    Actions for the mirror and register the runner for it.
 #
 # The password is read from $CREDENTIALS_DIRECTORY and only ever travels in an
 # HTTP header read from a file, never in argv or the environment.
 #
 # Environment: FORGEJO_URL, FORGEJO_ADMIN_USER, FORGEJO_ADMIN_EMAIL,
-# MIRROR_SOURCE, MIRROR_NAME, MIRROR_INTERVAL (set by the systemd unit).
+# MIRROR_SOURCE, MIRROR_NAME, MIRROR_INTERVAL (set by the systemd unit), and
+# RUNNER_NAME, RUNNER_UUID when a runner is configured.
 
 umask 077
 
@@ -106,5 +109,28 @@ case "$status" in
     exit 1
     ;;
 esac
+
+# --- Actions runner ---------------------------------------------------------
+
+# Pull mirrors are created without the Actions unit, so switch it on. The
+# runner secret goes to the register command on stdin, never into argv. The
+# command is idempotent and prints the runner's UUID, which is the hex of the
+# first 16 characters of the secret and must match what the runner is given.
+if [ -e "$CREDENTIALS_DIRECTORY/runner-secret" ]; then
+  echo "Making sure Actions is enabled on $admin/$MIRROR_NAME"
+  jq -n '{has_actions: true}' |
+    api --request PATCH --header "@$auth_header" --header 'Content-Type: application/json' \
+      --data @- --output /dev/null "$repo_url"
+
+  echo "Registering runner $RUNNER_NAME for $admin/$MIRROR_NAME"
+  uuid="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/runner-secret" |
+    forgejo forgejo-cli actions register --secret-stdin --scope "$admin/$MIRROR_NAME" \
+      --name "$RUNNER_NAME" --keep-labels |
+    grep -Eo '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' | tail -n 1)"
+  if [ "$uuid" != "$RUNNER_UUID" ]; then
+    echo "The runner secret does not start with the identifier that forgejo-runner.nix expects (docs/runbooks/forgejo.md)." >&2
+    exit 1
+  fi
+fi
 
 echo "Done."

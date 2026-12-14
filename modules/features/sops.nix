@@ -133,6 +133,8 @@ let
 
     "secrets/forgejo.yaml" = [ "r820" ];
 
+    "secrets/forgejo-runner.yaml" = [ "r820" ];
+
     "secrets/ups.yaml" = [
       "r730"
       "r730xd"

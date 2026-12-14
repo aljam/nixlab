@@ -83,7 +83,7 @@ in
 
     sops.secrets."forgejo-admin-password" = mkSecret {
       name = "forgejo-admin-password";
-      sopsFile = ../../secrets/matrix.yaml;
+      sopsFile = ../../secrets/forgejo.yaml;
       owner = fcfg.user;
       group = fcfg.group;
       restartUnits = [ "forgejo-bootstrap.service" ];

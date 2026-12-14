@@ -22,11 +22,11 @@ Pull mirrors can only be created through the web UI or API, which is why this is
 
 ## Secret to add
 
-`forgejo-admin-password` in `secrets/matrix.yaml`, the narrowest existing file whose recipients (`r730xd`, `r820`) include `r820`. In fish:
+`forgejo-admin-password` in its own file, `secrets/forgejo.yaml`, encrypted only for the operator and `r820` (see `.sops.yaml`). The file is created by the operator, not by the pull request. Create it on the branch before merging, or `r820` cannot decrypt it at activation. In fish:
 
 ```fish
 openssl rand -hex 32          # copy the output
-sops secrets/matrix.yaml      # add one top-level line: forgejo-admin-password: <the value>
+sops secrets/forgejo.yaml     # new file: add one top-level line: forgejo-admin-password: <the value>
 ```
 
 Use a letters-and-digits value such as hex. Save the same value in Vaultwarden to sign in at `https://git.derezzed.info` as `aljam`.

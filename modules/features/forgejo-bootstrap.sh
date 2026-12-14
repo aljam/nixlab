@@ -19,7 +19,7 @@ token_name=""
 
 password="$(tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/admin-password")"
 if [ -z "$password" ]; then
-  echo "forgejo-admin-password is empty. Add it to secrets/matrix.yaml with sops." >&2
+  echo "forgejo-admin-password is empty. Add it to secrets/forgejo.yaml with sops." >&2
   exit 1
 fi
 printf 'Authorization: Basic %s\n' "$(printf '%s:%s' "$admin" "$password" | base64 -w0)" > "$auth_header"

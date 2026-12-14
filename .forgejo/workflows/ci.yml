@@ -1,0 +1,38 @@
+# CI for the Forgejo mirror, run by the runner on r820 (modules/features/forgejo-runner.nix).
+# Forgejo uses this directory instead of .github/workflows, so the GitHub
+# security workflows do not run here. No secrets and no third-party actions:
+# the commit is fetched with plain git and the job token.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: nixos
+    timeout-minutes: 60
+    steps:
+      - name: Fetch the commit
+        env:
+          TOKEN: ${{ github.token }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git init --quiet .
+          git remote add origin "$REPO_URL"
+          git -c "http.extraHeader=Authorization: Basic $auth" fetch --depth 1 origin "$SHA"
+          git checkout --quiet --detach FETCH_HEAD
+
+      - name: Check formatting
+        run: nix fmt -- --ci
+
+      # Evaluation only, one host at a time. Nothing is built.
+      - name: Evaluate r820
+        run: nix eval --raw .#nixosConfigurations.r820.config.system.build.toplevel.drvPath
+
+      - name: Evaluate r730xd
+        run: nix eval --raw .#nixosConfigurations.r730xd.config.system.build.toplevel.drvPath

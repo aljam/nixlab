@@ -130,7 +130,8 @@ in
         # Pull mirrors may only be created from GitHub.
         migrations.ALLOWED_DOMAINS = "github.com";
 
-        actions.ENABLED = false;
+        # Turned on by forgejo-runner.nix.
+        actions.ENABLED = lib.mkDefault false;
         packages.ENABLED = false;
         other.SHOW_FOOTER_VERSION = false;
       };
@@ -165,7 +166,7 @@ in
 
         # The password is handed over as a credential and never appears in
         # argv or the environment.
-        LoadCredential = "admin-password:${config.sops.secrets."forgejo-admin-password".path}";
+        LoadCredential = [ "admin-password:${config.sops.secrets."forgejo-admin-password".path}" ];
         RuntimeDirectory = "forgejo-bootstrap";
         RuntimeDirectoryMode = "0700";
 

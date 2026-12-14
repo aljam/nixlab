@@ -961,6 +961,8 @@
       connect();
     }
 
+    // Keeps src, metadata and handlers, so Android keeps the media session and later
+    // headphone play presses still reach this page.
     // Pause without destroying the stream. Resume replays the paused element, so keeping
     // the paused connection is harmless and avoids a destroy/recreate race with
     // browser-initiated media play/pause.
@@ -979,11 +981,38 @@
     const TOGGLE_DEBOUNCE_MS = 300;
     let lastToggleAt = -Infinity;
 
+    // Resume from a button press. play() must be called before any await, or Android
+    // Chrome no longer counts it as a user gesture and refuses to play.
+    function resumePlayback() {
+      wantPlaying = true;
+      retryMs = RETRY_MS;
+      updatePlayButton();
+
+      if (!audioContext) setupGraph();
+      // A pause or a phone call can suspend the context, which would play silently.
+      if (audioContext.state !== "running") audioContext.resume().catch(() => {});
+
+      if (audio.src && performance.now() - pausedAt <= STALE_MS) {
+        status.textContent = "Connecting";
+        audio.play().catch((error) => {
+          if (error.name === "NotAllowedError") {
+            status.textContent = "Interrupted; press play to resume";
+            updatePlayButton();
+          } else if (error.name !== "AbortError") {
+            scheduleReconnect();
+          }
+        });
+      } else {
+        // Paused long enough for the stream to be stale or dropped: jump to the live edge.
+        connect();
+      }
+    }
+
     function togglePlayback() {
       const now = performance.now();
       if (now - lastToggleAt < TOGGLE_DEBOUNCE_MS) return;
       lastToggleAt = now;
-      isActuallyPlaying() ? stop() : start();
+      isActuallyPlaying() ? stop() : resumePlayback();
     }
 
     // The button reflects what is actually audible. After a call wantPlaying can still

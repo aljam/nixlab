@@ -2,7 +2,9 @@ groups:
   - name: host-health
     rules:
       - alert: NodeDown
-        expr: up{job="node"} == 0
+        # navi and oryx are desktops that are often switched off; their NodeDown
+        # alerts would be noise. Their metrics are still collected.
+        expr: up{job="node",instance!~"navi|oryx"} == 0
         for: 5m
         labels:
           severity: critical

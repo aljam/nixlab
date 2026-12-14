@@ -36,9 +36,14 @@ let
     else
       source;
 
+  # Decode and crossfade inside Liquidsoap's own buffer so a slow disk read or CPU
+  # spike on one station cannot underrun the 320 kbps encoders (listeners hear
+  # that as buffering). fallible = true lets mksafe still cover an empty playlist.
+  liveSource = source: "mksafe(buffer(fallible = true, buffer = 5., max = 20., ${fade source}))";
+
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
-      ${name}Stream = mksafe(${fade "playlist(\"${directory}\")"})
+      ${name}Stream = ${liveSource "playlist(\"${directory}\")"}
       ${name}Stream.on_metadata(
         synchronous = false,
         fun (m) -> publish("${name}", m)
@@ -61,7 +66,7 @@ let
   );
 
   defaultOutput = ''
-    defaultStream = mksafe(${fade "playlist(\"/run/radio/all-music.m3u\")"})
+    defaultStream = ${liveSource "playlist(\"/run/radio/all-music.m3u\")"}
     defaultStream.on_metadata(
       synchronous = false,
       fun (m) -> publish("default", m)

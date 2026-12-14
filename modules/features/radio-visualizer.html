@@ -967,11 +967,24 @@
       status.textContent = "Paused";
     }
 
+    // One press of a headphone button flips playback, whichever action it sends
+    // (play, pause, stop or a call action). Presses closer than 300 ms apart are
+    // one press reported twice (e.g. a Media Session action plus a native event).
+    const TOGGLE_DEBOUNCE_MS = 300;
+    let lastToggleAt = -Infinity;
+
+    function togglePlayback() {
+      const now = performance.now();
+      if (now - lastToggleAt < TOGGLE_DEBOUNCE_MS) return;
+      lastToggleAt = now;
+      isActuallyPlaying() ? stop() : start();
+    }
+
     // The button reflects what is actually audible. After a call wantPlaying can still
     // be true while the element is paused; toggling on wantPlaying alone made the
     // button run stop() instead of resuming.
     playButton.addEventListener("click", () => {
-      isActuallyPlaying() ? stop() : start();
+      togglePlayback();
     });
 
     nextButton.addEventListener("click", () => {
@@ -1000,6 +1013,14 @@
         if (element !== audio) return;
         hasPlayed = true;
         status.textContent = "Playing";
+        updatePlayButton();
+      });
+
+      // The OS started the element directly (not through our handlers) while the
+      // listener had paused: follow it.
+      element.addEventListener("play", () => {
+        if (element !== audio || wantPlaying) return;
+        wantPlaying = true;
         updatePlayButton();
       });
 
@@ -1077,10 +1098,13 @@
       // Play always reconnects at the live edge: a paused live stream holds stale
       // audio, or a connection Icecast has already dropped.
       register("play", () => {
-        if (!isActuallyPlaying()) start();
+        if (!isActuallyPlaying()) togglePlayback();
       });
-      register("pause", () => stop());
-      register("stop", () => stop());
+      // Some headphones send pause or stop again when resuming, so while stopped
+      // these resume instead of doing nothing.
+      for (const action of ["pause", "stop", "hangup", "togglemicrophone"]) {
+        register(action, () => togglePlayback());
+      }
       register("nexttrack", () => stepStation(1));
       register("previoustrack", () => stepStation(-1));
 

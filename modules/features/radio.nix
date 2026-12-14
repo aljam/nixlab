@@ -39,8 +39,7 @@ let
   # Decode and crossfade inside Liquidsoap's own buffer so a slow disk read or CPU
   # spike on one station cannot underrun the 320 kbps encoders (listeners hear
   # that as buffering). fallible = true lets mksafe still cover an empty playlist.
-  liveSource =
-    source: "mksafe(buffer(fallible = true, buffer = 5., max = 20., ${fade source}))";
+  liveSource = source: "mksafe(buffer(fallible = true, buffer = 5., max = 20., ${fade source}))";
 
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''

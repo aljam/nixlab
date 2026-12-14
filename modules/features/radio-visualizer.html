@@ -205,7 +205,8 @@
     }
 
     #track .track-scroll.is-scrolling {
-      animation: track-scroll 18s linear infinite;
+      animation: track-scroll var(--track-duration, 18s) linear infinite;
+      will-change: transform;
     }
 
     #track .track-separator {
@@ -497,6 +498,11 @@
     let hasPlayed = false;
     let lastTime = 0;
     let lastProgressAt = 0;
+    // A paused live stream keeps buffering (and Icecast drops a client that stops
+    // reading), so audio paused longer than this is reconnected at the live edge
+    // instead of replayed.
+    const STALE_MS = 15000;
+    let pausedAt = 0;
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -662,6 +668,11 @@
       resuming = true;
 
       try {
+        if (performance.now() - pausedAt > STALE_MS) {
+          await start();
+          return;
+        }
+
         if (audioContext && audioContext.state !== "running") {
           await Promise.race([
             audioContext.resume(),
@@ -691,7 +702,9 @@
     // Create the AudioContext, analyser, media source and visualizer for the current
     // audio element. Called on first start and again by rebuildGraph.
     function setupGraph() {
-      const context = new AudioContext();
+      // "playback" asks for a larger output buffer: the visualizer keeps the main
+      // thread busy and the default low-latency buffer can glitch under that load.
+      const context = new AudioContext({ latencyHint: "playback" });
       audioContext = context;
       analyser = context.createAnalyser();
       sourceNode = context.createMediaElementSource(audio);
@@ -834,7 +847,23 @@
       return copy;
     }
 
-    function setTrack(text) {
+    function makeTrackSeparator() {
+      const separator = document.createElement("span");
+      separator.className = "track-separator";
+      separator.textContent = "•";
+      return separator;
+    }
+
+    const MARQUEE_PX_PER_SECOND = 40;
+    let trackText = null;
+
+    // The 5 s metadata poll calls this with the same text almost every time. Rebuilding
+    // the marquee then restarted its animation and made it jump, so only rebuild when
+    // the text changes (or the box is resized and the fit has to be recomputed).
+    function setTrack(text, force = false) {
+      if (text === trackText && !force) return;
+      trackText = text;
+
       const scroll = trackElement.querySelector(".track-scroll");
       if (!scroll) {
         trackElement.textContent = text;
@@ -842,24 +871,21 @@
       }
 
       scroll.classList.remove("is-scrolling");
-      scroll.replaceChildren();
+      scroll.style.removeProperty("--track-duration");
+      scroll.replaceChildren(makeTrackCopy(text));
 
-      const primary = makeTrackCopy(text);
-      scroll.append(primary);
+      // Scroll only when one copy cannot fit.
+      if (scroll.scrollWidth <= trackElement.clientWidth) return;
 
-      // Scroll only when one copy cannot fit. Duplicate it with a separator so the
-      // CSS translation of -50% produces a seamless loop.
-      if (primary.getBoundingClientRect().width > trackElement.clientWidth) {
-        const separator = document.createElement("span");
-        separator.className = "track-separator";
-        separator.textContent = "•";
+      // Each copy carries its own trailing separator, so the content is two identical
+      // halves and translating by -50% lands exactly on the start: a seamless loop.
+      scroll.replaceChildren(makeTrackCopy(text), makeTrackSeparator());
+      const period = scroll.scrollWidth;
+      scroll.append(makeTrackCopy(text), makeTrackSeparator());
 
-        scroll.append(separator, makeTrackCopy(text));
-
-        // Restart the marquee whenever the track metadata changes.
-        void scroll.offsetWidth;
-        scroll.classList.add("is-scrolling");
-      }
+      // Constant speed whatever the length of the title.
+      scroll.style.setProperty("--track-duration", `${Math.max(period / MARQUEE_PX_PER_SECOND, 6)}s`);
+      scroll.classList.add("is-scrolling");
     }
 
     function updateNowPlaying() {
@@ -986,7 +1012,9 @@
       // other audio-focus interruption. Do not reconnect: wait for the page to return
       // from hidden, the context to return to running, or an explicit Play.
       element.addEventListener("pause", () => {
-        if (element !== audio || !wantPlaying) return;
+        if (element !== audio) return;
+        pausedAt = performance.now();
+        if (!wantPlaying) return;
 
         clearTimeout(reconnectTimer);
         status.textContent = "Interrupted; press play to resume";
@@ -1045,22 +1073,13 @@
         } catch {}
       };
 
-      // Play from the notification or headphones: replay the existing paused element,
-      // which is the same path the in-page play button uses after an interruption.
+      // Headphone and notification buttons use the same paths as the in-page button.
+      // Play always reconnects at the live edge: a paused live stream holds stale
+      // audio, or a connection Icecast has already dropped.
       register("play", () => {
-        if (isActuallyPlaying()) return;
-
-        if (audio.src) {
-          wantPlaying = true;
-          updatePlayButton();
-          attemptResume();
-        } else {
-          start();
-        }
+        if (!isActuallyPlaying()) start();
       });
-      register("pause", () => {
-        if (isActuallyPlaying()) stop();
-      });
+      register("pause", () => stop());
       register("stop", () => stop());
       register("nexttrack", () => stepStation(1));
       register("previoustrack", () => stepStation(-1));
@@ -1077,6 +1096,9 @@
     setInterval(refreshMetadata, 5000);
 
     window.addEventListener("resize", resize);
+    window.addEventListener("resize", () => {
+      if (trackText !== null) setTrack(trackText, true);
+    });
     document.addEventListener("fullscreenchange", resize);
   </script>
 </body>

@@ -156,6 +156,10 @@ Per-app notes are in the upstream [Kanidm OAuth2 examples](https://kanidm.github
 
 Kanidm writes a consistent online backup daily at 06:00 UTC to `/var/lib/kanidm/backups` and keeps seven. The restic job `kanidm` backs that directory up at 02:45 into `/var/lib/restic-backup/kanidm-repo`, with the usual verify and restore-test timers and alerts. To restore: get a backup file back with the [restic restore drill](restic-restore-drill.md), stop `kanidm`, run `sudo -u kanidm kanidmd database restore -c $cfg <file>` and start `kanidm` again. Everything in Nix is re-applied on start anyway; the backup matters for people's credentials and sessions.
 
+## SSH and shell login
+
+The same Kanidm account can also log in to the servers over SSH; see [kanidm-unix.md](kanidm-unix.md). It also adds the group `unix_login` and Unix attributes on `aljam`.
+
 ## Monitoring
 
 `kanidm.service` is in r820's derived upgrade-rollback list (a nightly upgrade that leaves it down is rolled back) and a failure raises `SystemdUnitFailed`. `tests/service-exposure.nix` checks that Kanidm is exposed only through port 8443 and binds an explicit address.
@@ -249,6 +253,7 @@ http-response set-header X-Frame-Options "SAMEORIGIN" if is_jellyfin
 ## Files
 
 - `modules/features/kanidm.nix`: server, provisioning, certificate oneshot.
+- `modules/features/kanidm-unix.nix`: SSH and shell login on the servers ([kanidm-unix.md](kanidm-unix.md)).
 - `modules/features/grafana/default.nix`: `services.nixlab.grafana.kanidmUrl` and the `auth.generic_oauth` block.
 - `modules/features/forgejo.nix`, `forgejo-bootstrap.sh`: `modules.features.forgejo.kanidmUrl` and the `kanidm` login source.
 - `modules/features/sso-forward-auth.nix`: oauth2-proxy and the nginx hosts on :8090.

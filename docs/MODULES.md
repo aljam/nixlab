@@ -80,7 +80,7 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 
 | Module | Kind | What it does | Hosts |
 |---|---|---|---|
-| `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, reverse-proxy-backends, libvirt; static address on `eno1`, nftables, Podman | all three servers |
+| `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, reverse-proxy-backends, libvirt, kanidm-unix (enabled); static address on `eno1`, nftables, Podman | all three servers |
 | `roles/storage-node.nix` | Role | Imports `sanoid` and `zfs-base` | r730, r730xd |
 | `roles/media-node.nix` | Role | Imports the media and observability stack (see [Hosts](HOSTS.md#shared-stack-on-every-server)). The `youtube.nix` import is commented out and the file does not exist | r730xd |
 | `node-exporter.nix` | Imported means enabled | Node exporter with a textfile directory at `/var/lib/node-exporter/textfile`, bound to the host address | all hosts |
@@ -109,6 +109,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `ups.nix` | NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd are secondaries that shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
 | `upgrade-rollback.nix`, `upgrade-rollback.sh` | Health gate around the nightly upgrade: if a critical unit is down afterwards, the host switches back to the last known-good system and skips that revision until `main` moves. Imported everywhere, enabled on the servers r820, r730 and r730xd. [`runbooks/upgrade-rollback.md`](runbooks/upgrade-rollback.md) |
 | `kanidm.nix` | Kanidm single sign-on (OIDC provider) on `servicesBindAddress`, port 8443 (HTTPS with a self-signed backend certificate), `auth.derezzed.info` through HAProxy. Groups, the `aljam` person and the Grafana and Jellyfin OAuth2 clients are provisioned declaratively. Imported by r820. [`runbooks/sso.md`](runbooks/sso.md) |
+| `kanidm-unix.nix` | Kanidm SSH and shell login (kanidm-unixd, `AuthorizedKeysCommand`) next to the local users; only members of the Kanidm group `unix_login` (as `name@auth.derezzed.info`), no sudo. Option-gated, enabled by `server-core`. [`runbooks/kanidm-unix.md`](runbooks/kanidm-unix.md) |
 | `forgejo.nix` | Private Forgejo on `servicesBindAddress`, port 3000, with an automatic pull mirror of the GitHub repository. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md) |
 | `forgejo-runner.nix` | One Forgejo Actions runner (host mode, one job at a time) that runs `.forgejo/workflows/ci.yml` on the mirror. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md#actions-runner-ci-on-r820) |
 | `matrix-synapse.nix`, `matrix-rtc.nix` | Matrix homeserver, and LiveKit plus JWT service in Podman |

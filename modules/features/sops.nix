@@ -120,8 +120,6 @@ let
 
     "secrets/radio.yaml" = [ "r730xd" ];
 
-    "secrets/homepage.yaml" = [ "r730xd" ];
-
     "secrets/backups.yaml" = [
       "navi"
       "oryx"

@@ -275,6 +275,10 @@ let
           echo "restic-restore-test-${name}: expected restored path missing: ${lib.escapeShellArg path}" >&2
           exit 1
         fi
+        if [[ -z "$(find "$restore_dir/${lib.escapeShellArg (lib.removePrefix "/" path)}" -type f -print -quit)" ]]; then
+          echo "restic-restore-test-${name}: restored path contains no files: ${lib.escapeShellArg path}" >&2
+          exit 1
+        fi
       '') job.paths;
     in
     pkgs.writeShellApplication {
@@ -284,6 +288,7 @@ let
         pkgs.util-linux
         pkgs.coreutils
         pkgs.gawk
+        pkgs.findutils
       ];
       text = resultMetricHelpers "restore_test" name 0 + ''
         set -euo pipefail
@@ -315,7 +320,12 @@ let
         }
         trap cleanup EXIT
 
-        restic restore latest ${commonArgs} --target "$restore_dir"
+        # Several jobs can share one repository. Plain "latest" is the newest
+        # snapshot of any job, so pick the newest snapshot that contains this
+        # job's path instead.
+        restic restore latest ${commonArgs} ${
+          lib.concatMapStringsSep " " (path: "--path ${lib.escapeShellArg path}") job.paths
+        } --target "$restore_dir"
 
         ${pathChecks}
 
@@ -388,6 +398,9 @@ in
             User = "root";
             SupplementaryGroups = [ "node-exporter" ];
             ExecStart = lib.getExe (backupScript name job);
+            # The shared hardening hides /home. A job that backs up /home must
+            # be able to read it, or restic silently saves an empty snapshot.
+            ProtectHome = if lib.any (lib.hasPrefix "/home") job.paths then "read-only" else true;
             # Pre-backup scripts may use `runuser` to execute application dumps
             # as another user. `runuser` requires a privileged UID transition,
             # which `NoNewPrivileges` forbids. Override the shared hardening

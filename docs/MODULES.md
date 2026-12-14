@@ -167,7 +167,7 @@ Only options with a stable operational meaning are listed. Defaults are those in
 | `jobs.<name>.requires`, `after` | `[ ]` | Extra unit ordering |
 | `jobs.<name>.runtimePackages` | `[ ]` | Extra tools in the unit |
 
-Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-test-<name>`, each with a timer. The password is `restic-backup-password` from `secrets/backups.yaml`, owned by the `restic-backup` user and group with mode `0400`. The backup, verify and restore-test services run as `root`, which can read it. Each job writes a metric file under the node-exporter textfile directory.
+Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-test-<name>`, each with a timer. The password is `restic-backup-password` from `secrets/backups.yaml`, owned by the `restic-backup` user and group with mode `0400`. The backup, verify and restore-test services run as `root`, which can read it. Each job writes a metric file under the node-exporter textfile directory. A backup unit whose paths are under `/home` gets `ProtectHome=read-only` instead of the shared `ProtectHome=true`. The restore test restores the newest snapshot containing the job's paths, so jobs can share a repository.
 
 ### `modules.features.postgres`
 

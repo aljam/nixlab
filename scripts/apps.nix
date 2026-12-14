@@ -13,6 +13,7 @@ let
   # and resolve the target hosts into `hosts` (default: all deploy hosts).
   deployPreflight = ''
     set -euo pipefail
+    export PATH="${lib.makeBinPath [ pkgs.nix-output-monitor ]}:$PATH"
 
     deployKey="''${NIXLAB_DEPLOY_KEY:-$HOME/.ssh/nixlab_deploy}"
     deployTargets=(${lib.concatStringsSep " " deployHosts})
@@ -38,7 +39,7 @@ let
     fi
 
     echo "==> Running flake checks"
-    nix --extra-experimental-features 'nix-command flakes' flake check --show-trace
+    nom flake --extra-experimental-features 'nix-command flakes' check --show-trace
 
     hosts=("$@")
     if (( ''${#hosts[@]} == 0 )); then
@@ -54,7 +55,8 @@ in
       ${deployPreflight}
       for host in "''${hosts[@]}"; do
         echo "==> Deploying ''${host} @ ''${rev}"
-        ssh -i "$deployKey" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "deploy-rebuild switch ''${rev}"
+        # The host builds remotely; show its output through nom (pipefail keeps ssh failures failing).
+        ssh -i "$deployKey" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "deploy-rebuild switch ''${rev}" 2>&1 | nom
       done
     ''}";
   };

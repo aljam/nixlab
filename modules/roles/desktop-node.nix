@@ -24,7 +24,7 @@
     ../../modules/features/virtualbox.nix
     ../../modules/features/flatpak.nix
     ../../modules/features/fonts.nix
-    ../../modules/features/gen1recomp.nix
+    ../../modules/features/recomps.nix
     ../../modules/features/desktop-portals.nix
     ../../modules/features/packet-tracer.nix
     ../../modules/features/talon.nix
@@ -109,13 +109,9 @@
 
   modules.features.developerTools.enable = true;
 
-  programs.gen1recomp = {
-    enable = true;
-
-    # Verified with:
-    # nix store prefetch-file --json \
-    # 'https://github.com/bryanthaboi/gen1recomp/releases/download/v0.2.57/gen1recomp.love'
-    hash = "sha256-lj9oPiWmrNPvNyYb+GbEmrdfqn00jzwxQfbXVoTg+40=";
+  modules.features.recomps = {
+    gen1.enable = true;
+    pokemonXd.enable = true;
   };
 
   # Desktops and laptops get the local libvirt GUI.

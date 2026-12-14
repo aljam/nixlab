@@ -69,7 +69,7 @@ Consider documenting that `servicesBindAddress` is intended for gateway-reachabl
 
 ## Low-priority follow-ups
 
-- Consider moving `modules/features/gen1recomp.desktop` beside the package or desktop-entry definition that installs it.
+- Done: `modules/features/recomps.nix` now builds the desktop entries with `makeDesktopItem` next to the packages.
 - Add an architecture document describing host roles, module layering, secret rotation, and the intended test strategy.
 - When adding non-x86_64 hosts, centralize the supported-system list instead of repeating `system` throughout the flake.
 - Keep `flake.lock` updates deliberate, especially when changing the stable NixOS branch.

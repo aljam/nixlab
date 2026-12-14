@@ -8,7 +8,7 @@ Kanidm on r820 is the OIDC provider for the homelab. It covers Grafana and Forge
 - Declarative: on every start the upstream provisioning step sets the `admin` and `idm_admin` passwords from sops and creates the groups `grafana_users`, `grafana_admins`, `jellyfin_users`, `jellyfin_admins`, `forgejo_users`, `arr_users`, the person `aljam` (member of all of them) and the OAuth2 clients `grafana`, `jellyfin`, `forgejo` and `oauth2_proxy` with their secrets. Anything removed from the Nix file is removed from Kanidm. People's own credentials (passkeys, passwords, TOTP) are not in Nix.
 - Grafana (r730xd): `services.nixlab.grafana.kanidmUrl` turns on "Sign in with Kanidm". The local login form stays as the fallback (`aljam` with `grafana-admin-password`). Members of `grafana_admins` get Admin, other members of `grafana_users` get Viewer, and nobody else can sign in.
 - Forgejo (r820): `modules.features.forgejo.kanidmUrl` makes `forgejo-bootstrap` add the login source `kanidm`. The local login stays; registration stays off, so a Kanidm login links to an existing Forgejo user ([below](#verify-forgejo-sso)).
-- Homepage and the *arr apps (r730xd): `modules/features/sso-forward-auth.nix`. Only members of `arr_users` get past nginx. Sonarr, Radarr, Prowlarr, Lidarr and Bazarr have their own login turned off behind it; Homepage keeps its password.
+- Homepage and the *arr apps (r730xd): `modules/features/sso-forward-auth.nix`. Only members of `arr_users` get past nginx. Sonarr, Radarr, Prowlarr, Lidarr, Bazarr and Homepage have their own login turned off behind it.
 
 ## Secrets to add for Forgejo and forward auth
 
@@ -171,11 +171,11 @@ If the bootstrap fails with a discovery error, r820 cannot reach `https://auth.d
 
 ## Homepage and the *arr apps (forward auth)
 
-None of them speak OIDC (Homepage only has a password gate), so nginx on r730xd sits in front of them with `auth_request` to oauth2-proxy (`modules/features/sso-forward-auth.nix`):
+None of them speak OIDC, so nginx on r730xd sits in front of them with `auth_request` to oauth2-proxy (`modules/features/sso-forward-auth.nix`):
 
 - Hostnames: `home`, `sonarr`, `radarr`, `prowlarr`, `lidarr`, `bazarr` `.derezzed.info`, all on nginx `192.168.1.2:8090`. That listener already exists for the radio visualizer, which stays the default for any other hostname, so the port is already in `proxyBackendPorts`.
 - Sign-in goes through `https://home.derezzed.info/oauth2/…`: the Kanidm client `oauth2_proxy` has one redirect URL, `https://home.derezzed.info/oauth2/callback`, and the `_oauth2_proxy` cookie is set for `.derezzed.info`, so one sign-in covers all six. oauth2-proxy only lets in members of `arr_users` (`arr_users@auth.derezzed.info` in the groups claim) and uses PKCE.
-- Sonarr, Radarr, Prowlarr and Lidarr run with `settings.auth.method = "External"` (`SONARR__AUTH__METHOD=External` and friends, which wins over `config.xml`), and Bazarr with `settings.auth.type = null` (`DYNACONF_AUTH__TYPE`), each only when its hostname is in `upstreams`. So after the Kanidm login the app opens directly. Anyone who reaches an app on its own port directly skips every login. Homepage keeps its password. `/api` on the apps is not behind Kanidm, because it needs the app's API key anyway and phone apps and Homepage widgets cannot do a browser login. Homepage's `/api` stays behind it.
+- Sonarr, Radarr, Prowlarr and Lidarr run with `settings.auth.method = "External"` (`SONARR__AUTH__METHOD=External` and friends, which wins over `config.xml`), and Bazarr with `settings.auth.type = null` (`DYNACONF_AUTH__TYPE`), each only when its hostname is in `upstreams`. So after the Kanidm login the app opens directly. Homepage's own password gate (`HOMEPAGE_AUTH_*`) is off too, because Homepage is the portal and sits fully behind the Kanidm check, `/api` included. It comes back if forward auth is disabled or no longer covers `home`. Anyone who reaches an app on its own port directly skips every login. `/api` on the apps is not behind Kanidm, because it needs the app's API key anyway and phone apps and Homepage widgets cannot do a browser login. Homepage's `/api` stays behind it.
 - The direct ports (8082, 8989, …) stay in `proxyBackendPorts`, so rollback is only a pfSense change. They are reachable only from HAProxy.
 - Not covered: Seerr (below), autobrr and qBittorrent. Adding another app is one line in `upstreams` in `hosts/r730xd/configuration.nix` plus the pfSense ACL change.
 

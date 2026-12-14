@@ -9,8 +9,8 @@
 #   Kanidm client has one redirect URL. The cookie is set for the whole domain.
 # - The *arr apps and Bazarr behind it have their own login turned off, so
 #   Kanidm is the only login on the public hostnames. Anyone who reaches the
-#   apps' ports directly on the LAN skips every login. Homepage keeps its
-#   password.
+#   apps' ports directly on the LAN skips every login. Homepage's password
+#   gate is turned off in homepage.nix while it is behind forward auth.
 # - /api stays open on the apps (not on the portal), because it needs the
 #   app's API key anyway and phone apps and Homepage widgets cannot follow a
 #   browser login.

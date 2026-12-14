@@ -12,27 +12,33 @@
 
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware/master";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     artcraft = {
       url = "github:Hy4ri/artcraft-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     sops-nix = {
       url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     home-manager = {
       url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     plasma-manager = {
       url = "github:nix-community/plasma-manager/trunk";
       inputs.home-manager.follows = "home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     disko = {
       url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     nix-flatpak = {
@@ -50,10 +56,12 @@
 
     nur = {
       url = "github:nix-community/NUR";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     opencode-desktop = {
       url = "github:tomsch/opencode-desktop-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     llama-cpp = {
@@ -62,26 +70,32 @@
 
     nix-minecraft = {
       url = "github:Infinidoge/nix-minecraft";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     maunium-stickerpicker-nix = {
       url = "github:h7x4/maunium-stickerpicker-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     pulsemeeter = {
       url = "github:theRealCarneiro/pulsemeeter";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     lanzaboote = {
       url = "github:nix-community/lanzaboote/v1.2.0";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     nix-alias-browser = {
       url = "github:rezadoz/nix-alias-browser";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     jonabron = {
       url = "github:silrypboltec/jonabron";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     urbit-mcp = {

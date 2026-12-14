@@ -33,9 +33,10 @@ Consequences for update practice:
 |---|---|---|---|---|
 | Flake update workflow | `.github/workflows/updates.yml` | Mondays 09:00 UTC, manual | Whole `flake.lock` (`nix flake update`) | Yes: squash auto-merge when the required check passes, once the owner has created its credentials ([setup](FLAKE-UPDATE-AUTOMATION.md)) |
 | Dependabot | `.github/dependabot.yml` | Weekly | GitHub Actions versions, commit prefix `ci` | No |
+| Renovate | `renovate.json` | Mondays before 06:00 America/Toronto | Digest-pinned container images in `modules/features/matrix-rtc.nix` and `.github/workflows/image-security.yml` | No |
 | Nightly host upgrade | `modules/features/automatic-updates.nix` | 04:00 plus up to 30 minutes, on each host | Applies `main` to the host. Does not change the lock file | Not applicable |
 
-The two update tools do not overlap: `updates.yml` owns `flake.lock` and Dependabot owns GitHub Actions versions. Renovate was removed so that only one tool writes the lock file ([KG-31](KNOWN-GAPS.md#kg-31-update-automation-is-split-across-three-tools)).
+The update tools do not overlap: `updates.yml` owns `flake.lock`, Dependabot owns GitHub Actions versions, and Renovate only touches digest-pinned container images. Renovate was removed in December 2026 because it also wrote `flake.lock` and automerged ([KG-31](KNOWN-GAPS.md#kg-31-update-automation-is-split-across-three-tools)). It is back with `enabledManagers: ["custom.regex"]`, so its Nix and GitHub Actions managers stay off, and with automerge disabled. It runs only after the Renovate GitHub App is installed on this repository.
 
 ## Weekly flake update workflow
 
@@ -121,7 +122,7 @@ This undoes the configuration, not state: database migrations, ZFS changes and f
 
 ## Container images
 
-Several services run container images with floating tags (for example `:latest`). They are not updated by the lock file or Dependabot, and only `image-security.yml` scans three of them weekly ([KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags)).
+LiveKit and lk-jwt-service are pinned by tag and digest in `modules/features/matrix-rtc.nix`, and `image-security.yml` repeats the same references for its weekly Trivy scan. Renovate (`renovate.json`) checks them weekly and opens a pull request, with release notes, when a new version or digest is published. One pull request per image updates both files. Nothing merges itself: review the release notes, because a new image version can break the service (lk-jwt-service 0.11.0 dropped standalone mode). Images that are not pinned by digest, such as `bgutil-ytdlp-pot-provider:latest` in `image-security.yml`, are not tracked ([KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags)).
 
 ## Open questions
 

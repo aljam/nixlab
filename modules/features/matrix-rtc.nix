@@ -174,9 +174,11 @@ in
 
   virtualisation.oci-containers.containers = {
     livekit = {
-      # Pinned by digest (KG-25). To update: pick a release tag and copy its
-      # index digest from the registry, then bump both here and in
-      # .github/workflows/image-security.yml.
+      # Pinned by digest (KG-25). Renovate (renovate.json) opens a PR when a
+      # new release or digest is published, and bumps this file and
+      # .github/workflows/image-security.yml together. To bump by hand: pick a
+      # release tag and copy its index digest from the registry, then change
+      # both files.
       image = "docker.io/livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2";
       autoStart = true;
       ports = [

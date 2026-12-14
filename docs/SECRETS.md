@@ -92,6 +92,7 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | `pfsense-root-ca-matrix` | `matrix.yaml` | `matrix-synapse` | `matrix-synapse.service` | r730xd |
 | `pfsense-root-ca-prometheus` | `matrix.yaml` | `prometheus` | `prometheus.service` | r730xd |
 | `livekit-jwt-env` | `matrix.yaml` | `root` (allowlisted) | `livekit.service`, `lk-jwt-service.service` | r730xd |
+| `livekit-as-token`, `livekit-hs-token` | `matrix.yaml` | `matrix-synapse` | `matrix-synapse.service`, `podman-lk-jwt-service.service` | r730xd |
 | `vaultwarden-admin-token` | `vaultwarden.yaml` | `vaultwarden` | `vaultwarden.service` | r730xd |
 | `peertube-secrets`, `peertube-db-password` | `peertube.yaml` | `peertube` | `peertube.service` | r730xd |
 | `icecast_source_password`, `icecast_admin_password` | `radio.yaml` | `icecast` (group `radio`) | `icecast.service`, `liquidsoap-radio.service` | r730xd |
@@ -263,6 +264,7 @@ A secret may be owned by `root` only if it is listed in `roles.security.sopsAllo
 |---|---|---|
 | `nas-credentials` | `nas-mount.nix` | Used by the CIFS mount. Root is needed because the mount runs before a service identity exists |
 | `livekit-jwt-env` | `matrix-rtc.nix` | Environment file for the LiveKit containers |
+| `livekit-as-token`, `livekit-hs-token` | `matrix-rtc.nix` | Application service tokens for lk-jwt-service. Rendered into the Synapse registration file and the container environment through `sops.templates` |
 | `icecast_admin_password`, `icecast_source_password` | `radio.nix` | Declared with owner `icecast` in `radio.nix`, so the allowlist entries are not needed for them |
 | `icecast_relay_password` | nowhere | Allowlisted but not declared by any module |
 

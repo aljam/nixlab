@@ -41,6 +41,10 @@
 
   boot.kernelPackages = pkgs.cachyosKernels."linuxPackages-cachyos-latest";
 
+  # Compressed swap in RAM, used before the disk swap partition. No hardware
+  # watchdog on desktops: see modules/features/reliability.nix.
+  modules.features.reliability.zramMemoryPercent = 50;
+
   networking.networkmanager.enable = true;
 
   # A desktop app can rewrite ~/.gtkrc-2.0 as a regular file. Home Manager then

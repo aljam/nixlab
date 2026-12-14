@@ -22,6 +22,7 @@
     ../features/audit-logging.nix
     ../features/automatic-updates.nix
     ../features/upgrade-rollback.nix
+    ../features/reliability.nix
   ];
 
   options.networking.servicesBindAddress = lib.mkOption {

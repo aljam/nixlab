@@ -91,6 +91,7 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 | `gpu-fan-control.nix` | Option-gated | GPU-temperature-driven IPMI fan control | r730 ([conflict](hosts/r730.md#hardware-control)) |
 | `inkling-inference.nix` | Option-gated | llama.cpp server for Inkling | r730 ([details](hosts/r730.md#inkling-inference)) |
 | `postgres.nix` | Option-gated | PostgreSQL with TLS and generated `pg_hba` | r820 ([details](hosts/r820.md#postgresql)) |
+| `reliability.nix` | Imported by `common`; watchdog option set by `dell-poweredge` | systemd-oomd on all slices, zram swap, OOM protection for critical services, BMC hardware watchdog on the servers. [`runbooks/reliability.md`](runbooks/reliability.md) | oomd and zram on all hosts; watchdog on r820, r730, r730xd |
 | `huggingface-cli.nix` | Option-gated | Installs `huggingface-hub` | r730, navi |
 | `deploy-user.nix`, `nix-gc` | see core and below | | |
 

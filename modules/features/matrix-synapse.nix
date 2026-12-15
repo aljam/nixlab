@@ -90,6 +90,7 @@ in
         media_store_path = "/var/lib/matrix-synapse/media_store";
 
         serve_client_wellknown = true;
+        serve_server_wellknown = true;
 
         extra_well_known_client_content = {
           "org.matrix.msc4143.rtc_foci" = [

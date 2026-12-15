@@ -8,6 +8,7 @@
 let
   matrixDomain = "matrix.${config.networking.myDomain}";
   rtcDomain = "rtc.${config.networking.myDomain}";
+  rtcUrl = "wss://${rtcDomain}/livekit/sfu";
 
   cfg = config.services.matrix-synapse;
 
@@ -154,8 +155,8 @@ in
 
         matrix_rtc.transports = [
           {
-            type = "livekit";
-            url = "wss://${rtcDomain}/livekit/sfu";
+            type = "m.livekit";
+            url = rtcUrl;
             livekit_service_url = "https://${rtcDomain}/livekit/jwt";
           }
         ];

@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
@@ -14,10 +15,12 @@ let
     identitiesOnly = true;
   };
 
+  fleet = osConfig.networking.fleet;
+
   hosts = {
-    r820 = "192.168.1.4";
-    r730 = "192.168.1.3";
-    r730xd = "192.168.1.2";
+    r820 = fleet.r820.ip;
+    r730 = fleet.r730.ip;
+    r730xd = fleet.r730xd.ip;
     navi = "navi";
     oryx = "oryx";
     brayd = "2.25.165.52";

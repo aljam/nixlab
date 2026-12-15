@@ -53,7 +53,7 @@ in
         jar=$(mktemp)
         trap 'rm -f "$jar"' EXIT
         ${lib.getExe pkgs.curl} -fsS -c "$jar" -o /dev/null \
-          https://urbit.derezzed.info/~/login -X POST \
+          https://urbit.${config.networking.myDomain}/~/login -X POST \
           --data-urlencode "password=$(< ${config.sops.secrets.urbit_code.path})"
         cookie=$(${lib.getExe pkgs.gawk} '/urbauth/ {print $7}' "$jar")
         [ -n "$cookie" ]

@@ -85,7 +85,7 @@ in
 
   services.resolved.enable = true;
 
-  modules.features.prometheus-server.haproxyScrapeTarget = "192.168.1.1:8404";
+  modules.features.prometheus-server.haproxyScrapeTarget = "${config.networking.fleet.proxy.ip}:8404";
 
   modules.features.drift-monitoring.enable = true;
   modules.features.static-site.enable = true;

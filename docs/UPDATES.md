@@ -79,7 +79,7 @@ nix store diff-closures /run/current-system ./result    # run on or against the 
 Check in particular:
 
 - `nixpkgs`, `sops-nix`, `home-manager`, `nix-cachyos-kernel`, `hyprland` and any service-specific input. A `sops-nix` change can alter how secrets are decrypted.
-- That the lock file still contains every input declared in `flake.nix`. `main` is missing the `pulsemeeter` pin, which makes the FlakeHub publish step fail on `main` ([KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin)).
+- That the lock file still contains every input declared in `flake.nix`.
 - That `ci.yml` and `security.yml` actually ran on the head commit. See [above](#weekly-flake-update-workflow).
 - Pull requests only evaluate hosts. Build the hosts you care about locally, or run `ci.yml` manually on the branch (`workflow_dispatch`) to build all five hosts and populate [Cachix](../CACHIX.md).
 

@@ -24,15 +24,14 @@ Hosts upgrade from `main` nightly at 04:00 through `system.autoUpgrade` (no rebo
 
 ## Notes and options not applied
 
-- Channels: `nixpkgs` is `nixos-unstable`. `nixpkgs-stable` is still `nixos-25.11`, which is end of life; `nixos-26.11`
-  (released 2026-12-03, supported to 2027-06-30) is current. Switching it is `nixpkgs-stable.url` plus `nix flake lock`;
-  today it only feeds `stablePackages.lutris`.
+- Channels: `nixpkgs` is `nixos-unstable`. `nixpkgs-stable` is `nixos-26.11`
+  (released 2026-12-03, supported to 2027-06-30) since [#1188](https://github.com/aljam/nixlab/pull/1188).
+  It only feeds `stablePackages.lutris`.
 - Desktops could use `system.autoUpgrade.operation = "boot"` so a nightly run stages the update for the next boot
   instead of switching a live Hyprland session.
-- `flake.lock` carries about twenty nixpkgs copies because most inputs have no `inputs.nixpkgs.follows`. Add it for
-  `home-manager`, `sops-nix`, `disko`, `lanzaboote`, `nur` and `nix-minecraft`; leave `hyprland` and `llama-cpp`
-  alone so their binary caches still hit. This changes closures, so do it as its own PR.
+- Since [#1197](https://github.com/aljam/nixlab/pull/1197) most inputs follow the main `nixpkgs`; `flake.lock` now has
+  four nixpkgs copies. `nix-flatpak`, `hyprland` and `llama-cpp` do not follow it (the last two keep their binary caches).
 - `updates.yml` already does what `DeterminateSystems/update-flake-lock` does (branch, PR, auto-merge) with a GitHub App
   token, so it was not replaced.
 - Unreferenced files found (all since deleted): `users/aljam/modules/desktop/{fish,hyprland-rice,hyprland-plugin-override}.nix` and
-  `tests/audit-runtime-validation.nix` (since deleted). The `flake.lock` still has a `sekka` node that `nix flake update` will prune.
+  `tests/audit-runtime-validation.nix` (since deleted).

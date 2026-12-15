@@ -55,7 +55,7 @@ Tailscale runs with `useRoutingFeatures = "both"` and `--accept-routes=true`. `b
 |---|---|
 | Restic job `home-directories` | Backs up `/home` into `/var/lib/restic-backup/repo` on the same machine. This does not protect against disk or machine loss ([KG-04](../KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)) |
 | NAS mount | `/mnt/share` as CIFS from the NAS through `nas-mount.nix`, using the `nas-credentials` secret, `noperm` and no explicit SMB version |
-| OpenCode | Configured by `users/aljam/modules/core/opencode.nix`. Reads API keys from `/run/secrets` at launch so they never enter the Nix store. Providers: Perplexity Agent API, a local Qwen endpoint (removed by [#922](https://github.com/aljam/nixlab/pull/922)) and `inkling-local`, which uses plain HTTP to the r730 address on port 8002 ([r730](r730.md#network-exposure)) and has the response-header timeout disabled so long cold prompts are not cut off at 5 minutes |
+| OpenCode | Configured by `users/aljam/modules/core/opencode.nix`. Reads API keys from `/run/secrets` at launch so they never enter the Nix store. Providers: Perplexity Agent API and `inkling-local`, which uses plain HTTP to the r730 address on port 8002 ([r730](r730.md#network-exposure); Inkling is disabled on r730, which serves Qwen4 on 8003) and has the response-header timeout disabled so long cold prompts are not cut off at 5 minutes |
 | Deploy key | `deploy-keychain.nix` starts `keychain` for `~/.ssh/nixlab_deploy` in interactive fish shells. It is used to reach the servers with `nix run .#deploy` |
 | Auto-upgrade | Daily from `github:Aljam/nixlab/main`, no reboot ([Updates](../UPDATES.md)) |
 
@@ -111,4 +111,4 @@ findmnt /mnt/share
 
 - The Steam ports are open on every non-trusted interface, including `tailscale0` if it is not trusted. Whether that is intended is not stated.
 - `programs.corectrl` and `huggingfaceCli` are only used here; the CLI package has no documented consumer in the repository.
-- Pending PR touching this host: [#922](https://github.com/aljam/nixlab/pull/922) (Qwen provider). `host-baseline` is enabled by `server-core`, which desktops do not import, so it does not run here. See [Pending changes](../PENDING-CHANGES.md).
+- Merged [#922](https://github.com/aljam/nixlab/pull/922) removed the Qwen provider. `host-baseline` is enabled by `server-core`, which desktops do not import, so it does not run here. See [Pending changes](../PENDING-CHANGES.md).

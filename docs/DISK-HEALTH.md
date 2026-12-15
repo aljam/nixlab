@@ -1,6 +1,6 @@
 # Disk health
 
-Physical hosts expose SMART data through the Prometheus smartctl exporter on port 9633. `smartd` automatically detects local devices and records SMART health.
+Hosts that enable `modules.features.disk-health` (`r730`, `r730xd`, `r820`) run a timer that writes `disk_health_*` metrics (SMART status, ZFS pool state and scrub errors) to the node exporter textfile directory. With `autoDiscover = true` it adds the devices found by `smartctl --scan-open`. The module defines the alerts `DiskSmartFailure`, `ZfsPoolDegraded` and `ZfsDataErrors`. `smartd` is also enabled. The Prometheus smartctl exporter is not enabled on any host, so the `SmartHealthFailed`, `DiskTemperature*` and sector alerts in `prometheus-rules.yml`, which query `smartctl_device_*` metrics, have no data.
 
 ## Check a device
 
@@ -15,7 +15,7 @@ Focus on overall SMART health, reallocated sector count, current pending sector 
 
 | Alert | First response |
 |---|---|
-| `SmartHealthFailed` | Confirm backups are current, identify the affected device, avoid writing new important data to it, and schedule replacement. |
+| `DiskSmartFailure` (module alert; `SmartHealthFailed` in `prometheus-rules.yml` has no data) | Confirm backups are current, identify the affected device, avoid writing new important data to it, and schedule replacement. |
 | `DiskTemperatureHigh` | Check fans, airflow, dust, and drive spacing. Confirm the temperature falls after corrective action. |
 | `DiskTemperatureCritical` | Treat cooling as an immediate issue. Shut down nonessential load if necessary and inspect fans or airflow. |
 | `DiskReallocatedSectors` | Record the count and watch its trend. A rising count means plan replacement. |

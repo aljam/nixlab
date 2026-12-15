@@ -17,7 +17,9 @@ Update this page when a pull request merges: move its row to [Merged since the b
 
 ## Open pull requests
 
-All three are drafts by `aljam`. Details are taken from the pull request descriptions and file lists, not from running them.
+None. [#922](https://github.com/aljam/nixlab/pull/922), [#925](https://github.com/aljam/nixlab/pull/925) and [#935](https://github.com/aljam/nixlab/pull/935) have merged and are listed under [Merged since the baseline](#merged-since-the-baseline). There are no open pull requests on GitHub (checked 2026-12-14).
+
+What the three pull requests changed:
 
 | PR | Base | What it changes | Hosts affected | Needs before or after merge |
 |---|---|---|---|---|
@@ -27,7 +29,7 @@ All three are drafts by `aljam`. Details are taken from the pull request descrip
 
 ## Merge order and dependencies
 
-The three open pull requests are independent of each other and do not touch the same files, except that #935 edits audit and runbook pages that no other open pull request edits. The host-baseline stack (#927, #928, #939, #940) has merged, so there is no longer a stacked branch.
+The three pull requests were independent of each other. The host-baseline stack (#927, #928, #939, #940) has merged, so there is no longer a stacked branch.
 
 ## Owner actions
 
@@ -46,7 +48,7 @@ These are things no pull request does and no documentation can do.
 
 ## Stale encrypted secrets
 
-Several merged and open pull requests remove code that used a secret, but none of them edits the encrypted files, because secrets are out of scope for those reviews. The entries below may still exist inside `secrets/*.yaml`.
+Several merged pull requests remove code that used a secret, but none of them edits the encrypted files, because secrets are out of scope for those reviews. The entries below may still exist inside `secrets/*.yaml`.
 
 | Entry | Source | Why it matters | Verified |
 |---|---|---|---|
@@ -60,9 +62,9 @@ Documentation can not confirm any of this, because reading the encrypted files i
 
 | After merging | Documents and what to change |
 |---|---|
-| #922 | [`hosts/navi.md`](hosts/navi.md) OpenCode row and pending note, [`hosts/oryx.md`](hosts/oryx.md) pending note, [Secrets](SECRETS.md) observation |
-| #925 | [Modules](MODULES.md) hardening section, [Testing and CI](TESTING-AND-CI.md) coverage note, [`hosts/r730.md`](hosts/r730.md) |
-| #935 | [Modules](MODULES.md) orphan row, [Secrets](SECRETS.md) pgAdmin row, [Known gaps](KNOWN-GAPS.md) KG-29 |
+| #922 | Done: [`hosts/navi.md`](hosts/navi.md) OpenCode row and note, [`hosts/oryx.md`](hosts/oryx.md) note |
+| #925 | Done: [Modules](MODULES.md) hardening section, [`hosts/r730.md`](hosts/r730.md) |
+| #935 | Done: [Modules](MODULES.md) orphan row, [Known gaps](KNOWN-GAPS.md) KG-29 |
 
 Search for leftovers with:
 
@@ -72,10 +74,14 @@ rg -n "Pending PR|Pending PRs|pending PR|Pending \[#" README.md CACHIX.md tests/
 
 ## Merged since the baseline
 
-These twenty-one pull requests merged after the documentation work started and are already reflected in the pages.
+These pull requests merged after the documentation work started and are already reflected in the pages.
 
 | PR | Effect on `main` |
 |---|---|
+| [#1237](https://github.com/aljam/nixlab/pull/1237) | Removes unused Grafana dashboard files and the `disk-utilities` module, shares the public-endpoint check helper, and builds Qwen4 and Inkling from one `llama-inference.nix` module. Option names and the generated start scripts are unchanged |
+| [#922](https://github.com/aljam/nixlab/pull/922) | Removes the `qwen-local` OpenCode provider, the `QWEN_API_KEY` loading block and `users/aljam/modules/core/qwen.nix` |
+| [#925](https://github.com/aljam/nixlab/pull/925) | Puts `inkling-inference` on the shared systemd baseline (`roles.security.systemdHardenedServices`) |
+| [#935](https://github.com/aljam/nixlab/pull/935) | Deletes `modules/features/pgadmin.nix` |
 | [#920](https://github.com/aljam/nixlab/pull/920) | Adds `docs/code-reviews/2026-12-04-kiss-dry-review.md`, a review written at an older commit. Finding R-S2 (inert desktop firewall rules) is resolved by #931, and its pull requests #918 and #919 merged, while #917 was closed |
 | [#927](https://github.com/aljam/nixlab/pull/927) | Repairs the `host-baseline` collector: line continuations, journal size computed from files, audit directory `/var/log/audit`, runs as root with the existing sandbox, case-insensitive `sshd -T` match. Removes the `failed_user_units` metric and `FailedUserUnits` alert |
 | [#928](https://github.com/aljam/nixlab/pull/928) | Imports `host-baseline.nix` in `modules/roles/server-core.nix` and enables it, so r730, r730xd and r820 run the collector every 15 minutes. Desktops do not import `server-core` and do not run it |
@@ -108,4 +114,4 @@ Pull requests #911 to #914 and #916 were already in the baseline.
 
 ## Merge conflicts with this documentation set
 
-The documentation set merged in [#941](https://github.com/aljam/nixlab/pull/941). #932 was brought up to date with it before merging. No open pull request edits a document that the rewrite changed: #922 and #925 touch only Nix files, and #935 edits audit and runbook pages that the rewrite does not.
+The documentation set merged in [#941](https://github.com/aljam/nixlab/pull/941). #932 was brought up to date with it before merging. #922, #925 and #935 have since merged.

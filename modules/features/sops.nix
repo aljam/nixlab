@@ -133,6 +133,11 @@ let
 
     "secrets/kanidm.yaml" = [ "r820" ];
 
+    "secrets/sso.yaml" = [
+      "r730xd"
+      "r820"
+    ];
+
     "secrets/ups.yaml" = [
       "r730"
       "r730xd"
@@ -167,6 +172,16 @@ in
   };
 
   config._module.args.mkSecret = mkSecret;
+
+  # SSO client secrets shared by Kanidm (r820) and its clients on r730xd:
+  # grafana-oidc-client-secret and oauth2-proxy-client-secret. They move to
+  # secrets/sso.yaml; until that file exists they are read from monitoring.yaml.
+  config._module.args.ssoSecretsFile =
+    let
+      # Written as "sopsFile = ...;" so scripts/check-sops-usage.py sees it.
+      sso.sopsFile = ../../secrets/sso.yaml;
+    in
+    if builtins.pathExists sso.sopsFile then sso.sopsFile else ../../secrets/monitoring.yaml;
 
   config.roles.security.sopsApprovedFiles = sopsApprovedFiles;
 

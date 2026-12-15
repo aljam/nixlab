@@ -19,6 +19,7 @@
   config,
   pkgs,
   mkSecret,
+  ssoSecretsFile,
   ...
 }:
 let
@@ -78,13 +79,13 @@ in
       # The same key that Grafana reads on r730xd.
       kanidm-grafana-client-secret = kanidmSecret {
         name = "kanidm-grafana-client-secret";
-        sopsFile = ../../secrets/monitoring.yaml;
+        sopsFile = ssoSecretsFile;
         key = "grafana-oidc-client-secret";
       };
       # The same key that oauth2-proxy reads on r730xd.
       kanidm-oauth2-proxy-client-secret = kanidmSecret {
         name = "kanidm-oauth2-proxy-client-secret";
-        sopsFile = ../../secrets/monitoring.yaml;
+        sopsFile = ssoSecretsFile;
         key = "oauth2-proxy-client-secret";
       };
     };

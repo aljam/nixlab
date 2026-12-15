@@ -18,6 +18,7 @@
   config,
   lib,
   mkSecret,
+  ssoSecretsFile,
   ...
 }:
 let
@@ -80,7 +81,7 @@ in
 
     sops.secrets = {
       # The same key that Kanidm reads on r820.
-      oauth2-proxy-client-secret = secret "oauth2-proxy-client-secret" ../../secrets/monitoring.yaml;
+      oauth2-proxy-client-secret = secret "oauth2-proxy-client-secret" ssoSecretsFile;
       oauth2-proxy-cookie-secret = secret "oauth2-proxy-cookie-secret" ../../secrets/media.yaml;
     };
 

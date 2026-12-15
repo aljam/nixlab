@@ -21,6 +21,10 @@
 let
   rtcDomain = "rtc.${config.networking.myDomain}";
 
+  # Must match the `url` in Synapse's matrix_rtc.transports exactly. The client
+  # connects to this URL after lk-jwt-service returns it.
+  rtcUrl = "wss://${rtcDomain}/livekit/sfu";
+
   hostIp = config.networking.servicesBindAddress;
 
   # Synapse's `server_name` (the domain part of user IDs), not a hostname.
@@ -170,6 +174,13 @@ in
       assertion = config.services.matrix-synapse.enable;
       message = "matrix-rtc.nix registers lk-jwt-service with Synapse, so services.matrix-synapse must be enabled on the same host.";
     }
+
+    {
+      assertion = lib.any (transport: (transport.url or "") == rtcUrl) (
+        config.services.matrix-synapse.settings.matrix_rtc.transports or [ ]
+      );
+      message = "LIVEKIT_URL must exactly match a Synapse matrix_rtc.transports url.";
+    }
   ];
 
   virtualisation.oci-containers.containers = {
@@ -207,7 +218,7 @@ in
       ports = [ "${hostIp}:8081:8081" ];
       environment = {
         LIVEKIT_JWT_BIND = ":8081";
-        LIVEKIT_URL = "wss://${rtcDomain}";
+        LIVEKIT_URL = rtcUrl;
         LIVEKIT_KEY = "matrixrtc";
         # Required since 0.11.0 (application service mode only).
         LIVEKIT_HS_SERVER_NAME = matrixServerName;

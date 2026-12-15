@@ -65,6 +65,13 @@
       "min_tls_version": "1.2"
     },
     {
+      "name": "qbittorrent",
+      "url": "https://qb.derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
       "name": "grafana",
       "url": "https://grafana.derezzed.info",
       "expected_status": 200,

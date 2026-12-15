@@ -21,7 +21,15 @@
     enable = true;
     openFirewall = false;
     # Reached only through the Kanidm forward-auth nginx (sso-forward-auth.nix).
-    settings.host = "127.0.0.1";
+    settings = {
+      host = "127.0.0.1";
+      # Forward authentication: trust the username nginx passes on, only from nginx.
+      # authTrustedUser must equal the Kanidm preferred_username oauth2-proxy sends.
+      authTrustedUserHeader = "X-Forwarded-User";
+      authTrustedUser = "aljam";
+      authAllowedPeerCIDRs = [ "127.0.0.1/32" ];
+      corsAllowedOrigins = "https://autobrr.${config.networking.myDomain}";
+    };
   };
 
   systemd.services.autobrr.serviceConfig = {

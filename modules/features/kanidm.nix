@@ -18,7 +18,7 @@
   lib,
   config,
   pkgs,
-  mkSecret,
+  mkSecrets,
   ssoSecretsFile,
   ...
 }:
@@ -30,17 +30,6 @@ let
   myDomain = config.networking.myDomain;
   domain = "auth.${myDomain}";
   tlsDir = "/var/lib/kanidm-tls";
-
-  kanidmSecret =
-    args:
-    mkSecret (
-      {
-        owner = "kanidm";
-        group = "kanidm";
-        restartUnits = [ "kanidm.service" ];
-      }
-      // args
-    );
 
   secretPath = name: config.sops.secrets.${name}.path;
 in
@@ -58,37 +47,31 @@ in
   config = lib.mkIf cfg.enable {
     networking.proxyBackendPorts = [ port ];
 
-    sops.secrets = {
-      kanidm-admin-password = kanidmSecret {
-        name = "kanidm-admin-password";
-        sopsFile = ../../secrets/kanidm.yaml;
-      };
-      kanidm-idm-admin-password = kanidmSecret {
-        name = "kanidm-idm-admin-password";
-        sopsFile = ../../secrets/kanidm.yaml;
-      };
-      kanidm-jellyfin-client-secret = kanidmSecret {
-        name = "kanidm-jellyfin-client-secret";
-        sopsFile = ../../secrets/kanidm.yaml;
-      };
-      # Forgejo reads the same key (forgejo.nix).
-      kanidm-forgejo-client-secret = kanidmSecret {
-        name = "kanidm-forgejo-client-secret";
-        sopsFile = ../../secrets/kanidm.yaml;
-      };
-      # The same key that Grafana reads on r730xd.
-      kanidm-grafana-client-secret = kanidmSecret {
-        name = "kanidm-grafana-client-secret";
-        sopsFile = ssoSecretsFile;
-        key = "grafana-oidc-client-secret";
-      };
-      # The same key that oauth2-proxy reads on r730xd.
-      kanidm-oauth2-proxy-client-secret = kanidmSecret {
-        name = "kanidm-oauth2-proxy-client-secret";
-        sopsFile = ssoSecretsFile;
-        key = "oauth2-proxy-client-secret";
-      };
-    };
+    sops.secrets =
+      mkSecrets
+        {
+          sopsFile = ../../secrets/kanidm.yaml;
+          owner = "kanidm";
+          group = "kanidm";
+          restartUnits = [ "kanidm.service" ];
+        }
+        {
+          kanidm-admin-password = { };
+          kanidm-idm-admin-password = { };
+          kanidm-jellyfin-client-secret = { };
+          # Forgejo reads the same key (forgejo.nix).
+          kanidm-forgejo-client-secret = { };
+          # The same key that Grafana reads on r730xd.
+          kanidm-grafana-client-secret = {
+            sopsFile = ssoSecretsFile;
+            key = "grafana-oidc-client-secret";
+          };
+          # The same key that oauth2-proxy reads on r730xd.
+          kanidm-oauth2-proxy-client-secret = {
+            sopsFile = ssoSecretsFile;
+            key = "oauth2-proxy-client-secret";
+          };
+        };
 
     services.kanidm = {
       package = pkgs.kanidmWithSecretProvisioning_1_12;

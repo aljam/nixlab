@@ -37,6 +37,12 @@ let
       mode = "0400";
     };
 
+  # Several secrets of one service: mkSecrets { owner, group, sopsFile,
+  # restartUnits, ... } { name = { per-secret overrides }; }.
+  mkSecrets =
+    defaults: secrets:
+    lib.mapAttrs (name: args: mkSecret ({ inherit name; } // defaults // args)) secrets;
+
   sopsSecrets = lib.attrValues config.sops.secrets;
 
   rootOwnedSecrets = lib.filter (secret: secret.owner == "root") sopsSecrets;
@@ -172,6 +178,7 @@ in
   };
 
   config._module.args.mkSecret = mkSecret;
+  config._module.args.mkSecrets = mkSecrets;
 
   # SSO client secrets shared by Kanidm (r820) and its clients on r730xd:
   # grafana-oidc-client-secret and oauth2-proxy-client-secret. They move to

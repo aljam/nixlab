@@ -17,7 +17,7 @@
 {
   config,
   lib,
-  mkSecret,
+  mkSecrets,
   ssoSecretsFile,
   ...
 }:
@@ -46,14 +46,6 @@ let
     "= /oauth2/auth"
   ];
 
-  secret =
-    name: sopsFile:
-    mkSecret {
-      inherit name sopsFile;
-      owner = "oauth2-proxy";
-      group = "oauth2-proxy";
-      restartUnits = [ "oauth2-proxy.service" ];
-    };
 in
 {
   options.modules.features.sso-forward-auth = {
@@ -79,11 +71,19 @@ in
     # The apps' own sign-in is off, so HAProxy must not reach them directly.
     networking.ssoProtectedPorts = lib.attrValues cfg.upstreams;
 
-    sops.secrets = {
-      # The same key that Kanidm reads on r820.
-      oauth2-proxy-client-secret = secret "oauth2-proxy-client-secret" ssoSecretsFile;
-      oauth2-proxy-cookie-secret = secret "oauth2-proxy-cookie-secret" ../../secrets/media.yaml;
-    };
+    sops.secrets =
+      mkSecrets
+        {
+          sopsFile = ssoSecretsFile;
+          owner = "oauth2-proxy";
+          group = "oauth2-proxy";
+          restartUnits = [ "oauth2-proxy.service" ];
+        }
+        {
+          # The same key that Kanidm reads on r820.
+          oauth2-proxy-client-secret = { };
+          oauth2-proxy-cookie-secret.sopsFile = ../../secrets/media.yaml;
+        };
 
     # Servarr reads SONARR__AUTH__METHOD and friends; env vars win over config.xml.
     services.sonarr.settings.auth.method = lib.mkIf (cfg.upstreams ? sonarr) "External";

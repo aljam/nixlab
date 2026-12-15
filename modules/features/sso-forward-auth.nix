@@ -157,7 +157,7 @@ in
               "@redirectToAuth2ProxyLogin".return =
                 lib.mkForce "307 https://${portal}/oauth2/start?rd=https://$host$request_uri";
             }
-            // lib.optionalAttrs (name != cfg.portal && name != "qbittorrent") {
+            // lib.optionalAttrs (name != cfg.portal && name != "qb") {
               "/api" = {
                 inherit proxyPass;
                 extraConfig = "auth_request off;\n" + httpsHeaders;

@@ -55,7 +55,7 @@ Tailscale runs with `useRoutingFeatures = "both"` and `--accept-routes=true`. `b
 |---|---|
 | Restic job `home-directories` | Backs up `/home` into `/var/lib/restic-backup/repo` on the same machine. This does not protect against disk or machine loss ([KG-04](../KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)) |
 | NAS mount | `/mnt/share` as CIFS from the NAS through `nas-mount.nix`, using the `nas-credentials` secret, `noperm` and no explicit SMB version |
-| OpenCode | Configured by `users/aljam/modules/core/opencode.nix`. Reads API keys from `/run/secrets` at launch so they never enter the Nix store. Providers: Perplexity Agent API and `inkling-local`, which uses plain HTTP to the r730 address on port 8002 ([r730](r730.md#network-exposure); Inkling is disabled on r730, which serves Qwen4 on 8003) and has the response-header timeout disabled so long cold prompts are not cut off at 5 minutes |
+| OpenCode | Configured by `users/aljam/modules/core/opencode.nix`. Reads API keys from `/run/secrets` at launch so they never enter the Nix store. Providers: Perplexity Agent API and two local providers, `inkling-local` (r730 port 8002) and `qwen-local` (r730 port 8003), which use plain HTTP to the r730 address ([r730](r730.md#network-exposure)). Only one model runs on r730 at a time, so pick the provider that matches the enabled model. Both have the response-header timeout disabled so long cold prompts are not cut off at 5 minutes |
 | Deploy key | `deploy-keychain.nix` starts `keychain` for `~/.ssh/nixlab_deploy` in interactive fish shells. It is used to reach the servers with `nix run .#deploy` |
 | Auto-upgrade | Daily from `github:Aljam/nixlab/main`, no reboot ([Updates](../UPDATES.md)) |
 

@@ -181,6 +181,7 @@ in
       prowlarr = 9696;
       lidarr = 8686;
       bazarr = 6767;
+      autobrr = 7474;
     };
   };
 

@@ -21,9 +21,9 @@
 let
   rtcDomain = "rtc.${config.networking.myDomain}";
 
-  # Must match the `url` in Synapse's matrix_rtc.transports exactly. The client
-  # connects to this URL after lk-jwt-service returns it.
-  rtcUrl = "wss://${rtcDomain}/livekit/sfu";
+  # Must match the `url` in Synapse's matrix_rtc.transports exactly. HAProxy
+  # routes /rtc (client WebSocket) and /twirp (RoomService API) to LiveKit.
+  rtcUrl = "wss://${rtcDomain}";
 
   hostIp = config.networking.servicesBindAddress;
 

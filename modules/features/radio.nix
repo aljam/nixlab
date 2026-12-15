@@ -367,9 +367,17 @@ in
     systemd.services.icecast.serviceConfig = {
       LoadCredential = "icecast-xml:${config.sops.templates.icecast-xml.path}";
       ExecStart = lib.mkForce "${pkgs.icecast}/bin/icecast -c \${CREDENTIALS_DIRECTORY}/icecast-xml";
+      RestrictAddressFamilies = [
+        "AF_UNIX"
+        "AF_INET"
+        "AF_INET6"
+      ];
     };
 
-    roles.security.systemdHardenedServices = [ "liquidsoap-radio" ];
+    roles.security.systemdHardenedServices = [
+      "liquidsoap-radio"
+      "icecast"
+    ];
 
     systemd.services.liquidsoap-radio = {
       description = "Liquidsoap radio stream";

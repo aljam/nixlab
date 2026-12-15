@@ -121,6 +121,13 @@ in
       };
     };
 
+    roles.security.systemdHardenedServices = [ "oauth2-proxy" ];
+    systemd.services.oauth2-proxy.serviceConfig.RestrictAddressFamilies = [
+      "AF_UNIX"
+      "AF_INET"
+      "AF_INET6"
+    ];
+
     services.nginx = {
       enable = true;
       virtualHosts = lib.mapAttrs' (

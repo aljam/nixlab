@@ -109,7 +109,7 @@ in
   };
 
   modules.features.minecraft-fabric = {
-    enable = true;
+    enable = false;
     openFirewall = false;
     maximumMemory = "6144M";
   };

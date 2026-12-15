@@ -1,4 +1,4 @@
-# Regression check for the Loki LAN firewall rule.
+# Regression check for the Loki source firewall rule.
 #
 # This is a pure evaluation check: it reads the rules that each host's
 # configuration actually renders into `networking.firewall.extraInputRules`, so
@@ -10,15 +10,15 @@
 #
 #   1. each input rule for TCP/3100 has the exact shape
 #      `ip saddr <sources> tcp dport 3100 accept [comment "..."]`;
-#   2. every source is an address inside the host's LAN subnet, and no wider
-#      than a /24 (so `0.0.0.0/0`, a /16 or a bare `accept` fail);
+#   2. every source is an exact address declared in `networking.fleet` (`ip`
+#      or `lanIp`), so broad CIDRs and unknown hosts fail;
 #   3. TCP/3100 is not opened through `allowedTCPPorts`, `allowedTCPPortRanges`
 #      or `allowedUDPPorts`;
 #   4. Loki's internal gRPC port (TCP/9096) is not opened at all.
 #
-# `sources` may be a single address or CIDR, or an nftables set such as
-# `{ 192.168.1.1, 192.168.1.3 }`, so the rule can be narrowed later without
-# changing this check.
+# `sources` may be a single address or an nftables set such as
+# `{ 192.168.1.1, 192.168.1.3 }`, so the rule can be narrowed without changing
+# this check.
 { pkgs, hosts }:
 
 let
@@ -61,9 +61,15 @@ let
       )
     );
 
-  # An address or CIDR inside <lan>.x, with a prefix of /24 or longer.
-  withinLan =
-    lan: source: builtins.match "${lib.escapeRegex lan}\\.[0-9]{1,3}(/(2[4-9]|3[0-2]))?" source != null;
+  fleetAddresses =
+    cfg:
+    lib.concatMap (
+      host:
+      lib.optionals ((host.ip or null) != null) [ host.ip ]
+      ++ lib.optionals ((host.lanIp or null) != null) [ host.lanIp ]
+    ) (lib.attrValues cfg.networking.fleet);
+
+  isFleetAddress = cfg: source: lib.elem source (fleetAddresses cfg);
 
   tcpOpen =
     cfg: port:
@@ -78,7 +84,6 @@ let
       cfg = node.config;
       fail = msg: "${name}: ${msg}";
       rules = rulesOf cfg;
-      lan = cfg.networking.subnets.lan;
       lokiRules = lib.filter (mentions lokiPort) rules;
       sourcesFor = line: sourcesOf (builtins.head (parseLokiRule line));
       malformed = lib.filter (l: parseLokiRule l == null) lokiRules;
@@ -88,11 +93,11 @@ let
     map (
       l: fail "Loki input rule is not `ip saddr <sources> tcp dport ${toString lokiPort} accept`: ${l}"
     ) malformed
-    # 2. Every source stays inside the LAN, no wider than a /24.
+    # 2. Every source is an exact fleet address, never a broad CIDR.
     ++ lib.concatMap (
       l:
-      map (s: fail "Loki input rule source `${s}` is outside ${lan}.0/24 or wider than a /24: ${l}") (
-        lib.filter (s: !(withinLan lan s)) (sourcesFor l)
+      map (s: fail "Loki input rule source `${s}` is not an address in networking.fleet: ${l}") (
+        lib.filter (s: !(isFleetAddress cfg s)) (sourcesFor l)
       )
     ) wellFormed
     # 3. TCP/3100 is only reachable through the source-scoped rule.
@@ -126,4 +131,4 @@ else
   throw ''
     Loki firewall rule check failed:
     ${lib.concatMapStringsSep "\n" (f: "  - ${f}") failures}
-  ''
+  '';

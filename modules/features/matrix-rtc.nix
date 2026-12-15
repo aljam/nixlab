@@ -215,9 +215,9 @@ in
     lk-jwt-service = {
       image = "ghcr.io/element-hq/lk-jwt-service:0.11.0@sha256:72fe4465669c0cd5ebd2ade5466f6d03737543b370fc9978c80088009765f037";
       autoStart = true;
-      ports = [ "${hostIp}:8081:8081" ];
       environment = {
-        LIVEKIT_JWT_BIND = ":8081";
+        # Bind on the host interface only; HAProxy reaches this address.
+        LIVEKIT_JWT_BIND = "${hostIp}:8081";
         LIVEKIT_URL = rtcUrl;
         LIVEKIT_KEY = "matrixrtc";
         # Required since 0.11.0 (application service mode only).
@@ -230,6 +230,9 @@ in
         config.sops.templates.lk-jwt-service-as-env.path
       ];
       extraOptions = containerRuntimeOptions ++ [
+        # Use the host network namespace so the OpenID/federation lookup uses
+        # the host resolver and routes instead of the Podman bridge.
+        "--network=host"
         "--cpus=0.5"
         "--memory=256m"
         "--pids-limit=64"

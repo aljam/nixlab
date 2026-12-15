@@ -4,6 +4,13 @@
   pkgs,
   ...
 }:
+let
+  # Fleet hosts on the home LAN (the servers and the pfSense gateway).
+  # Not the whole /24.
+  lokiSources = lib.filter (ip: lib.hasPrefix "${config.networking.subnets.lan}." ip) (
+    lib.mapAttrsToList (_: host: host.ip) config.networking.fleet
+  );
+in
 {
   options.services.nixlab.loki = {
     enable = lib.mkEnableOption "Loki log aggregation server";
@@ -95,7 +102,7 @@
     networking.firewall.extraInputRules =
       lib.mkIf (config.services.nixlab.loki.listenAddress != "127.0.0.1")
         ''
-          ip saddr ${config.networking.subnets.lan}.0/24 tcp dport 3100 accept comment "Loki from LAN"
+          ip saddr { ${lib.concatStringsSep ", " lokiSources} } tcp dport 3100 accept comment "Loki from fleet LAN hosts"
         '';
   };
 }

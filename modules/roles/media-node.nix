@@ -7,7 +7,6 @@
     ../features/recyclarr.nix
     ../features/vaultwarden.nix
     ../features/grafana
-    #../features/youtube.nix
     ../features/servarr.nix
     ../features/matrix-synapse.nix
     ../features/matrix-rtc.nix

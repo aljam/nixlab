@@ -61,7 +61,7 @@
   # switch back without editing a module.
   modules.features.inklingInference = {
     enable = false;
-    allowedClients = [ "192.168.1.1" ];
+    allowedClients = [ config.networking.fleet.proxy.ip ];
   };
 
   # Rollback of a bad nightly upgrade (modules/features/upgrade-rollback.nix).
@@ -82,6 +82,6 @@
 
   modules.features.qwenInference = {
     enable = true;
-    allowedClients = [ "192.168.1.1" ];
+    allowedClients = [ config.networking.fleet.proxy.ip ];
   };
 }

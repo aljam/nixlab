@@ -28,7 +28,7 @@ in
       recommendedTlsSettings = true;
 
       virtualHosts."derezzed-info" = {
-        serverName = "derezzed.info www.derezzed.info";
+        serverName = "${config.networking.myDomain} www.${config.networking.myDomain}";
 
         listen = [
           {

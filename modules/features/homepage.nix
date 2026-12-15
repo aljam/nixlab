@@ -5,13 +5,16 @@
 }:
 let
   cfg = config.modules.features.homepage;
+  domain = config.networking.myDomain;
 
   mkLink = name: service: description: icon: {
     ${name} = {
       inherit description icon;
-      href = "https://${service}.derezzed.info";
+      href = "https://${service}.${domain}";
     };
   };
+
+  ddgIcon = host: "https://icons.duckduckgo.com/ip3/${host}.ico";
 
   mkExternalLink = name: href: description: icon: {
     ${name} = {
@@ -287,7 +290,7 @@ in
 
       # Homepage rejects requests with an unlisted Host header. Allow the
       # public HAProxy hostname and the direct LAN backend address.
-      allowedHosts = "home.derezzed.info,192.168.1.2:8082";
+      allowedHosts = "home.${domain},${config.networking.servicesBindAddress}:8082";
 
       settings = {
         title = "Derezzed";
@@ -329,10 +332,8 @@ in
       services = [
         {
           "General" = [
-            (mkExternalLink "Derezzed" "https://derezzed.info" "Personal Site"
-              "https://icons.duckduckgo.com/ip3/derezzed.info.ico"
-            )
-            (mkLink "Urbit" "urbit" "Urbit" "https://icons.duckduckgo.com/ip3/urbit.derezzed.info.ico")
+            (mkExternalLink "Derezzed" "https://${domain}" "Personal Site" (ddgIcon domain))
+            (mkLink "Urbit" "urbit" "Urbit" (ddgIcon "urbit.${domain}"))
             (mkLink "Forgejo" "git" "Private Git Mirror" "forgejo.png")
           ];
         }
@@ -342,7 +343,7 @@ in
             (mkLink "Jellyfin" "jellyfin" "Media Streaming" "jellyfin.png")
             (mkLink "Seerr" "seerr" "Media Requests" "seerr.png")
             (mkLink "PeerTube" "peertube" "Self-hosted Video" "peertube.png")
-            (mkLink "Radio" "radio" "Internet Radio" "https://icons.duckduckgo.com/ip3/radio.derezzed.info.ico")
+            (mkLink "Radio" "radio" "Internet Radio" (ddgIcon "radio.${domain}"))
           ];
         }
 

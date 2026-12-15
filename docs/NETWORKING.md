@@ -167,7 +167,7 @@ Loki (`modules/features/loki.nix`, namespace `services.nixlab.loki`) is the only
 | Transport | Plain HTTP |
 | Retention | `720h`, from `services.nixlab.loki.retentionPeriod` |
 | Rejected samples | Older than 168 hours (`reject_old_samples_max_age`) |
-| Firewall | `ip saddr <lan>/24 tcp dport 3100 accept`, added only when `listenAddress` is not loopback |
+| Firewall | `ip saddr { <fleet LAN hosts> } tcp dport 3100 accept`, added only when `listenAddress` is not loopback |
 | Clients | Grafana Alloy on every host (`services.nixlab.logShipping`, enabled by `modules/roles/common.nix` with `mkDefault`) and Grafana on `r730xd` (`services.nixlab.grafana.lokiUrl`) |
 | Plaintext allow-list | `services.nixlab.logShipping.allowedLokiHosts`, defaulting to the monitoring server. An assertion rejects any other plaintext, non-loopback endpoint |
 

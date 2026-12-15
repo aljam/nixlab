@@ -18,7 +18,6 @@ in
     ../features/host-baseline.nix
     ../features/node-exporter.nix
     ../features/reverse-proxy-backends.nix
-    ../features/libvirt.nix
   ];
 
   assertions = [
@@ -35,10 +34,6 @@ in
   # Publish host security-baseline metrics through node-exporter's textfile
   # collector; Prometheus only scrapes servers, so desktops do not need it.
   modules.features.host-baseline.enable = true;
-
-  # Servers run libvirt headlessly and are managed from an authorized desktop.
-  modules.features.libvirt.remoteManagement.enable = true;
-  modules.features.libvirt.adminUsers = [ "aljam" ];
 
   networking.interfaces.eno1.ipv4.addresses = [
     {
@@ -67,7 +62,40 @@ in
     "net.ipv4.conf.default.accept_redirects" = 0;
     "net.ipv4.conf.all.send_redirects" = 0;
     "net.ipv4.conf.default.send_redirects" = 0;
+    "net.ipv4.conf.all.secure_redirects" = 0;
+    "net.ipv4.conf.default.secure_redirects" = 0;
+    "net.ipv4.conf.all.accept_source_route" = 0;
+    "net.ipv4.tcp_rfc1337" = 1;
+    "kernel.yama.ptrace_scope" = 1;
   };
+
+  # Disables hibernation and kexec, so the running kernel cannot be replaced
+  # without a reboot. Servers do neither.
+  security.protectKernelImage = true;
+
+  # Memory-hardening boot parameters. They take effect at the next reboot;
+  # automatic upgrades never reboot.
+  boot.kernelParams = [
+    "slab_nomerge"
+    "randomize_kstack_offset=on"
+    "vsyscall=none"
+    "debugfs=off"
+  ];
+
+  # Network protocols and legacy modules no server uses.
+  boot.blacklistedKernelModules = [
+    "dccp"
+    "sctp"
+    "rds"
+    "tipc"
+    "ax25"
+    "netrom"
+    "rose"
+  ];
+
+  # Only members of the users group may connect to the Nix daemon. Nobody
+  # besides root is a trusted user.
+  nix.settings.allowed-users = [ "@users" ];
 
   # Gateway and DNS from fleet configuration
   networking.defaultGateway = gateway;

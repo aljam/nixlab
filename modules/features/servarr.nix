@@ -122,6 +122,44 @@ in
       // lib.optionalAttrs (lib.hasAttr name dynamicServices) {
         SupplementaryGroups = [ "media" ];
       }
+      # Every other service here is already sandboxed by its nixpkgs module.
+      # Lidarr's module only sets the user, so give it the same settings as
+      # the Sonarr and Radarr modules (no ProtectSystem: it writes under
+      # /mnt/media).
+      // lib.optionalAttrs (name == "lidarr") (
+        lib.mapAttrs (_: lib.mkDefault) {
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          ProtectHome = true;
+          ProtectClock = true;
+          ProtectHostname = true;
+          ProtectKernelLogs = true;
+          ProtectKernelModules = true;
+          ProtectKernelTunables = true;
+          ProtectControlGroups = true;
+          ProtectProc = "invisible";
+          RestrictSUIDSGID = true;
+          RestrictRealtime = true;
+          RestrictNamespaces = true;
+          LockPersonality = true;
+          RemoveIPC = true;
+          CapabilityBoundingSet = "";
+          SystemCallArchitectures = "native";
+          RestrictAddressFamilies = [
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+          ];
+          SystemCallFilter = [
+            "@system-service"
+            "~@privileged"
+            "~@debug"
+            "~@mount"
+            "@chown"
+          ];
+        }
+      )
       # Reached only through the Kanidm forward-auth nginx (sso-forward-auth.nix).
       # qBittorrent owns its config file, so set just these keys before each start
       # and leave the rest (download paths, credentials) alone. Its login is skipped

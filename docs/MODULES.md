@@ -80,12 +80,12 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 
 | Module | Kind | What it does | Hosts |
 |---|---|---|---|
-| `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, reverse-proxy-backends, libvirt; static address on `eno1`, nftables, Podman | all three servers |
+| `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, reverse-proxy-backends; static address on `eno1`, nftables, Podman | all three servers |
 | `roles/storage-node.nix` | Role | Imports `sanoid` and `zfs-base` | r730, r730xd |
 | `roles/media-node.nix` | Role | Imports the media and observability stack (see [Hosts](HOSTS.md#shared-stack-on-every-server)). | r730xd |
 | `node-exporter.nix` | Imported means enabled | Node exporter with a textfile directory at `/var/lib/node-exporter/textfile`, bound to the host address | all hosts |
 | `reverse-proxy-backends.nix` | Imported means enabled | Generates nftables `extraInputRules`: one rule per `proxyBackendPorts` entry from the proxy address, plus Prometheus scrape rules for node exporter and smartctl exporter | servers only. Merged [#931](https://github.com/aljam/nixlab/pull/931) removed the inert desktop import (desktops use iptables) |
-| `libvirt.nix` | Mixed | libvirtd with swtpm, `qemu_kvm`, bridge `virbr0` allowed | all hosts. Desktops enable the GUI |
+| `libvirt.nix` | Mixed | libvirtd with swtpm, `qemu_kvm`, bridge `virbr0` allowed | `r820` and the desktops. Desktops enable the GUI |
 | `sanoid.nix`, `zfs-base.nix` | Imported means enabled | Snapshots and scrub. See [Storage and backup](#storage-and-backup) | r730, r730xd |
 | `nvidia-headless.nix` | Imported means enabled | Proprietary `legacy_580` driver, no X, persistence daemon, `nouveau` blacklisted | r730, r730xd |
 | `gpu-fan-control.nix` | Option-gated | GPU-temperature-driven IPMI fan control | r730 ([conflict](hosts/r730.md#hardware-control)) |

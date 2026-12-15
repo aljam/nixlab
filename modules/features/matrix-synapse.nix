@@ -92,6 +92,18 @@ in
         serve_client_wellknown = true;
         serve_server_wellknown = true;
 
+        # Synapse 1.126 changed the default to deny room-directory
+        # publication for non-admins. Restore self-publishing for local
+        # accounts; registration is CAPTCHA-gated and rate-limited.
+        room_list_publication_rules = [
+          {
+            action = "allow";
+            user_id = "@*:${matrixDomain}";
+            room_id = "*";
+            alias = "*";
+          }
+        ];
+
         extra_well_known_client_content = {
           "org.matrix.msc4143.rtc_foci" = [
             {

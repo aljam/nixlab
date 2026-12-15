@@ -67,7 +67,25 @@ in
     "net.ipv4.conf.default.accept_redirects" = 0;
     "net.ipv4.conf.all.send_redirects" = 0;
     "net.ipv4.conf.default.send_redirects" = 0;
+    "net.ipv4.conf.all.secure_redirects" = 0;
+    "net.ipv4.conf.default.secure_redirects" = 0;
+    "net.ipv4.conf.all.accept_source_route" = 0;
+    "net.ipv4.tcp_rfc1337" = 1;
+    "kernel.yama.ptrace_scope" = 1;
   };
+
+  # Disables hibernation and kexec, so the running kernel cannot be replaced
+  # without a reboot. Servers do neither.
+  security.protectKernelImage = true;
+
+  # Memory-hardening boot parameters. They take effect at the next reboot;
+  # automatic upgrades never reboot.
+  boot.kernelParams = [
+    "slab_nomerge"
+    "randomize_kstack_offset=on"
+    "vsyscall=none"
+    "debugfs=off"
+  ];
 
   # Gateway and DNS from fleet configuration
   networking.defaultGateway = gateway;

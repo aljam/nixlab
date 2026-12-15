@@ -81,9 +81,12 @@ in
     services.nginx = {
       enable = true;
       virtualHosts."radio-backend" = {
-        # sso-forward-auth.nix adds name-based hosts on this port; anything
-        # else (radio.derezzed.info) still lands here.
-        default = true;
+        # Not the default server: the forward-auth vhosts share port 8090.
+        serverName = "radio.${config.networking.myDomain}";
+        serverAliases = [
+          "127.0.0.1"
+          listenAddress
+        ];
         listen = [
           {
             addr = listenAddress;

@@ -253,15 +253,13 @@ in
         ];
       };
 
+      # Only Icecast reads it; Liquidsoap uses the source password.
       icecast_admin_password = mkSecret {
         name = "icecast_admin_password";
         sopsFile = ../../secrets/radio.yaml;
         owner = "icecast";
         group = "radio";
-        restartUnits = [
-          "icecast.service"
-          "liquidsoap-radio.service"
-        ];
+        restartUnits = [ "icecast.service" ];
       };
     };
 

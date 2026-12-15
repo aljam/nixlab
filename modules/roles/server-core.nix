@@ -82,6 +82,17 @@ in
     "debugfs=off"
   ];
 
+  # Network protocols and legacy modules no server uses.
+  boot.blacklistedKernelModules = [
+    "dccp"
+    "sctp"
+    "rds"
+    "tipc"
+    "ax25"
+    "netrom"
+    "rose"
+  ];
+
   # Only members of the users group may connect to the Nix daemon. Nobody
   # besides root is a trusted user.
   nix.settings.allowed-users = [ "@users" ];

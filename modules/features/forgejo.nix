@@ -139,6 +139,10 @@ in
         service = {
           DISABLE_REGISTRATION = true;
           REQUIRE_SIGNIN_VIEW = true;
+          # Sign in through Kanidm only, and use tokens (not passwords) for
+          # git and the API. The admin password stays in sync for break-glass.
+          ENABLE_INTERNAL_SIGNIN = cfg.kanidmUrl == null;
+          ENABLE_BASIC_AUTHENTICATION = false;
         };
 
         session.COOKIE_SECURE = true;

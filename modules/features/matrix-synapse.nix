@@ -8,7 +8,7 @@
 let
   matrixDomain = "matrix.${config.networking.myDomain}";
   rtcDomain = "rtc.${config.networking.myDomain}";
-  rtcUrl = "wss://${rtcDomain}/livekit/sfu";
+  rtcUrl = "wss://${rtcDomain}";
 
   cfg = config.services.matrix-synapse;
 

@@ -15,6 +15,7 @@ The Port column is the backend port on `r730xd` that the gateway forwards to (`n
 | `prowlarr.derezzed.info` | Prowlarr | 9696 | Kanidm forward auth; the app's own login is off behind it | Public, authenticated | N/A | Not supported | Protected | 2026-11-01 |
 | `bazarr.derezzed.info` | Bazarr | 6767 | Kanidm forward auth; the app's own login is off behind it | Public, authenticated | N/A | Not supported | Protected | 2026-11-01 |
 | `autobrr.derezzed.info` | Autobrr | 7474 | Kanidm forward auth (forwarded username) | Public, authenticated | N/A | Not supported | Protected | 2026-11-01 |
+| `qb.derezzed.info` | qBittorrent | 8080 (through the forward-auth nginx on 8090) | Kanidm forward auth; qBittorrent's own login is skipped for localhost | Public, authenticated | N/A | Not supported | Protected | 2026-12-14 |
 | `auth.derezzed.info` | Kanidm (on r820) | 8443 | Kanidm accounts | `admin` and `idm_admin` | Disabled | Passkey or TOTP | OAuth2 client secrets | 2026-12-14 |
 | `grafana.derezzed.info` | Grafana | 3000 | Kanidm SSO, local accounts as fallback | Dedicated administrator account | Disabled | Authenticator app | Service-account tokens | 2026-11-01 |
 | `git.derezzed.info` | Forgejo | 3000 | Kanidm SSO only (internal password sign-in disabled) | Dedicated administrator account | Disabled | Not supported | None | 2026-12-13 |

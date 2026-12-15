@@ -136,6 +136,17 @@ in
       description = "TCP ports reachable from the pfSense HAProxy backend. Feature modules append their own ports.";
     };
 
+    ssoProtectedPorts = lib.mkOption {
+      type = lib.types.listOf lib.types.port;
+      default = [ ];
+      description = ''
+        App ports that are served only through the Kanidm forward-auth nginx
+        (sso-forward-auth.nix). The HAProxy firewall rule leaves them out even
+        when a module lists them in proxyBackendPorts, so the gateway cannot
+        reach an app directly and skip sign-in.
+      '';
+    };
+
     sshAllowedSources = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [

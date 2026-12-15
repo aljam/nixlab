@@ -34,5 +34,5 @@ Hosts upgrade from `main` nightly at 04:00 through `system.autoUpgrade` (no rebo
   alone so their binary caches still hit. This changes closures, so do it as its own PR.
 - `updates.yml` already does what `DeterminateSystems/update-flake-lock` does (branch, PR, auto-merge) with a GitHub App
   token, so it was not replaced.
-- Unreferenced files found: `users/aljam/modules/desktop/{fish,hyprland-rice,hyprland-plugin-override}.nix` and
+- Unreferenced files found (all since deleted): `users/aljam/modules/desktop/{fish,hyprland-rice,hyprland-plugin-override}.nix` and
   `tests/audit-runtime-validation.nix` (since deleted). The `flake.lock` still has a `sekka` node that `nix flake update` will prune.

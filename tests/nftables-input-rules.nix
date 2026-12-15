@@ -50,7 +50,8 @@ let
       cfg = node.config;
       rules = rulesOf cfg;
       exporter = cfg.services.prometheus.exporters.node;
-      backendPorts = cfg.networking.proxyBackendPorts;
+      # Ports behind Kanidm forward auth are skipped on purpose (reverse-proxy-backends.nix).
+      backendPorts = lib.subtractLists cfg.networking.ssoProtectedPorts cfg.networking.proxyBackendPorts;
       openTCP = cfg.networking.firewall.allowedTCPPorts;
       lokiEnabled = cfg.services.loki.enable or false;
       upsdEnabled = cfg.power.ups.enable && cfg.power.ups.upsd.enable;

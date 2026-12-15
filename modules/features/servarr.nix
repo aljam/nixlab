@@ -54,9 +54,12 @@ let
 
   proxyBackendPorts = config.networking.proxyBackendPorts;
 
+  # qBittorrent's web UI is LAN-only: no public hostname routes to it.
+  exposedServices = removeAttrs serviceDefs [ "qbittorrent" ];
+
   unexposedServices = lib.filterAttrs (
     _: service: !lib.elem service.port proxyBackendPorts
-  ) serviceDefs;
+  ) exposedServices;
 
   unexposedServiceNames = lib.attrNames unexposedServices;
 in
@@ -68,7 +71,7 @@ in
   options.servarr.enable = lib.mkEnableOption "media automation stack";
 
   config = lib.mkIf cfg.enable {
-    networking.proxyBackendPorts = lib.mapAttrsToList (_: service: service.port) serviceDefs;
+    networking.proxyBackendPorts = lib.mapAttrsToList (_: service: service.port) exposedServices;
 
     services = {
       radarr.enable = true;

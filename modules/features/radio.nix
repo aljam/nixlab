@@ -253,15 +253,13 @@ in
         ];
       };
 
+      # Only Icecast reads it; Liquidsoap uses the source password.
       icecast_admin_password = mkSecret {
         name = "icecast_admin_password";
         sopsFile = ../../secrets/radio.yaml;
         owner = "icecast";
         group = "radio";
-        restartUnits = [
-          "icecast.service"
-          "liquidsoap-radio.service"
-        ];
+        restartUnits = [ "icecast.service" ];
       };
     };
 
@@ -367,9 +365,17 @@ in
     systemd.services.icecast.serviceConfig = {
       LoadCredential = "icecast-xml:${config.sops.templates.icecast-xml.path}";
       ExecStart = lib.mkForce "${pkgs.icecast}/bin/icecast -c \${CREDENTIALS_DIRECTORY}/icecast-xml";
+      RestrictAddressFamilies = [
+        "AF_UNIX"
+        "AF_INET"
+        "AF_INET6"
+      ];
     };
 
-    roles.security.systemdHardenedServices = [ "liquidsoap-radio" ];
+    roles.security.systemdHardenedServices = [
+      "liquidsoap-radio"
+      "icecast"
+    ];
 
     systemd.services.liquidsoap-radio = {
       description = "Liquidsoap radio stream";

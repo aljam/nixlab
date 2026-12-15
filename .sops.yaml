@@ -112,3 +112,10 @@ creation_rules:
           - *r730
           - *r730xd
           - *r820
+
+  - path_regex: secrets/sso\.yaml$
+    key_groups:
+      - age:
+          - *aljam
+          - *r730xd
+          - *r820

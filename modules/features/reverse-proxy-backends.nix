@@ -1,7 +1,8 @@
 { config, lib, ... }:
 
 let
-  backendPorts = config.networking.proxyBackendPorts;
+  # Ports behind Kanidm forward auth are only reachable through its nginx.
+  backendPorts = lib.subtractLists config.networking.ssoProtectedPorts config.networking.proxyBackendPorts;
 
   nodeExporter = config.services.prometheus.exporters.node;
   smartctlExporter = config.services.prometheus.exporters.smartctl;

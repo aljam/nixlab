@@ -20,7 +20,8 @@
   services.autobrr = {
     enable = true;
     openFirewall = false;
-    settings.host = config.networking.servicesBindAddress;
+    # Reached only through the Kanidm forward-auth nginx (sso-forward-auth.nix).
+    settings.host = "127.0.0.1";
   };
 
   systemd.services.autobrr.serviceConfig = {
@@ -32,7 +33,7 @@
     {
       assertion =
         !(config.services.autobrr.enable or false) || config.services.autobrr.settings.host != "0.0.0.0";
-      message = "Autobrr must bind to the host service address, not all interfaces.";
+      message = "Autobrr must not bind to all interfaces.";
     }
   ];
 }

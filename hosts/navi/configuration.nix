@@ -6,10 +6,8 @@
 {
   imports = [
     ./hardware-configuration.nix
-    ./gaming.nix
     ../../modules/roles/desktop-node.nix
     ../../modules/hardware/navi-desktop.nix
-    ../../modules/features/power-profiles.nix
     ../../modules/features/huggingface-cli.nix
     ../../users/aljam/modules/features/deploy-keychain.nix
   ];
@@ -24,9 +22,7 @@
   # This requires SVM/AMD-V to be enabled in the host firmware.
   nix.settings.extra-sandbox-paths = [ "/dev/kvm" ];
 
-  modules.features.power-profiles.enable = true;
   modules.features.huggingfaceCli.enable = true;
-  services.power-profiles-daemon.enable = true;
 
   # Replaces GRUB. Follow docs/runbooks/secure-boot.md before the first rebuild:
   # the keys must exist, and the firmware step comes after.

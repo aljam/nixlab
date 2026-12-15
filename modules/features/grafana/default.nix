@@ -3,6 +3,7 @@
   lib,
   pkgs,
   mkSecret,
+  ssoSecretsFile,
   ...
 }:
 
@@ -58,7 +59,7 @@ in
   config = {
     sops.secrets."grafana-oidc-client-secret" = lib.mkIf (kanidmUrl != null) (mkSecret {
       name = "grafana-oidc-client-secret";
-      sopsFile = ../../../secrets/monitoring.yaml;
+      sopsFile = ssoSecretsFile;
       owner = "grafana";
       group = "grafana";
       restartUnits = [ "grafana.service" ];

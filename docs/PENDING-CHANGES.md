@@ -23,7 +23,7 @@ What the three pull requests changed:
 
 | PR | Base | What it changes | Hosts affected | Needs before or after merge |
 |---|---|---|---|---|
-| [#922](https://github.com/aljam/nixlab/pull/922) | `main` | Removes the `qwen-local` OpenCode provider, the `QWEN_API_KEY` loading block and `users/aljam/modules/core/qwen.nix` (with its import in `users/aljam/home-gui.nix`) | navi, oryx | Full build of both desktops; check that `opencode` still starts. [Stale encrypted secrets](#stale-encrypted-secrets) |
+| [#922](https://github.com/aljam/nixlab/pull/922) | `main` | Removes the `qwen-local` OpenCode provider (added back by merged [#1136](https://github.com/aljam/nixlab/pull/1136)), the `QWEN_API_KEY` loading block and `users/aljam/modules/core/qwen.nix` (with its import in `users/aljam/home-gui.nix`) | navi, oryx | Full build of both desktops; check that `opencode` still starts. [Stale encrypted secrets](#stale-encrypted-secrets) |
 | [#925](https://github.com/aljam/nixlab/pull/925) | `main` | Puts `inkling-inference` on the shared systemd baseline (`roles.security.systemdHardenedServices`), keeps `PrivateDevices = false`, adds `ProcSubset = "all"`, an empty `CapabilityBoundingSet`, `RestrictNamespaces`, `RestrictAddressFamilies` and `SystemCallArchitectures = native` | r730 | GPU path was not exercised in the pull request. After deploy: `systemctl status inkling-inference`, `journalctl -u inkling-inference -b`, `nvidia-smi`, a request from an allowed client |
 | [#935](https://github.com/aljam/nixlab/pull/935) | `main` | Deletes `modules/features/pgadmin.nix` and removes pgAdmin rows and the recovery section from `docs/runbooks/service-recovery-matrix.md`, `docs/audits/sops-secret-consumers.md` and `docs/audits/service-enable-flags.md`. Per its description the toplevel derivations of all five hosts are unchanged | None at build level | [Stale encrypted secrets](#stale-encrypted-secrets) |
 
@@ -79,7 +79,7 @@ These pull requests merged after the documentation work started and are already 
 | PR | Effect on `main` |
 |---|---|
 | [#1237](https://github.com/aljam/nixlab/pull/1237) | Removes unused Grafana dashboard files and the `disk-utilities` module, shares the public-endpoint check helper, and builds Qwen4 and Inkling from one `llama-inference.nix` module. Option names and the generated start scripts are unchanged |
-| [#922](https://github.com/aljam/nixlab/pull/922) | Removes the `qwen-local` OpenCode provider, the `QWEN_API_KEY` loading block and `users/aljam/modules/core/qwen.nix` |
+| [#922](https://github.com/aljam/nixlab/pull/922) | Removes the `qwen-local` OpenCode provider (added back by merged [#1136](https://github.com/aljam/nixlab/pull/1136)), the `QWEN_API_KEY` loading block and `users/aljam/modules/core/qwen.nix` |
 | [#925](https://github.com/aljam/nixlab/pull/925) | Puts `inkling-inference` on the shared systemd baseline (`roles.security.systemdHardenedServices`) |
 | [#935](https://github.com/aljam/nixlab/pull/935) | Deletes `modules/features/pgadmin.nix` |
 | [#920](https://github.com/aljam/nixlab/pull/920) | Adds `docs/code-reviews/2026-12-04-kiss-dry-review.md`, a review written at an older commit. Finding R-S2 (inert desktop firewall rules) is resolved by #931, and its pull requests #918 and #919 merged, while #917 was closed |

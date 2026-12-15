@@ -50,7 +50,7 @@ Defined once in `modules/roles/common.nix`, `commonModules` in `flake.nix` and `
 | Area | Behaviour | Module |
 |---|---|---|
 | Boot | GRUB with EFI, `nodev` device, 10 configurations kept, `systemd-boot` disabled. `navi` and `oryx` replace GRUB with Lanzaboote Secure Boot ([runbook](runbooks/secure-boot.md)) | `boot.nix`, `secure-boot.nix` |
-| SSH | Key-only; `PermitRootLogin no`; `AllowGroups wheel` (plus `deploy`); no X11, TCP or agent forwarding; AEAD ciphers, SHA-2 encrypt-then-MAC, post-quantum hybrid key exchange; fail2ban (5 retries, 1 hour ban) | `ssh.nix` |
+| SSH | Key-only; `PermitRootLogin no`; `AllowGroups wheel` (plus `deploy`); no X11, TCP, agent or stream-local forwarding; `LogLevel VERBOSE` (logs key fingerprints); AEAD ciphers, SHA-2 encrypt-then-MAC, post-quantum hybrid key exchange; fail2ban (5 retries, 1 hour ban) | `ssh.nix` |
 | Accounts | `users.mutableUsers = false`; `aljam` in `wheel` and `media`; hashed password from SOPS; `deploy` system user | `users/aljam/nixos.nix`, `deploy-user.nix` |
 | Secrets | sops-nix, per-file recipients, mode `0400` enforced | `sops.nix`, [Secrets](SECRETS.md) |
 | Binary caches | Five caches with paired public keys | `nix-cache.nix`, [Cachix](../CACHIX.md) |

@@ -307,10 +307,12 @@ in
       mode = "0440";
     };
 
+    # Holds the admin password. Icecast gets it as a systemd credential, which
+    # root reads, so the radio group (Liquidsoap) must not.
     sops.templates.icecast-xml = {
-      owner = "icecast";
-      group = "radio";
-      mode = "0440";
+      owner = "root";
+      group = "root";
+      mode = "0400";
       content = ''
         <?xml version="1.0"?>
         <icecast>

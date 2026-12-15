@@ -93,6 +93,19 @@ in
     # Bazarr reads DYNACONF_AUTH__TYPE; null is its "no authentication".
     services.bazarr.settings.auth.type = lib.mkIf (cfg.upstreams ? bazarr) null;
 
+    # With the apps' own login off, only nginx on this host may reach them. The
+    # firewall already keeps the LAN out; listening on loopback keeps them
+    # closed even if a firewall rule is ever wrong.
+    services.sonarr.settings.server.bindaddress = lib.mkIf (cfg.upstreams ? sonarr) "127.0.0.1";
+    services.radarr.settings.server.bindaddress = lib.mkIf (cfg.upstreams ? radarr) "127.0.0.1";
+    services.prowlarr.settings.server.bindaddress = lib.mkIf (cfg.upstreams ? prowlarr) "127.0.0.1";
+    services.lidarr.settings.server.bindaddress = lib.mkIf (cfg.upstreams ? lidarr) "127.0.0.1";
+    services.bazarr.settings.general.ip = lib.mkIf (cfg.upstreams ? bazarr) "127.0.0.1";
+    # Homepage's Next.js server reads HOSTNAME as its listen address.
+    systemd.services.homepage-dashboard = lib.mkIf (config.services.homepage-dashboard.enable && cfg.upstreams ? home) {
+      environment.HOSTNAME = "127.0.0.1";
+    };
+
     services.oauth2-proxy = {
       enable = true;
       # Return X-Auth-Request-* headers from /oauth2/auth, so nginx can pass the username on.

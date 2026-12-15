@@ -70,7 +70,7 @@ Servers import `modules/roles/server-core.nix`, which sets `networking.nftables.
 | NUT exporter scrape (r820) | `fleet.<monitoringServer>.ip` | 9199/tcp | `reverse-proxy-backends.nix` |
 | NUT upsd (r820) | one rule per entry of `modules.features.ups.clients` (`r730`, `r730xd`) | 3493/tcp | `modules/features/ups.nix` |
 | PostgreSQL | one rule per unique `allowedClients` address | 5432/tcp | `modules/features/postgres.nix` |
-| Loki | `networking.subnets.lan` as a /24 | 3100/tcp | `modules/features/loki.nix`, only when `services.nixlab.loki.listenAddress` is not loopback |
+| Loki | the fleet hosts on the LAN (`networking.fleet` addresses inside `networking.subnets.lan`: the servers and the gateway) | 3100/tcp | `modules/features/loki.nix`, only when `services.nixlab.loki.listenAddress` is not loopback |
 | Inkling | one rule per `allowedClients` entry | 8002/tcp | `modules/features/inkling-inference.nix` |
 | BitTorrent | any | 6881/tcp and 6881/udp | `modules/features/servarr.nix` |
 | LiveKit media | any | 50100-50200/udp | `modules/features/matrix-rtc.nix` |
@@ -167,7 +167,7 @@ Loki (`modules/features/loki.nix`, namespace `services.nixlab.loki`) is the only
 | Transport | Plain HTTP |
 | Retention | `720h`, from `services.nixlab.loki.retentionPeriod` |
 | Rejected samples | Older than 168 hours (`reject_old_samples_max_age`) |
-| Firewall | `ip saddr <lan>/24 tcp dport 3100 accept`, added only when `listenAddress` is not loopback |
+| Firewall | `ip saddr { <fleet LAN hosts> } tcp dport 3100 accept`, added only when `listenAddress` is not loopback |
 | Clients | Grafana Alloy on every host (`services.nixlab.logShipping`, enabled by `modules/roles/common.nix` with `mkDefault`) and Grafana on `r730xd` (`services.nixlab.grafana.lokiUrl`) |
 | Plaintext allow-list | `services.nixlab.logShipping.allowedLokiHosts`, defaulting to the monitoring server. An assertion rejects any other plaintext, non-loopback endpoint |
 

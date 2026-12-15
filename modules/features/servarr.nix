@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -54,12 +55,9 @@ let
 
   proxyBackendPorts = config.networking.proxyBackendPorts;
 
-  # qBittorrent's web UI is LAN-only: no public hostname routes to it.
-  exposedServices = removeAttrs serviceDefs [ "qbittorrent" ];
-
   unexposedServices = lib.filterAttrs (
     _: service: !lib.elem service.port proxyBackendPorts
-  ) exposedServices;
+  ) serviceDefs;
 
   unexposedServiceNames = lib.attrNames unexposedServices;
 in
@@ -71,7 +69,7 @@ in
   options.servarr.enable = lib.mkEnableOption "media automation stack";
 
   config = lib.mkIf cfg.enable {
-    networking.proxyBackendPorts = lib.mapAttrsToList (_: service: service.port) exposedServices;
+    networking.proxyBackendPorts = lib.mapAttrsToList (_: service: service.port) serviceDefs;
 
     services = {
       radarr.enable = true;
@@ -123,6 +121,48 @@ in
       }
       // lib.optionalAttrs (lib.hasAttr name dynamicServices) {
         SupplementaryGroups = [ "media" ];
+      }
+      # Reached only through the Kanidm forward-auth nginx (sso-forward-auth.nix).
+      # qBittorrent owns its config file, so set just these keys before each start
+      # and leave the rest (download paths, credentials) alone. Its login is skipped
+      # for connections from localhost, so Kanidm is the only login. Reverse proxy
+      # support stays off: it would replace the localhost client address with the
+      # forwarded one and bring that login back.
+      // lib.optionalAttrs (name == "qbittorrent") {
+        ExecStartPre = pkgs.writeShellScript "qbittorrent-sso-webui" ''
+          umask 077
+          conf="${config.services.qbittorrent.profileDir}/qBittorrent/config/qBittorrent.conf"
+          mkdir -p "$(dirname "$conf")"
+          touch "$conf"
+          ${pkgs.gawk}/bin/awk '
+            BEGIN {
+              n = split("WebUI\\Address=127.0.0.1 WebUI\\AuthSubnetWhitelistEnabled=true WebUI\\AuthSubnetWhitelist=127.0.0.1/32 WebUI\\ReverseProxySupportEnabled=false", want, " ")
+            }
+            /^\[/ {
+              if (inprefs) flush()
+              inprefs = ($0 == "[Preferences]")
+              if (inprefs) found = 1
+              print
+              next
+            }
+            inprefs {
+              for (i = 1; i <= n; i++) {
+                key = substr(want[i], 1, index(want[i], "=") - 1)
+                if (index($0, key "=") == 1) { print want[i]; seen[i] = 1; next }
+              }
+            }
+            { print }
+            END {
+              if (inprefs) flush()
+              else if (!found) { print "[Preferences]"; flush() }
+            }
+            function flush(   i) {
+              for (i = 1; i <= n; i++) if (!(i in seen)) print want[i]
+              inprefs = 0
+            }
+          ' "$conf" > "$conf.tmp"
+          mv "$conf.tmp" "$conf"
+        '';
       };
     });
 

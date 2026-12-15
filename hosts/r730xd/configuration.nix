@@ -182,6 +182,7 @@ in
       lidarr = 8686;
       bazarr = 6767;
       autobrr = 7474;
+      qbittorrent = 8080;
     };
   };
 

@@ -21,7 +21,7 @@ Hardware descriptions come from module and file names (`modules/hardware/`, `hos
 | `navi` | Desktop, AMD GPU | Daily workstation, gaming, development | `desktop-node`, `hardware/navi-desktop` | Local rebuild; auto-upgrade | [navi](hosts/navi.md) |
 | `oryx` | System76 laptop, NVIDIA PRIME | Portable workstation, gaming | `desktop-node`, `hardware/system76-laptop`, `nixos-hardware.system76` | Local rebuild; auto-upgrade | [oryx](hosts/oryx.md) |
 | `r820` | Dell PowerEdge | PostgreSQL for Matrix Synapse and PeerTube; libvirt | `server-core`, `hardware/dell-poweredge` | `nix run .#deploy`; auto-upgrade | [r820](hosts/r820.md) |
-| `r730` | Dell PowerEdge, 2 Tesla P40 | Inkling LLM inference; ZFS mirror pool | `server-core`, `storage-node`, `hardware/dell-poweredge`, disko | `nix run .#deploy`; auto-upgrade | [r730](hosts/r730.md) |
+| `r730` | Dell PowerEdge, 2 Tesla P40 | Qwen4 LLM inference (Inkling disabled); ZFS mirror pool | `server-core`, `storage-node`, `hardware/dell-poweredge`, disko | `nix run .#deploy`; auto-upgrade | [r730](hosts/r730.md) |
 | `r730xd` | Dell PowerEdge, 24-bay | Media, apps, monitoring, logs, local backups | `server-core`, `media-node`, `storage-node`, `hardware/dell-poweredge`, disko | `nix run .#deploy`; auto-upgrade | [r730xd](hosts/r730xd.md) |
 
 `nix run .#deploy` targets only the three servers (`deployHosts` in `flake.nix`). The deploy user exists on all five hosts, but the app does not offer the desktops.
@@ -141,4 +141,4 @@ More: [Troubleshooting](TROUBLESHOOTING.md) and [`runbooks/alert-runbook-map.md`
 
 ## Status of unused or retired role modules
 
-Observations only. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the unused `mail-node.nix` and `ai-node.nix` roles and `docs/MAIL.md`, and merged [#934](https://github.com/aljam/nixlab/pull/934) removed the unused `nix-builder.nix` module. No host imported it, and the older documentation that called `r730` a remote builder was corrected. The previous version of this page described `host-baseline` as an active control. On `main` it is imported by no host; PRs [#927](https://github.com/aljam/nixlab/pull/927) and [#928](https://github.com/aljam/nixlab/pull/928) repair and enable it.
+Observations only. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the unused `mail-node.nix` and `ai-node.nix` roles and `docs/MAIL.md`, and merged [#934](https://github.com/aljam/nixlab/pull/934) removed the unused `nix-builder.nix` module. No host imported it, and the older documentation that called `r730` a remote builder was corrected. `host-baseline` is imported and enabled by `server-core` (merged [#927](https://github.com/aljam/nixlab/pull/927) and [#928](https://github.com/aljam/nixlab/pull/928)), so it runs on the three servers.

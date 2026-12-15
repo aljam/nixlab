@@ -47,13 +47,13 @@ nix eval --raw .#nixosConfigurations.r730xd.config.networking.fleet.r730xd.ip
 | Zone | Members | What it can reach | Controls in the repository |
 |---|---|---|---|
 | WAN | Internet | HAProxy on pfSense only | None in the repository. pfSense configuration is not managed here |
-| Proxy | pfSense (`fleet.proxy`) | `proxyBackendPorts` on each server; Inkling on `r730`; plaintext HTTP backends | nftables `ip saddr <proxy> tcp dport <port> accept`, one rule per port |
+| Proxy | pfSense (`fleet.proxy`) | `proxyBackendPorts` on each server; the Qwen4 inference server on `r730`; plaintext HTTP backends | nftables `ip saddr <proxy> tcp dport <port> accept`, one rule per port |
 | Server LAN | `r730xd`, `r820`, `r730` | Each other only through explicit rules: PostgreSQL 5432 from `r730xd` to `r820`, node exporter scrapes, Loki pushes | Per-service `ip saddr` rules |
 | Desktops | `navi`, `oryx` | Servers through SSH and the proxy; Tailscale peers | Host firewalls use iptables, not nftables ([desktop firewall](#desktop-firewall)) |
 | VPN | Tailscale tailnet (desktops) | Whatever Tailscale ACLs permit | Not in the repository. Open question |
 | Management | Authorised desktop, `deploy` user | SSH to servers | Key-only SSH, `AllowGroups` `wheel` and `deploy`, fail2ban |
 
-The design assumption is that a server accepts traffic only from the proxy, from named peers on named ports, and SSH from anywhere on the LAN. There is no east-west authentication on Loki, node exporter, Prometheus or Inkling beyond the source-address rule. Anyone who can spoof or take over an allowed source address, or who gains a foothold on the LAN where the rule allows the whole subnet, reaches those services unauthenticated.
+The design assumption is that a server accepts traffic only from the proxy, from named peers on named ports, and SSH only from the home LAN and the Tailscale range. There is no east-west authentication on Loki, node exporter, Prometheus or Inkling beyond the source-address rule. Anyone who can spoof or take over an allowed source address, or who gains a foothold on the LAN where the rule allows the whole subnet, reaches those services unauthenticated.
 
 ## Firewall
 
@@ -71,7 +71,7 @@ Servers import `modules/roles/server-core.nix`, which sets `networking.nftables.
 | NUT upsd (r820) | one rule per entry of `modules.features.ups.clients` (`r730`, `r730xd`) | 3493/tcp | `modules/features/ups.nix` |
 | PostgreSQL | one rule per unique `allowedClients` address | 5432/tcp | `modules/features/postgres.nix` |
 | Loki | `networking.subnets.lan` as a /24 | 3100/tcp | `modules/features/loki.nix`, only when `services.nixlab.loki.listenAddress` is not loopback |
-| Inkling | one rule per `allowedClients` entry | 8002/tcp | `modules/features/inkling-inference.nix` |
+| Qwen4 | one rule per `allowedClients` entry | 8003/tcp | `modules/features/qwen-inference.nix` (Inkling, 8002/tcp, is disabled) |
 | BitTorrent | any | 6881/tcp and 6881/udp | `modules/features/servarr.nix` |
 | LiveKit media | any | 50100-50200/udp | `modules/features/matrix-rtc.nix` |
 
@@ -146,7 +146,7 @@ These ports are reachable by sources other than the proxy or a single named peer
 | 27015, 27036, 27037, 27040 (tcp and udp) | desktops | Steam | Non-trusted interfaces | Remote play, local game transfers | Steam defaults. Only relevant when a desktop sits on an untrusted network |
 | 3100/tcp | `r730xd` | Loki | The LAN /24 | Log ingestion from every host | Unauthenticated. See [Loki](#loki) |
 | 5432/tcp | `r820` | PostgreSQL | `r730xd` address only | Application databases | `hostssl` with `scram-sha-256` is asserted in the module. See [`hosts/r820.md`](hosts/r820.md#postgresql) |
-| 8002/tcp | `r730` | Inkling | One address per `allowedClients` entry | LLM inference for desktops | Plain HTTP with an API key. The allowed client is the pfSense address because desktops route through it |
+| 8003/tcp | `r730` | Qwen4 (Inkling on 8002 is disabled) | One address per `allowedClients` entry | LLM inference for desktops | Plain HTTP with an API key. The allowed client is the pfSense address because desktops route through it |
 | 3493/tcp | `r820` | NUT upsd | `r730` and `r730xd` addresses only; upsd also listens on loopback | UPS state and shutdown signal for the secondaries | Authenticated for control, unauthenticated for reads. See [`runbooks/ups.md`](runbooks/ups.md) |
 | 9199/tcp | `r820` | NUT exporter | `fleet.<monitoringServer>.ip` only | UPS metrics | Plain HTTP, unauthenticated |
 | 9100/tcp | all servers | node exporter | `fleet.<monitoringServer>.ip` only | Metrics | Plain HTTP, unauthenticated |
@@ -220,7 +220,7 @@ Tailscale is configured on the desktops (`navi`, `oryx`) in `modules/roles/deskt
 | PostgreSQL server certificate | Local certificate, rotated by `postgresql-tls-cert.timer` on the first of each month at 03:00 with up to 30 minutes of delay | `postgres.nix` |
 | Alloy to Loki | No | Plain HTTP, allow-listed by assertion |
 | Prometheus to node exporters | No | Plain HTTP |
-| Clients to Inkling | No | Plain HTTP plus API key |
+| Clients to the inference server | No | Plain HTTP plus API key |
 
 Certificate expiry is watched by `PublicCertificateExpiringSoon` (less than 14 days), `PublicCertificateExpiringCritical` (less than 7 days), `PostgreSQLCertificateExpiringSoon` and `PostgreSQLCertificateExpiringCritical`.
 
@@ -232,7 +232,7 @@ Facts first, then the concern. None of these are changed by this documentation s
 |---|---|---|---|
 | SSH is limited to `192.168.1.0/24` and `100.64.0.0/10` | `openFirewall = false` plus source-restricted rules; deploy key `from=` | Key-only auth, `MaxAuthTries = 3` and fail2ban still apply. On desktops, tailscaled also accepts SSH on `tailscale0` | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
 | Loki is unauthenticated, plaintext and LAN-wide | [Loki](#loki) | Log forgery and read access to every host's journal from any LAN host | [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext) |
-| Homepage is public without authentication | [`AUTHENTICATION.md`](AUTHENTICATION.md) | Discloses the service inventory and links | [KG-24](KNOWN-GAPS.md#kg-24-public-homepage-without-authentication) |
+| Homepage is behind Kanidm forward auth (resolved) | `modules/features/sso-forward-auth.nix` | Was: disclosed the service inventory and links | [KG-24](KNOWN-GAPS.md#kg-24-public-homepage-without-authentication) |
 | Pinned container digests need manual bumps | `matrix-rtc.nix` | Security fixes in the images arrive only when the digest is bumped | [KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags) |
 | LiveKit 7881/tcp published on all addresses | `matrix-rtc.nix` | Unclear filtering ([Container ports](#container-ports)) | [KG-19](KNOWN-GAPS.md#kg-19-unproven-direct-exposure-of-livekit) |
 | Desktop `extraInputRules` were inert (resolved) | [Desktop firewall](#desktop-firewall) | Resolved by merged #931. A guard in `nftables-input-rules` prevents a repeat | [KG-17](KNOWN-GAPS.md#kg-17-inert-desktop-nftables-rules) |

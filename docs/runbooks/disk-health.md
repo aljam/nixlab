@@ -4,6 +4,8 @@
 
 `SmartHealthFailed`, `DiskTemperatureHigh`, `DiskTemperatureCritical`, `DiskReallocatedSectors`, `DiskPendingSectors`.
 
+Note: `SmartHealthFailed`, `DiskTemperatureHigh`, `DiskTemperatureCritical`, `DiskReallocatedSectors` and `DiskPendingSectors` query `smartctl_device_*` metrics from the Prometheus smartctl exporter, which is not enabled on any host, so they have no data. The SMART alert that does fire is `DiskSmartFailure` from `modules/features/disk-health.nix`, which also defines `ZfsPoolDegraded` and `ZfsDataErrors` ([Disk health](../DISK-HEALTH.md)).
+
 ## Check
 
 Read-only:

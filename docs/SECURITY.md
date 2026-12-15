@@ -48,7 +48,7 @@ Notes:
 
 - Adding a user to `wheel` grants both SSH login and sudo. Do not extend SSH access without changing the role or the deployment policy. User onboarding is in [User management](USER-MANAGEMENT.md).
 - fail2ban limits key probing and connection abuse. It is not a password control because passwords are disabled.
-- The `aljam` account takes its password hash from the SOPS secret `aljam_password` (`neededForUsers`). The `pervitiner` account is in `wheel` and has no password setting in `users/pervitiner/nixos.nix`. With `mutableUsers = false` and `wheelNeedsPassword`, sudo is probably unusable for that account. Open question, see [KG-33](KNOWN-GAPS.md#kg-33-pervitiner-has-wheel-but-no-password).
+- The `aljam` account takes its password hash from the SOPS secret `aljam_password` (`neededForUsers`).
 
 ## Deployment access
 
@@ -186,10 +186,10 @@ Full list with triggers and limits: [Testing and CI](TESTING-AND-CI.md).
 |---|---|---|
 | GitHub write access equals root on the fleet | High | [KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root) |
 | Loki is unauthenticated, plaintext and open to the LAN /24 | High | [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext) |
-| SSH reachable from sources outside the home LAN and Tailscale | Low | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
-| Homepage is public without authentication | Medium | [KG-24](KNOWN-GAPS.md#kg-24-public-homepage-without-authentication) |
+| SSH source restriction (resolved: 22/tcp only from the home LAN and Tailscale) | Low | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
+| Homepage is behind Kanidm forward auth (resolved) | Medium | [KG-24](KNOWN-GAPS.md#kg-24-public-homepage-without-authentication) |
 | Mutable `:latest` container images | Medium | [KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags) |
 | SOPS recipients broader than consumers | Medium | [KG-09](KNOWN-GAPS.md#kg-09-sops-recipients-broader-than-declared-consumers) |
 | Restic repositories are local only | Medium | [KG-04](KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect) |
-| `scripts/cachix-hygiene.sh` runs `nix store gc` through a backtick | Medium | [KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc) |
+| `scripts/cachix-hygiene.sh` ran `nix store gc` through a backtick (resolved) | Medium | [KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc) |
 | Private addresses in `docs/monitoring-tailscale-nat.md` | Low | [KG-21](KNOWN-GAPS.md#kg-21-private-addresses-in-documentation) |

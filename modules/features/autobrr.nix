@@ -1,9 +1,6 @@
 {
   config,
   pkgs,
-  domains,
-  fleet,
-  subnets,
   ...
 }:
 {

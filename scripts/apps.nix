@@ -55,8 +55,7 @@ in
       ${deployPreflight}
       for host in "''${hosts[@]}"; do
         echo "==> Deploying ''${host} @ ''${rev}"
-        # The host builds remotely; show its output through nom (pipefail keeps ssh failures failing).
-        ssh -i "$deployKey" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "deploy-rebuild switch ''${rev}" 2>&1 | nom
+        ssh -i "$deployKey" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=10 "deploy@''${host}" "deploy-rebuild switch ''${rev}"
       done
     ''}";
   };

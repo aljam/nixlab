@@ -93,12 +93,13 @@ in
         serve_server_wellknown = true;
 
         # Synapse 1.126 changed the default to deny room-directory
-        # publication for non-admins. Restore self-publishing for local
-        # accounts; registration is CAPTCHA-gated and rate-limited.
+        # publication. A scoped local-user glob did not match in practice,
+        # so use the documented wildcard rule that the upstream issue
+        # confirms works. Registration is CAPTCHA-gated and rate-limited.
         room_list_publication_rules = [
           {
             action = "allow";
-            user_id = "@*:${matrixDomain}";
+            user_id = "*";
             room_id = "*";
             alias = "*";
           }

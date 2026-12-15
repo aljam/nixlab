@@ -5,10 +5,15 @@
   ...
 }:
 let
-  # Fleet hosts on the home LAN (the servers and the pfSense gateway).
-  # Not the whole /24.
-  lokiSources = lib.filter (ip: lib.hasPrefix "${config.networking.subnets.lan}." ip) (
-    lib.mapAttrsToList (_: host: host.ip) config.networking.fleet
+  # Every fleet address that may ship logs. Desktops use Tailscale for `ip`
+  # and a separate LAN address for `lanIp`; include both so the firewall
+  # matches whichever source address the host uses.
+  lokiSources = lib.unique (
+    lib.concatMap (
+      host:
+      lib.optionals ((host.ip or null) != null) [ host.ip ]
+      ++ lib.optionals ((host.lanIp or null) != null) [ host.lanIp ]
+    ) (lib.attrValues config.networking.fleet)
   );
 in
 {
@@ -102,7 +107,12 @@ in
     networking.firewall.extraInputRules =
       lib.mkIf (config.services.nixlab.loki.listenAddress != "127.0.0.1")
         ''
-          ip saddr { ${lib.concatStringsSep ", " lokiSources} } tcp dport 3100 accept comment "Loki from fleet LAN hosts"
+          ip saddr { ${lib.concatStringsSep ", " lokiSources} } tcp dport 3100 accept comment "Loki from fleet hosts"
         '';
+
+    assertions = lib.optional (config.services.nixlab.loki.listenAddress != "127.0.0.1") {
+      assertion = lokiSources != [ ];
+      message = "Loki needs at least one fleet address when it listens on a non-loopback address.";
+    };
   };
 }

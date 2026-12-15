@@ -97,6 +97,8 @@
   };
 
   modules.features.power-profiles.enable = true;
+  modules.features.gaming-performance.enable = true;
+  modules.features.backup-assurance.enable = true;
 
   modules.features.opencodeSecret.enable = true;
 

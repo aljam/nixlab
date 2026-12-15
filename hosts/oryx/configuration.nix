@@ -9,7 +9,6 @@
     ./gaming.nix
     ../../modules/roles/desktop-node.nix
     ../../modules/hardware/system76-laptop.nix
-    ../../modules/features/power-profiles.nix
     ../../users/aljam/modules/features/deploy-keychain.nix
   ];
 
@@ -17,7 +16,6 @@
   # This requires Intel VT-x to be enabled in the host firmware.
   nix.settings.extra-sandbox-paths = [ "/dev/kvm" ];
 
-  modules.features.power-profiles.enable = true;
   services.power-profiles-daemon.enable = lib.mkForce true;
 
   # Replaces GRUB. System76 Open Firmware has its own Secure Boot menu: follow

@@ -222,13 +222,14 @@ in
         LIVEKIT_KEY = "matrixrtc";
         # Required since 0.11.0 (application service mode only).
         LIVEKIT_HS_SERVER_NAME = matrixServerName;
+        # Do not hairpin through the public proxy for .well-known discovery.
+        LIVEKIT_CS_API_URL_OVERRIDES = "${matrixServerName}=http://${hostIp}:8008";
       };
       environmentFiles = [
         config.sops.secrets.livekit-jwt-env.path
         config.sops.templates.lk-jwt-service-as-env.path
       ];
       extraOptions = containerRuntimeOptions ++ [
-        "--add-host=matrix.derezzed.info:${config.networking.fleet.proxy.ip}"
         "--cpus=0.5"
         "--memory=256m"
         "--pids-limit=64"

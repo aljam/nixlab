@@ -23,6 +23,11 @@
     smartmontools
   ];
 
+  # r820 runs the VMs; the other servers have none and do not run libvirt.
+  # Managed from an authorized desktop over SSH.
+  modules.features.libvirt.remoteManagement.enable = true;
+  modules.features.libvirt.adminUsers = [ "aljam" ];
+
   modules.features.postgres = {
     enable = true;
     listenAddress = config.networking.fleet.r820.ip;

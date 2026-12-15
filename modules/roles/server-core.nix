@@ -18,7 +18,6 @@ in
     ../features/host-baseline.nix
     ../features/node-exporter.nix
     ../features/reverse-proxy-backends.nix
-    ../features/libvirt.nix
   ];
 
   assertions = [
@@ -35,10 +34,6 @@ in
   # Publish host security-baseline metrics through node-exporter's textfile
   # collector; Prometheus only scrapes servers, so desktops do not need it.
   modules.features.host-baseline.enable = true;
-
-  # Servers run libvirt headlessly and are managed from an authorized desktop.
-  modules.features.libvirt.remoteManagement.enable = true;
-  modules.features.libvirt.adminUsers = [ "aljam" ];
 
   networking.interfaces.eno1.ipv4.addresses = [
     {

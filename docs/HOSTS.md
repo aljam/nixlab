@@ -73,7 +73,7 @@ Defined in `modules/roles/server-core.nix` (`r820`, `r730`, `r730xd`).
 | Reverse-proxy rules | `reverse-proxy-backends.nix` accepts the proxy address on each `networking.proxyBackendPorts` and the monitoring server on the node exporter (9100) and smartctl exporter ports |
 | Metrics | `node-exporter.nix`: textfile collector at `/var/lib/node-exporter/textfile`, `smartd` |
 | Containers | Podman, without Docker compatibility and without the Docker socket |
-| Virtualisation | `libvirt.nix`: `libvirtd` with swtpm is enabled whenever the module is imported, and `aljam` joins the `libvirtd` group. This applies to all three servers, not only `r820` |
+| Virtualisation | `libvirt.nix`: `libvirtd` with swtpm is enabled whenever the module is imported, and `aljam` joins the `libvirtd` group. On servers only `r820` imports it; the desktops import it through `desktop-node` |
 | Hardware | `dell-poweredge.nix`: `dell-fans` service driving fan speed over IPMI |
 | Tools | `lsof tcpdump wireguard-tools mkcert` |
 

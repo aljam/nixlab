@@ -37,7 +37,8 @@ The main consequence is that a compromise of the GitHub account or of write acce
 | SSH authentication | Public key only. `PasswordAuthentication = false`, `KbdInteractiveAuthentication = false`, `PermitEmptyPasswords = false` | `modules/features/ssh.nix` |
 | Root over SSH | Disabled (`PermitRootLogin = "no"`) | same |
 | Who may log in | `AllowGroups`: `wheel`, plus `deploy` when `roles.security.deployUser.enable` is set | same |
-| Forwarding | `AllowTcpForwarding`, `AllowAgentForwarding` and `X11Forwarding` are off | same |
+| Forwarding | `AllowTcpForwarding`, `AllowAgentForwarding`, `AllowStreamLocalForwarding` and `X11Forwarding` are off | same |
+| Logging | `LogLevel = "VERBOSE"` records the fingerprint of the key used for each login | same |
 | Brute force | `MaxAuthTries = 3`, `LoginGraceTime = 20`, `MaxStartups = 10:30:60`, fail2ban `sshd` jail (5 failures in 10 minutes, 1 hour ban) | same |
 | Algorithms | Post-quantum hybrid and curve25519 key exchange, AEAD ciphers, ETM MACs | same |
 | Source restriction | 22/tcp only from `192.168.1.0/24` and `100.64.0.0/10`; the deploy key also has `from="192.168.1.0/24,100.64.0.0/10"` ([KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source)) | `modules/features/ssh.nix`, `modules/features/deploy-user.nix` |

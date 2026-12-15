@@ -43,6 +43,9 @@ in
       X11Forwarding = false;
       AllowTcpForwarding = false;
       AllowAgentForwarding = false;
+      AllowStreamLocalForwarding = false;
+      # Logs the fingerprint of the key used for each login.
+      LogLevel = "VERBOSE";
       MaxAuthTries = 3;
       LoginGraceTime = 20;
       MaxSessions = 10;

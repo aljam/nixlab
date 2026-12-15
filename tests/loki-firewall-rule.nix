@@ -131,4 +131,4 @@ else
   throw ''
     Loki firewall rule check failed:
     ${lib.concatMapStringsSep "\n" (f: "  - ${f}") failures}
-  '';
+  ''

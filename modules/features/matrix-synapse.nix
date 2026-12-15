@@ -155,7 +155,7 @@ in
 
         matrix_rtc.transports = [
           {
-            type = "m.livekit";
+            type = "livekit";
             url = rtcUrl;
             livekit_service_url = "https://${rtcDomain}/livekit/jwt";
           }

@@ -102,9 +102,11 @@ in
     services.lidarr.settings.server.bindaddress = lib.mkIf (cfg.upstreams ? lidarr) "127.0.0.1";
     services.bazarr.settings.general.ip = lib.mkIf (cfg.upstreams ? bazarr) "127.0.0.1";
     # Homepage's Next.js server reads HOSTNAME as its listen address.
-    systemd.services.homepage-dashboard = lib.mkIf (config.services.homepage-dashboard.enable && cfg.upstreams ? home) {
-      environment.HOSTNAME = "127.0.0.1";
-    };
+    systemd.services.homepage-dashboard =
+      lib.mkIf (config.services.homepage-dashboard.enable && cfg.upstreams ? home)
+        {
+          environment.HOSTNAME = "127.0.0.1";
+        };
 
     services.oauth2-proxy = {
       enable = true;

@@ -176,8 +176,9 @@ in
     }
 
     {
-      assertion = lib.any (transport: (transport.url or "") == rtcUrl)
-        (config.services.matrix-synapse.settings.matrix_rtc.transports or [ ]);
+      assertion = lib.any (transport: (transport.url or "") == rtcUrl) (
+        config.services.matrix-synapse.settings.matrix_rtc.transports or [ ]
+      );
       message = "LIVEKIT_URL must exactly match a Synapse matrix_rtc.transports url.";
     }
   ];

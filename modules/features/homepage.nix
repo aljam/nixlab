@@ -288,9 +288,9 @@ in
     services.homepage-dashboard = {
       enable = true;
 
-      # Homepage rejects requests with an unlisted Host header. Allow the
-      # public HAProxy hostname and the direct LAN backend address.
-      allowedHosts = "home.${domain},${config.networking.servicesBindAddress}:8082";
+      # Homepage rejects requests with an unlisted Host header. It listens on
+      # loopback (sso-forward-auth.nix), so only the public hostname arrives.
+      allowedHosts = "home.${domain}";
 
       settings = {
         title = "Derezzed";

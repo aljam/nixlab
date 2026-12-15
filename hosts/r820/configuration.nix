@@ -95,10 +95,6 @@
     '';
   };
 
-  # Only members of `users` may connect to the Nix daemon. Nobody besides
-  # root is a trusted user.
-  nix.settings.allowed-users = [ "@users" ];
-
   modules.features.disk-health = {
     enable = true;
     autoDiscover = true;

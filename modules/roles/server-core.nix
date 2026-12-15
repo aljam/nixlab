@@ -82,6 +82,10 @@ in
     "debugfs=off"
   ];
 
+  # Only members of the users group may connect to the Nix daemon. Nobody
+  # besides root is a trusted user.
+  nix.settings.allowed-users = [ "@users" ];
+
   # Gateway and DNS from fleet configuration
   networking.defaultGateway = gateway;
   networking.nameservers = [ gateway ];

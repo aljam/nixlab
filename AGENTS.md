@@ -12,7 +12,7 @@
 - Make one concern per branch and PR.
 - Never change more than one host's behavior per PR.
 - Run `nix flake check`, `nix build .#nixosConfigurations.<host>.config.system.build.toplevel` and `nix fmt` before proposing a PR.
-- Write findings to docs/code-review.md before editing code.
+- Write findings to docs/CODE_REVIEW.md before editing code.
 
 ## Hard limits
 - Do not run deploy commands.

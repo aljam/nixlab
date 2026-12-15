@@ -4,13 +4,11 @@ This workflow reviews the Nix store paths covered by the repository's host
 system closures. It is intended to be report-only: it does not push to Cachix
 and does not delete objects from the Cachix cache.
 
-> **Known defect: it is not purely report-only.** `scripts/cachix-hygiene.sh`
-> has backticks inside two double-quoted `echo` strings (lines 79 and 84). The
-> shell treats them as command substitution, so `nix store gc` runs whenever
-> the report is written, and the second pair tries to execute
-> `cachix-hygiene/unreferenced-local-paths.txt`. On the GitHub-hosted runner
-> the store is ephemeral, so the workflow is harmless there. On any machine
-> whose store you care about, running the script garbage-collects it. See
+> **Former defect, fixed.** `scripts/cachix-hygiene.sh` used to have
+> unescaped backticks inside two double-quoted `echo` strings, which made the
+> shell run `nix store gc` whenever the report was written. Merged
+> [#990](https://github.com/aljam/nixlab/pull/990) escaped them, so the script
+> is report-only again. See
 > [KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc).
 
 Run it from GitHub Actions with **Cachix hygiene** → **Run workflow**.
@@ -46,10 +44,9 @@ host closures. They are **not automatically safe to delete**:
   useful for understanding the closure union, not for garbage collecting a
   homelab host.
 
-Do not run `scripts/cachix-hygiene.sh` on a workstation or server until the
-defect above is fixed. Running it executes `nix store gc` on that machine,
-which deletes every store path that no GC root references, including paths you
-may have built on purpose. To see which paths a single host closure contains
+Before that fix, running `scripts/cachix-hygiene.sh` on a workstation or
+server executed `nix store gc`, which deletes every store path that no GC root
+references. To see which paths a single host closure contains
 without that risk, use read-only commands:
 
 ```bash
@@ -67,7 +64,7 @@ This workflow intentionally does not:
 
 - Push anything to Cachix.
 - Delete Cachix objects.
-- Run `nix store gc` by design. It currently does so through the defect above.
+- Run `nix store gc`.
 - Treat unreferenced local paths as garbage.
 
 A future change may add a separate, explicitly approved retention policy after

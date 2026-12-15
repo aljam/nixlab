@@ -82,14 +82,16 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 |---|---|---|---|
 | `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, reverse-proxy-backends; static address on `eno1`, nftables, Podman | all three servers |
 | `roles/storage-node.nix` | Role | Imports `sanoid` and `zfs-base` | r730, r730xd |
-| `roles/media-node.nix` | Role | Imports the media and observability stack (see [Hosts](HOSTS.md#shared-stack-on-every-server)). The `youtube.nix` import is commented out and the file does not exist | r730xd |
+| `roles/media-node.nix` | Role | Imports the media and observability stack (see [Hosts](HOSTS.md#shared-stack-on-every-server)). | r730xd |
 | `node-exporter.nix` | Imported means enabled | Node exporter with a textfile directory at `/var/lib/node-exporter/textfile`, bound to the host address | all hosts |
 | `reverse-proxy-backends.nix` | Imported means enabled | Generates nftables `extraInputRules`: one rule per `proxyBackendPorts` entry from the proxy address, plus Prometheus scrape rules for node exporter and smartctl exporter | servers only. Merged [#931](https://github.com/aljam/nixlab/pull/931) removed the inert desktop import (desktops use iptables) |
 | `libvirt.nix` | Mixed | libvirtd with swtpm, `qemu_kvm`, bridge `virbr0` allowed | `r820` and the desktops. Desktops enable the GUI |
 | `sanoid.nix`, `zfs-base.nix` | Imported means enabled | Snapshots and scrub. See [Storage and backup](#storage-and-backup) | r730, r730xd |
 | `nvidia-headless.nix` | Imported means enabled | Proprietary `legacy_580` driver, no X, persistence daemon, `nouveau` blacklisted | r730, r730xd |
 | `gpu-fan-control.nix` | Option-gated | GPU-temperature-driven IPMI fan control | r730 ([conflict](hosts/r730.md#hardware-control)) |
-| `inkling-inference.nix` | Option-gated | llama.cpp server for Inkling | r730 ([details](hosts/r730.md#inkling-inference)) |
+| `inkling-inference.nix` | Option-gated | llama.cpp server for Inkling, built on `llama-inference.nix` | r730, disabled (kept for rollback) ([details](hosts/r730.md#inkling-inference)) |
+| `qwen-inference.nix` | Option-gated | llama.cpp server for Qwen4 on port 8003, built on `llama-inference.nix` | r730, enabled |
+| `llama-inference.nix` | Helper | Shared llama.cpp service module imported by the Qwen4 and Inkling modules; not imported by a host directly | r730 (through the two modules above) |
 | `postgres.nix` | Option-gated | PostgreSQL with TLS and generated `pg_hba` | r820 ([details](hosts/r820.md#postgresql)) |
 | `reliability.nix` | Imported by `common`; watchdog option set by `dell-poweredge` | systemd-oomd on all slices, zram swap, OOM protection for critical services, BMC hardware watchdog on the servers. [`runbooks/reliability.md`](runbooks/reliability.md) | oomd and zram on all hosts; watchdog on r820, r730, r730xd |
 | `huggingface-cli.nix` | Option-gated | Installs `huggingface-hub` | r730, navi |
@@ -145,7 +147,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 | `nix-gc/` | Added in `flake.nix` | Scheduled Nix GC with metrics |
 | `host-baseline.nix` | Option-gated, enabled by `server-core` | Local audit metrics: failed units, journal size, root filesystem use, audit-log freshness, SSH hardening, privileged and identity audit events, written as a `.prom` file by a root oneshot every 15 minutes. Repaired by merged [#927](https://github.com/aljam/nixlab/pull/927), enabled on servers by merged [#928](https://github.com/aljam/nixlab/pull/928), threshold aligned by merged [#939](https://github.com/aljam/nixlab/pull/939), tested by the `host-baseline` check added by merged [#940](https://github.com/aljam/nixlab/pull/940) |
 | `alert-test.nix` | Test-only | The `nixlab-alert-test` command used only by `tests/alert-delivery.nix`; no host installs it |
-| `pgadmin.nix`, `restic-replication.nix` | Orphan | No host or role imports them. [#935](https://github.com/aljam/nixlab/pull/935) (open) removes `pgadmin`. `restic-replication` is kept, repaired by merged [#929](https://github.com/aljam/nixlab/pull/929) and still disabled. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936) and [#933](https://github.com/aljam/nixlab/pull/933) removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring`, `reboot-required`, `mail-node` and `ai-node` |
+| `restic-replication.nix` | Orphan | No host or role imports it. Merged [#935](https://github.com/aljam/nixlab/pull/935) removed `pgadmin`. `restic-replication` is kept, repaired by merged [#929](https://github.com/aljam/nixlab/pull/929) and still disabled. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936) and [#933](https://github.com/aljam/nixlab/pull/933) removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring`, `reboot-required`, `mail-node` and `ai-node` |
 
 ## Option reference
 
@@ -217,7 +219,7 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | File backups | `restic-backup.nix` | Per job paths | r730xd (four jobs), r820 (PostgreSQL), navi and oryx (`home-directories`) |
 | Backup assurance | `backup-assurance.nix` | Metrics for backup, verification and restore-test age | Enabled on navi and oryx in `hosts/<host>/gaming.nix`. The Restic alerts on r730xd come from the Prometheus rules, not from this module |
 | Off-host replication | `restic-replication.nix` | Would copy repositories off-host | Not enabled anywhere. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired its scripts and timer delays (defaults `15m` and `30m` instead of the invalid `*min`) and kept it disabled |
-| Disk health | `disk-health.nix` | SMART and ZFS pool state | r730, r730xd. Only one of 24 disks on r730xd is listed ([KG-07](KNOWN-GAPS.md#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd)) |
+| Disk health | `disk-health.nix` | SMART and ZFS pool state | r730, r730xd, r820. SMART devices are auto-discovered (`autoDiscover = true`) |
 
 All Restic repositories on `main` are on the host they protect ([KG-04](KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)). Operational procedures are in [Backups](BACKUPS.md) and [Recovery](RECOVERY.md).
 
@@ -230,7 +232,6 @@ The monitoring server is the host named by `networking.monitoringServer` (`r730x
 | `prometheus-rules.yml` | 25 (node, systemd, Restic, SMART, public endpoints and certificates, Matrix, PostgreSQL, storage) |
 | `drift-rules.yml` | 4 |
 | `nix-gc-rules.yml` | 4 |
-| `upstream-network-rules.yml` | 4 (upstream DNS, DHCP) |
 | `haproxy-rules.yml` | 5 |
 | `host-baseline-rules.yml` | 4 (`FailedSystemUnits`, `JournalUsageHigh`, `AuditRecordsStale`, `SshHardeningRegression`). Metrics come from `host-baseline` on the three servers. Whether they behave on deployed hosts is not verified here |
 | `deployment-freshness-rules.yml` | 2 (`DeploymentStale`, `DeploymentVeryStale`). Loaded since the fix for [KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire). The age metric exists only on `r730xd` |
@@ -318,17 +319,16 @@ roles.security.systemdHardenedServices = [ "inkling-inference" ];
 systemd.services.inkling-inference.serviceConfig.PrivateDevices = false; # GPU access
 ```
 
-This is the pattern of pending PR [#925](https://github.com/aljam/nixlab/pull/925).
+Merged [#925](https://github.com/aljam/nixlab/pull/925) applied this pattern to Inkling.
 
 ## Observations
 
-These are observations only. No change is proposed outside the listed pending pull requests.
+These are observations only. No change is proposed here.
 
 | Observation | Evidence |
 |---|---|
-| Two orphan modules (`pgadmin`, `restic-replication`) and one test-only module (`alert-test`) | Import graph above |
+| One orphan module (`restic-replication`) and one test-only module (`alert-test`) | Import graph above |
 | The comment in `roles/server-core.nix` on `host-baseline` says Prometheus scrapes only servers, so desktops do not need it. [Prometheus on `r730xd`](hosts/r730xd.md) also scrapes the desktops' node exporters over Tailscale, so desktops could publish the same metrics | `modules/roles/server-core.nix`, `modules/features/prometheus-server.nix`. Observation only: it is not clear whether desktops are intentionally excluded |
-| `docs/MODULES.md` previously listed `youtube`, which does not exist | `media-node.nix` has the import commented out and no file exists |
 | Hard-coded addresses in module defaults | [KG-12](KNOWN-GAPS.md#kg-12-hard-coded-addresses-in-modules) |
 | Host lists duplicated in modules and CI | [Flake architecture](FLAKE.md#how-to-add-things-safely) |
 | `common.nix` allows root-owned secrets that no module declares (`icecast_relay_password`) | `roles.security.sopsAllowedRootSecrets` |
@@ -336,8 +336,7 @@ These are observations only. No change is proposed outside the listed pending pu
 | Imported-means-enabled modules cannot be turned off per host without editing the role | See [Enablement patterns](#enablement-patterns) |
 | `recyclarr.nix` is imported and never enabled, and its body is incomplete | [KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete) |
 | The `systemdHardenedServices` assertion checks `config.systemd.services`, which the same module populates from the list, so it can never fail. A misspelled unit name creates an empty hardened unit stub instead of an error | `modules/features/systemd-hardening.nix`. Open question: confirm with a deliberate typo in a scratch evaluation |
-| The four upstream-network alerts (`UpstreamDNSUnavailable`, `UpstreamDNSLatencyHigh`, `DHCPServiceUnavailable`, `DHCPLeasePoolExhaustion`) depend on metrics that no module on `main` produces | [KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire) |
-| Ten files under `docs/runbooks/` are placeholders | [KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks) |
+| `docs/runbooks/README.md` is a placeholder | [KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks) |
 
 ## Adding a module
 

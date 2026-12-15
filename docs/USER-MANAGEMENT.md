@@ -17,16 +17,15 @@ Users are declarative. `users.mutableUsers = false` is set in `modules/features/
 | Account | Defined in | Hosts | Groups | Password | SSH keys |
 |---|---|---|---|---|---|
 | `aljam` | `users/aljam/nixos.nix`, `users/aljam/home.nix` | Every host (added by `mkHost` in `flake.nix`) | `wheel`, `media` | SOPS secret `aljam_password` from `secrets/common.yaml`, `neededForUsers = true`, owner `aljam`, mode `0400` | One key, comment `aljam@navi` |
-| `pervitiner` | `users/pervitiner/nixos.nix`, `users/pervitiner/home.nix` | `r730` only (imported by `hosts/r730/configuration.nix`) | `wheel` | None declared ([KG-33](KNOWN-GAPS.md#kg-33-pervitiner-has-wheel-but-no-password)) | One ECDSA key |
 | `deploy` | `modules/features/deploy-user.nix` | Every host (enabled in `flake.nix`). Only `r820`, `r730` and `r730xd` are deploy targets | `deploy` group | None | CI key with a forced command ([Security](SECURITY.md#deployment-access)) |
 | `restic-backup` | `modules/features/restic-backup.nix` | Hosts with Restic jobs | none | System user, no login | none |
 
-Home Manager configuration for a user is wired in `flake.nix` (`home-manager.users.aljam`) or in the host file (`home-manager.users.pervitiner` in `hosts/r730/configuration.nix`).
+Home Manager configuration for a user is wired in `flake.nix` (`home-manager.users.aljam`).
 
 ## Add a user
 
 1. Create `users/<name>/nixos.nix` with `users.users.<name>`.
-2. Import it from the host that needs it, as `hosts/r730/configuration.nix` does for `pervitiner`. Use `flake.nix` only for an account that belongs on every host.
+2. Import it from the host that needs it, or from `flake.nix` for an account that belongs on every host.
 3. Add a password hash as a SOPS secret and reference it through `hashedPasswordFile` ([Add a secret](SECRETS.md#add-a-secret)). The target SOPS file must already list the host as a recipient ([Who can decrypt what](SECRETS.md#who-can-decrypt-what)).
 4. Add the user to `wheel` only if they need administrative access. Membership in `wheel` also grants SSH login (see below).
 5. Give every key a `user@device` comment.
@@ -86,7 +85,6 @@ ssh-ed25519 AAAA... aljam@navi
 | User | Key comment | Status |
 |---|---|---|
 | `aljam` | `aljam@navi` | One key is declared for the account on every host. Whether it is also used from other devices cannot be determined from the repository. Separate per-device keys are preferable |
-| `pervitiner` | Does not name the account | Owner to confirm, see [KG-33](KNOWN-GAPS.md#kg-33-pervitiner-has-wheel-but-no-password) |
 
 ### Rotate a key
 
@@ -109,7 +107,7 @@ mkpasswd -m yescrypt
 
 Store only the hash in SOPS. `mkpasswd` is provided by the `mkpasswd` package (`nix shell nixpkgs#mkpasswd`); it is not part of the repository's tooling. Rotation follows [Rotate a secret](SECRETS.md#rotate-a-secret). Keep the hash out of shell history and logs.
 
-`security.sudo.wheelNeedsPassword` must stay true; an assertion in `modules/features/security-policy.nix` enforces it. An account in `wheel` without a password therefore cannot use sudo, which is why `pervitiner` is flagged.
+`security.sudo.wheelNeedsPassword` must stay true; an assertion in `modules/features/security-policy.nix` enforces it. An account in `wheel` without a password therefore cannot use sudo.
 
 ## Remove a user
 
@@ -122,7 +120,6 @@ Store only the hash in SOPS. `mkpasswd` is provided by the `mkpasswd` package (`
 
 | Observation | Reference |
 |---|---|
-| `pervitiner` is in `wheel` with no password and an unchecked key | [KG-33](KNOWN-GAPS.md#kg-33-pervitiner-has-wheel-but-no-password) |
-| SSH has no source restriction | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
+| SSH is limited to `192.168.1.0/24` and `100.64.0.0/10` (resolved) | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
 | A single `aljam@navi` key is declared for all hosts | This page |
 | The `deploy` account is the only path for CI-driven change; its key compromise is a fleet-wide risk | [KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root) |

@@ -32,6 +32,8 @@ An alert is a detection signal, not a diagnosis. Confirm the affected host, serv
 
 ## Disk health
 
+Note: the rows below name the `prometheus-rules.yml` SMART alerts, which have no data because the smartctl exporter is not enabled. The alerts the `disk-health` module defines are `DiskSmartFailure`, `ZfsPoolDegraded` and `ZfsDataErrors` ([Disk health](../DISK-HEALTH.md)).
+
 | Alert | Severity | Initial response |
 |---|---:|---|
 | `SmartHealthFailed` | critical | Stop using the affected device for new data, verify backups and pool redundancy, and plan replacement. |

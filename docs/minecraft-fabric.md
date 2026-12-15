@@ -3,6 +3,8 @@
 This module runs a Fabric modded Minecraft server using
 [`nix-minecraft`](https://github.com/Infinidoge/nix-minecraft). It is separate
 from Paper: Fabric runs mods, while Paper runs plugins.
+It is imported by `r730xd`, which currently sets `enable = false`
+([r730xd](hosts/r730xd.md)).
 
 ## Enabling
 
@@ -65,5 +67,5 @@ An empty whitelist disables the whitelist.
 
 ## Backups
 
-`r730xd` includes a nightly Restic job for `/var/lib/minecraft/fabric`. Before
+`r730xd` includes a nightly Restic job `minecraft-data` for `/var/lib/minecraft-data`. Before
 relying on it, perform and document a restore test.

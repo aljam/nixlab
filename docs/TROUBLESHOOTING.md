@@ -2,7 +2,7 @@
 
 Symptoms, likely causes, diagnostic commands and remediation for the failures this repository can produce. Diagnostic commands are read-only unless marked. Commands that change state or can destroy data carry a label and an explanation of the impact before the command.
 
-Host-specific failure tables are in [`hosts/`](HOSTS.md#roles) and are not repeated here. Alert-driven procedures are in [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md). Ten runbook files are placeholders ([KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks)); this page covers the same ground until they are written.
+Host-specific failure tables are in [`hosts/`](HOSTS.md#roles) and are not repeated here. Alert-driven procedures are in [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md). The runbooks have been written; only `docs/runbooks/README.md` is still a placeholder ([KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks)).
 
 ## Contents
 
@@ -52,7 +52,7 @@ Rule of thumb: if it broke at about 04:00 to 04:30, suspect the nightly upgrade.
 | `Failed assertions:` listing a message | A policy assertion rejected the configuration. Examples: auto-upgrade disabled or `allowReboot` true, an unauthorised root-owned secret, a secret owner that is not a declared user, a substituter that is not HTTPS, port 6881 closed. Full list in [Security](SECURITY.md#policy-assertions) | Read the message; it names the option. `nix eval .#nixosConfigurations.<host>.config.<option>` | Fix the configuration. Do not remove an assertion to make a build pass |
 | `attribute '<name>' missing` or `The option ... does not exist` | Option renamed, removed, or module not imported on that host | `nix flake check --show-trace` | Find the importing role in [Hosts](HOSTS.md#roles) and [Modules](MODULES.md#enablement-patterns) |
 | `infinite recursion encountered` | A module reads `config.<x>` inside the definition that produces `x` | `nix eval --show-trace` | Narrow the reference or use `lib.mkIf` on the condition, not on the value |
-| `error: cannot write modified lock file` or the lock file changes after evaluation | `flake.lock` does not match `flake.nix`. On `main` the `pulsemeeter` input is declared but not locked ([KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin)) | `git diff --stat flake.lock` after a run | Do not commit a lock change you did not intend. Decide it as a separate lock update ([Updates](UPDATES.md#review-a-lock-file-update)) |
+| `error: cannot write modified lock file` or the lock file changes after evaluation | `flake.lock` does not match `flake.nix` | `git diff --stat flake.lock` after a run | Do not commit a lock change you did not intend. Decide it as a separate lock update ([Updates](UPDATES.md#review-a-lock-file-update)) |
 | `error: unable to download '<url>': HTTP error 403` or rate limit | Unauthenticated GitHub API use when fetching inputs | `nix flake metadata` | Set `access-tokens = github.com=<token>` in your user `nix.conf`. Never commit it |
 | `hash mismatch in fixed-output derivation` | An upstream source changed under the same URL or version | The error shows `specified` and `got` | Update the pinned hash in the module that fetches it and review the new source before trusting it |
 | `nix flake check` passes locally but CI `nix-check` fails | Different `nixpkgs` revision (stale local lock), uncommitted files, or a different host evaluated | Compare `git status`, `nix flake metadata` | Commit, then rerun the exact workflow command ([Testing and CI](TESTING-AND-CI.md#github-workflows)) |
@@ -86,7 +86,7 @@ sudo nix-env --list-generations -p /nix/var/nix/profiles/system
 sudo nix-store --gc
 ```
 
-Never run `scripts/cachix-hygiene.sh` as a diagnostic. A defect makes it run `nix store gc` ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)).
+`scripts/cachix-hygiene.sh` is report-only. The defect that made it run `nix store gc` is fixed ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)).
 
 ## NixOS activation failures
 
@@ -200,7 +200,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://<backend-ip>:<port>/
 | `PublicEndpointDown` alert | Backend down, pfSense/HAProxy issue, DNS, or the endpoint legitimately returns 401 or 302 while Blackbox accepts only 200 ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) | Compare the inventory in `docs/public-endpoints.json` with the real response | Backend: [Systemd service failures](#systemd-service-failures). Gateway: outside the repository |
 | `PublicCertificateExpiringSoon` or `...Critical` | Certificate renewal on pfSense failed | `openssl ... -enddate` as above | Renew on pfSense. Not managed here |
 | `edge-security.yml` fails | Missing HSTS, TLS older than 1.2, status not as expected, or the host is down | Run the script above | Fix the gateway header or backend |
-| `PostgreSQLTLSVerificationFailed` or `PostgreSQLCertificateExpiring*` | The PostgreSQL certificate on `r820` expired, was replaced, or has two writers ([KG-05](KNOWN-GAPS.md#kg-05-postgresql-tls-certificate-has-two-writers)) | [`hosts/r820.md`](hosts/r820.md#tls-certificate) | `scripts/deploy-postgres-cert.sh` is the documented installer. Read it before use |
+| `PostgreSQLTLSVerificationFailed` or `PostgreSQLCertificateExpiring*` | The PostgreSQL certificate on `r820` expired or was replaced ([KG-05](KNOWN-GAPS.md#kg-05-postgresql-tls-certificate-has-two-writers)) | [`hosts/r820.md`](hosts/r820.md#tls-certificate) | `scripts/deploy-postgres-cert.sh` is the documented installer. Read it before use |
 | Public service exposed more widely than intended | Direct port exposure, not through HAProxy | `ss -tlnp`; [Direct exposure exceptions](NETWORKING.md#direct-exposure-exceptions) | Check [Public services](NETWORKING.md#public-services). Fix the rule through a PR |
 
 ## Secret decryption failures
@@ -249,7 +249,7 @@ Authoritative detail: [Cachix](../CACHIX.md#cache-misses) and [Troubleshooting t
 | `cachix push` returns 401 or 403 in CI | Token missing or without push access | Workflow log | Rotate the Cachix token as a secret ([Cachix](../CACHIX.md#credentials)) |
 | Push step skipped on a PR | By design | | None |
 | Binary cache download fails or is slow | Network, Cachix outage, or cache eviction | `curl -sI https://aljam.cachix.org/nix-cache-info` | Retry; fall back to building |
-| Hygiene report deletes store paths | Defect in `scripts/cachix-hygiene.sh` ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)) | | Do not run it until fixed |
+| Hygiene report deletes store paths | The old defect in `scripts/cachix-hygiene.sh` is fixed ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)) | | Check that the backticks in its `echo` strings are still escaped |
 
 ## Monitoring and alerting
 

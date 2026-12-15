@@ -59,7 +59,7 @@ Written as one set. Each concept has one authoritative page and the others link 
 | [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) | Symptoms, causes, diagnostic commands |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Conventions, validation, pull requests |
 | [`KNOWN-GAPS.md`](KNOWN-GAPS.md) | Ranked gaps and recommendations (KG-01 to KG-39) |
-| [`PENDING-CHANGES.md`](PENDING-CHANGES.md) | What each open pull request changes in these documents |
+| [`PENDING-CHANGES.md`](PENDING-CHANGES.md) | Pull requests merged since the documentation baseline, and owner follow-ups |
 
 ## Operational documents
 
@@ -77,14 +77,13 @@ Written before the core set. Their statements were checked against the code wher
 | [`RECOVERY.md`](RECOVERY.md) | SOPS recovery and rebuild | Corrected commands |
 | [`RUNBOOK.md`](RUNBOOK.md) | Alert delivery test and general runbook | Alert-test helper is not installed on any host |
 | [`USER-MANAGEMENT.md`](USER-MANAGEMENT.md) | Declarative users | |
-| [`CODE_REVIEW.md`](CODE_REVIEW.md) | Findings from an earlier repository review | `AGENTS.md` refers to it as `docs/code-review.md` ([KG-14](KNOWN-GAPS.md#kg-14-duplicated-documentation-and-stale-examples)) |
+| [`CODE_REVIEW.md`](CODE_REVIEW.md) | Findings from an earlier repository review | |
 | [`SECURITY-REVIEW.md`](SECURITY-REVIEW.md) | Quarterly dry-run review checklist | |
-| [`cachix-hygiene.md`](cachix-hygiene.md) | The manual Cachix hygiene report | The script has a defect ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)) |
+| [`cachix-hygiene.md`](cachix-hygiene.md) | The manual Cachix hygiene report | The earlier script defect is fixed ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)) |
 | [`nix-cache.md`](nix-cache.md) | Substituter and key policy in `nix-cache.nix` | |
 | [`matrix-emotes-stickers.md`](matrix-emotes-stickers.md) | MSC2545 emote and sticker packs | |
 | [`minecraft-fabric.md`](minecraft-fabric.md) | Fabric Minecraft server module | |
 | [`monitoring-tailscale-nat.md`](monitoring-tailscale-nat.md) | Tailscale subnet routing for monitoring | Contains private addresses ([KG-21](KNOWN-GAPS.md#kg-21-private-addresses-in-documentation)) |
-| [`sops-root-secrets.md`](sops-root-secrets.md) | Root-owned SOPS secrets | Duplicates [`security/sops-root-owned-secrets.md`](security/sops-root-owned-secrets.md) |
 | [`public-endpoints.json`](public-endpoints.json) | Inventory read by `edge-security.yml`, Prometheus probes and a check | Machine-readable, not prose |
 
 ## Host pages
@@ -93,7 +92,7 @@ Written before the core set. Their statements were checked against the code wher
 |---|---|---|
 | `r730xd` | Media, apps, monitoring, logs, local backups | [`hosts/r730xd.md`](hosts/r730xd.md) |
 | `r820` | PostgreSQL for Matrix Synapse and PeerTube; libvirt | [`hosts/r820.md`](hosts/r820.md) |
-| `r730` | Inkling LLM inference with two Tesla P40 GPUs; ZFS mirror pool | [`hosts/r730.md`](hosts/r730.md) |
+| `r730` | Qwen4 LLM inference with two Tesla P40 GPUs (Inkling disabled); ZFS mirror pool | [`hosts/r730.md`](hosts/r730.md) |
 | `navi` | Desktop, AMD GPU | [`hosts/navi.md`](hosts/navi.md) |
 | `oryx` | System76 laptop, NVIDIA PRIME | [`hosts/oryx.md`](hosts/oryx.md) |
 
@@ -104,6 +103,7 @@ The role column is a summary. [Hosts](HOSTS.md) is authoritative.
 | Directory | Contents | Treat as |
 |---|---|---|
 | [`audits/`](audits/) | 25 point-in-time audits: access control, backups, TLS, drift, exposure, host baseline, PostgreSQL isolation and others | Historical evidence. Verify against current code before relying on a finding. [`audits/documentation-links.md`](audits/documentation-links.md) is the earlier link audit |
+| [`archive/`](archive/README.md) | Superseded documents kept for history (earlier radio review iterations) | Historical only |
 | [`code-reviews/`](code-reviews/) | Dated reviews: radio, PawTunes, security review of 2026-12-04, desktop GC, Grafana metrics, OpenCode, Tailscale monitoring | Historical. Includes the KISS/DRY review of 2026-12-04 ([#920](https://github.com/aljam/nixlab/pull/920)), written at an older commit |
 | [`runbooks/`](runbooks/) | Alert, recovery, incident and rotation procedures | Operational. See [placeholders](#placeholders-and-known-problems) |
 | [`security/`](security/) | Deploy authorisation boundary, public-service exposure, root-owned secrets, SSH key audit, dependency triage, PeerTube password rotation | Authoritative for those topics. Linked from [Security](SECURITY.md) |
@@ -112,7 +112,7 @@ The role column is a summary. [Hosts](HOSTS.md) is authoritative.
 
 ## Placeholders and known problems
 
-Ten files under `docs/runbooks/` consist of a single `FULL_..._RUNBOOK` marker line (`FULL_RUNBOOK_INDEX` in the index): `README.md`, `backup-assurance.md`, `deployment-freshness.md`, `disk-health.md`, `host-down.md`, `nix-store-hygiene.md`, `postgresql.md`, `public-endpoint.md`, `storage-capacity.md`, `upstream-network.md`. The nix-gc alert rules link to `runbooks/nix-store-hygiene.md`, so an operator following that alert lands on an empty page ([KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks)). The working runbooks are listed in [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md).
+One file under `docs/runbooks/` is still a placeholder: `README.md`, which consists of a single `FULL_RUNBOOK_INDEX` marker line. The nine runbooks that were placeholders before have been written ([KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks)). The alert-to-runbook mapping is in [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md).
 
 Other problems are ranked in [Known gaps](KNOWN-GAPS.md).
 

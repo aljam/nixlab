@@ -29,28 +29,32 @@ The table is generated from `flake.nix` at `main` (commit `abb49ec`). "Follows" 
 | Input | Source | Follows | Used by |
 |---|---|---|---|
 | `nixpkgs` | `github:nixos/nixpkgs/nixos-unstable` | n/a | Every host. Also supplies `pkgs.nixfmt-tree` and `pkgs.testers` |
-| `nixpkgs-stable` | `github:nixos/nixpkgs/nixos-25.11` | n/a | Only `stablePackages.lutris` (desktops, `users/aljam/modules/desktop/apps.nix`) |
+| `nixpkgs-stable` | `github:nixos/nixpkgs/nixos-26.11` | n/a | Only `stablePackages.lutris` (desktops, `users/aljam/modules/desktop/apps.nix`) |
 | `nix-cachyos-kernel` | `github:xddxdd/nix-cachyos-kernel/release` | `nixpkgs` | Overlay for the CachyOS kernel used by `desktop-node.nix` |
-| `nixos-hardware` | `github:NixOS/nixos-hardware/master` | none | `nixosModules.system76` for `oryx` only |
-| `artcraft` | `github:Hy4ri/artcraft-flake` | none | Overlay on desktops |
-| `sops-nix` | `github:Mic92/sops-nix` | none | `sops-nix.nixosModules.sops` on every host |
-| `home-manager` | `github:nix-community/home-manager` | none | `home-manager.nixosModules.home-manager` on every host |
+| `nixos-hardware` | `github:NixOS/nixos-hardware/master` | `nixpkgs` | `nixosModules.system76` for `oryx` only |
+| `artcraft` | `github:Hy4ri/artcraft-flake` | `nixpkgs` | Overlay on desktops |
+| `sops-nix` | `github:Mic92/sops-nix` | `nixpkgs` | `sops-nix.nixosModules.sops` on every host |
+| `home-manager` | `github:nix-community/home-manager` | `nixpkgs` | `home-manager.nixosModules.home-manager` on every host |
 | `plasma-manager` | `github:nix-community/plasma-manager/trunk` | `home-manager` | Desktops (`homeModules.plasma-manager`) |
-| `disko` | `github:nix-community/disko` | none | `r730`, `r730xd` |
+| `disko` | `github:nix-community/disko` | `nixpkgs` | `r730`, `r730xd` |
 | `nix-flatpak` | `github:gmodena/nix-flatpak` | none | Desktops |
 | `hyprland` | `github:hyprwm/Hyprland` | none | `modules/features/hyprland.nix` |
-| `nur` | `github:nix-community/NUR` | none | Desktops (`nur.modules.nixos.default`; `inputs.nur` in `users/aljam/modules/desktop/apps.nix`) |
+| `hyprland-virtual-desktops` | `github:levnikmyskin/hyprland-virtual-desktops` | `nixpkgs` | Desktops |
+| `nur` | `github:nix-community/NUR` | `nixpkgs` | Desktops (`nur.modules.nixos.default`; `inputs.nur` in `users/aljam/modules/desktop/apps.nix`) |
 | `opencode-desktop` | `github:tomsch/opencode-desktop-nix` | `nixpkgs` | `users/aljam/modules/core/opencode.nix` |
-| `llama-cpp` | `github:ggml-org/llama.cpp/b12611` | none | `modules/features/inkling-inference.nix` (`r730`). Pinned to a release tag |
+| `llama-cpp` | `github:ggml-org/llama.cpp/b12611` | none | `modules/features/inkling-inference.nix` (`r730`, disabled). Pinned to a release tag |
 | `nix-minecraft` | `github:Infinidoge/nix-minecraft` | `nixpkgs` | `modules/features/minecraft-fabric.nix` (`r730xd`) |
-| `maunium-stickerpicker-nix` | `github:h7x4/maunium-stickerpicker-nix` | none | No Nix file references it. See [Observations](#observations) |
-| `pulsemeeter` | `github:theRealCarneiro/pulsemeeter` | `nixpkgs` | `users/aljam/modules/desktop/pulsemeeter.nix` (desktops). Not in `flake.lock` |
+| `maunium-stickerpicker-nix` | `github:h7x4/maunium-stickerpicker-nix` | `nixpkgs` | No Nix file references it. See [Observations](#observations) |
+| `pulsemeeter` | `github:theRealCarneiro/pulsemeeter` | `nixpkgs` | `users/aljam/modules/desktop/pulsemeeter.nix` (desktops) |
+| `nix-alias-browser` | `github:rezadoz/nix-alias-browser` | `nixpkgs` | `modules/features/nix-alias-browser.nix` |
+| `jonabron` | `github:silrypboltec/jonabron` | `nixpkgs` | Desktops |
+| `urbit-mcp` | `github:gwbtc/urbit-mcp` | n/a (`flake = false`) | `modules/features/urbit-mcp.nix` |
 | `lanzaboote` | `github:nix-community/lanzaboote/v1.2.0` | `nixpkgs` | `modules/features/secure-boot.nix` (desktops import it; `navi` and `oryx` enable it). Pinned to a release tag |
 
 Facts about the lock:
 
-- `flake.lock` has 58 nodes and 10 extra `nixpkgs_N` copies, because most inputs do not follow `nixpkgs`.
-- The `pulsemeeter` input is declared in `flake.nix` but absent from the `flake.lock` root inputs. See [KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin).
+- `flake.lock` has 55 nodes: `nixpkgs`, `nixpkgs-stable`, two extra `nixpkgs_N` copies and two `nixpkgs-lib` copies.
+- Every input declared in `flake.nix` is locked ([KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin), resolved).
 - Lock updates are normally automated by `updates.yml` (see [Updates](UPDATES.md)). Do not edit `flake.lock` by hand.
 
 ## Outputs
@@ -64,7 +68,7 @@ Facts about the lock:
 | `packages.x86_64-linux.installer-iso` | `modules/installer` on `nixos-minimal` | Recovery installer image. Not a host: it is not in `nixosConfigurations`, so deploy, the host CI matrix and the per-host SOPS checks never see it. [Recovery](RECOVERY.md) |
 | `apps.x86_64-linux.deploy` | Guarded deploy over SSH | [Deployment](DEPLOYMENT.md) |
 | `apps.x86_64-linux.deploy-plan` | Same guards, prints targets, never connects | [Deployment](DEPLOYMENT.md) |
-| `checks.x86_64-linux.*` | 48 checks | [Testing and CI](TESTING-AND-CI.md) |
+| `checks.x86_64-linux.*` | 49 checks | [Testing and CI](TESTING-AND-CI.md) |
 
 Not present: `overlays`, `nixosModules`, `devShells`, `templates`, `legacyPackages`. Overlays from inputs (`nix-cachyos-kernel`, `artcraft`) are applied inside `desktopModules`, not exported.
 
@@ -135,7 +139,7 @@ All procedures below assume you are working on a branch and will open a PR. Run 
 
 1. Create `users/<name>/nixos.nix` defining `users.users.<name>` with `isNormalUser`, groups, and `openssh.authorizedKeys.keys`. The key comment must follow `user@device`, enforced by `scripts/check-ssh-key-comments.py`.
 2. Prefer `hashedPasswordFile` from a SOPS secret with `neededForUsers = true`. Without a password, sudo cannot authenticate because `security-policy.nix` asserts that sudo needs a password.
-3. Import the file from the one host that needs it (as `hosts/r730/configuration.nix` does for `pervitiner`). Accounts are immutable at runtime (`users.mutableUsers = false`), so every change must go through the flake.
+3. Import the file from the one host that needs it. Accounts are immutable at runtime (`users.mutableUsers = false`), so every change must go through the flake.
 4. SSH access is limited to `AllowGroups wheel` plus the `deploy` group. A new user must be in `wheel` to log in. See [User management](USER-MANAGEMENT.md).
 
 ### Add a host

@@ -109,7 +109,7 @@ nix store diff-closures /run/current-system ./result
 
 The repository does not define an order beyond the list in `flake.nix` (`r820`, `r730`, `r730xd`). The following is a recommendation, not repository behaviour:
 
-1. `r730`: inference only, least dependent. Inkling is the only service that desktops use from it.
+1. `r730`: inference only, least dependent. The inference server is the only service that desktops use from it.
 2. `r820`: PostgreSQL for Matrix and PeerTube, plus its own backups.
 3. `r730xd`: monitoring, media and every public service. Deploy it last and only after the previous steps are healthy, because Prometheus and Alertmanager live here and it is the only host that alerts about the others.
 
@@ -132,7 +132,7 @@ Host-specific checks and failure modes:
 | Host | Check |
 |---|---|
 | `r820` | `systemctl status postgresql.service`; `sudo -u postgres psql -c 'select 1'`; [`hosts/r820.md`](hosts/r820.md#common-failure-modes) |
-| `r730` | `systemctl status inkling-inference.service`; GPU visible with `nvidia-smi`; [`hosts/r730.md`](hosts/r730.md#common-failure-modes) |
+| `r730` | `systemctl status qwen-inference.service`; GPU visible with `nvidia-smi`; [`hosts/r730.md`](hosts/r730.md#common-failure-modes) |
 | `r730xd` | Grafana and Prometheus reachable, alerts quiet, public endpoints answer; [`hosts/r730xd.md`](hosts/r730xd.md) |
 
 For `r730xd`, also confirm that `/mnt/media` keeps its shared `media` group ownership for new files. Alert-driven checks: [Monitoring](MONITORING.md) and [Runbook](RUNBOOK.md). For anything that fails, go to [Troubleshooting](TROUBLESHOOTING.md#nixos-activation-failures).
@@ -176,5 +176,4 @@ The `deploy-status` app (broken: stray `fi`, and it called a command the forced-
 | Defect | Effect | Reference |
 |---|---|---|
 | `deploy` and `deploy-plan` do not validate host arguments | A typo fails late, after a full flake check | [KG-27](KNOWN-GAPS.md#kg-27-deploy-tooling-gaps) |
-| `flake.lock` lacks the `pulsemeeter` input | Fetching or evaluating from a clean lock can rewrite it or fail, and the FlakeHub publish job fails | [KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin) |
 | Nightly pull and operator push both exist | Surprises during rollbacks | [Two delivery paths](#two-delivery-paths) |

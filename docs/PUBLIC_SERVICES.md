@@ -92,7 +92,6 @@ from that one file.
 The following services must not appear in `networking.proxyBackendPorts` or be
 advertised on the public Homepage dashboard:
 
-- pgAdmin
 - PostgreSQL
 - Prometheus
 - Prometheus Blackbox exporter

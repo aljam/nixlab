@@ -67,7 +67,7 @@ A `nix build` of a server on a desktop is fine because the build only produces s
 
 ## Run checks
 
-`checks.x86_64-linux` holds 48 checks. Most are cheap evaluation checks; roughly half are NixOS VM tests (see [Testing and CI](TESTING-AND-CI.md) for the full list).
+`checks.x86_64-linux` holds 49 checks. Most are cheap evaluation checks; roughly half are NixOS VM tests (see [Testing and CI](TESTING-AND-CI.md) for the full list).
 
 ```bash
 nix flake check --no-build --show-trace      # evaluate every check, build none
@@ -80,7 +80,7 @@ nix build .#packages.x86_64-linux.admin-isolation --print-build-logs      # VM t
 
 Use `nix build`, not `nix run`, for checks: they are derivations, not programs. The old instruction `nix run .#checks.x86_64-linux.<name>` in earlier docs did not work.
 
-`nix flake check` without `--no-build` builds all 48 checks including the VM tests. The `Evaluate Nix checks` CI job and `nix run .#deploy` both do this. Budget accordingly.
+`nix flake check` without `--no-build` builds all 49 checks including the VM tests. The `Evaluate Nix checks` CI job and `nix run .#deploy` both do this. Budget accordingly.
 
 ## Run the repository policy scripts
 
@@ -102,7 +102,7 @@ bash scripts/sops-recovery-drill.sh --all        # non-decrypting recovery drill
 
 `scripts/check-public-endpoints.sh` sends real HTTPS requests to the public hostnames in `docs/public-endpoints.json`. Run it only from a machine you are happy to see in your edge logs.
 
-> **Warning: do not run `scripts/cachix-hygiene.sh` locally.** On `main` it executes `nix store gc` because of unescaped backticks in two `echo` strings. See [Known gaps](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc).
+> **Note:** `scripts/cachix-hygiene.sh` is report-only. An earlier defect made it run `nix store gc`; merged [#990](https://github.com/aljam/nixlab/pull/990) fixed it ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)).
 
 ## Access you need for operations
 
@@ -111,7 +111,7 @@ bash scripts/sops-recovery-drill.sh --all        # non-decrypting recovery drill
 | Read the repo, build, run checks | None beyond Nix and GitHub read access |
 | Edit secrets | An age identity listed in `.sops.yaml` for that file. The operator recipient is an SSH-derived age key. See [Secrets](SECRETS.md) |
 | Deploy to `r820`, `r730`, `r730xd` | The deploy SSH private key (`NIXLAB_DEPLOY_KEY` or `~/.ssh/nixlab_deploy`). It is restricted by a forced command. See [Deployment](DEPLOYMENT.md) |
-| Administer a host | SSH key for a user in `wheel` (the `aljam` user; `pervitiner` on `r730`). Root SSH login is disabled |
+| Administer a host | SSH key for a user in `wheel` (the `aljam` user). Root SSH login is disabled |
 | Push to Cachix | `CACHIX_AUTH_TOKEN`, held as a GitHub Actions secret |
 | Change pfSense, HAProxy or DNS | Outside this repository. No configuration for them is stored here |
 

@@ -41,11 +41,11 @@ Key fact: every Restic repository is on the host it protects. Nothing is copied 
 
 Retention for every job is the module default: 7 daily, 4 weekly and 6 monthly snapshots, with prune after backup. Source: [Modules](MODULES.md#modulesfeaturesrestic-backup). `r730xd` details are in [`hosts/r730xd.md`](hosts/r730xd.md#backups).
 
-`r730` has no Restic job. Its ZFS pool is the only protection for Inkling data, and Sanoid does not snapshot that pool ([KG-03](KNOWN-GAPS.md#kg-03-sanoid-datasets-are-hard-coded-to-mediapool)).
+`r730` has no Restic job. Its ZFS pool is the only protection for the inference model data. Sanoid snapshots `r730pool/root`, `r730pool/nix` and `r730pool/home`.
 
 ## ZFS snapshots with Sanoid
 
-`sanoid.nix` runs the snapshot check every 15 minutes and applies one template, `storage`: 24 hourly, 7 daily, 4 weekly and 3 monthly snapshots, no yearly, with autosnap and autoprune. Its dataset list is `mediapool/media` and `mediapool/root`, recursive, and is hard-coded. An assertion fails the build if Sanoid is disabled or if those datasets do not use the template. The module is imported through `storage-node`, which `r730` and `r730xd` use. `r730`'s pool is named `r730pool`, so Sanoid has nothing to protect there unless a `mediapool` pool exists that the repository does not describe ([KG-03](KNOWN-GAPS.md#kg-03-sanoid-datasets-are-hard-coded-to-mediapool)). The earlier statement that Sanoid provides replication was wrong: the module defines snapshots and pruning only.
+`sanoid.nix` runs the snapshot check every 15 minutes and applies one template, `storage`: 24 hourly, 7 daily, 4 weekly and 3 monthly snapshots, no yearly, with autosnap and autoprune. The dataset list is the per-host option `modules.features.sanoid.datasets`: `r730pool/root`, `r730pool/nix` and `r730pool/home` on `r730`, and `mediapool/root` and `mediapool/media` on `r730xd`, all recursive. An assertion fails the build if Sanoid is disabled or if those datasets do not use the template. The module is imported through `storage-node`, which `r730` and `r730xd` use. The earlier statement that Sanoid provides replication was wrong: the module defines snapshots and pruning only.
 
 Read-only checks on a host that runs it:
 
@@ -80,7 +80,7 @@ The repository password is the SOPS secret `restic-backup-password` from `secret
 ## What is not backed up
 
 - Jellyfin, the Servarr applications, Grafana, Loki, Prometheus and Alertmanager state on `r730xd`. They have restore drills but no Restic job. The media itself is on ZFS only.
-- `r730` data, including model files for Inkling.
+- `r730` data, including inference model files.
 - Anything outside the paths in the table.
 - Nothing is off-site.
 
@@ -120,6 +120,4 @@ For PostgreSQL, restore from the custom-format `pg_dump` archive rather than a l
 | Gap | Reference |
 |---|---|
 | All repositories are on the protected host | [KG-04](KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect) |
-| Sanoid targets `mediapool`, `r730` has `r730pool` | [KG-03](KNOWN-GAPS.md#kg-03-sanoid-datasets-are-hard-coded-to-mediapool) |
 | No inventory or schedule of secret rotation, including the Restic password | [KG-08](KNOWN-GAPS.md#kg-08-no-secret-rotation-schedule-or-inventory-of-record) |
-| SMART covers one of 24 disks on `r730xd` | [KG-07](KNOWN-GAPS.md#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) |

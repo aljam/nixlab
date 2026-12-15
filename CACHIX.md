@@ -49,7 +49,7 @@ Only the `aljam` cache is written by CI. The token comes from the GitHub secret 
 | `ci.yml` | Push to `main`, manual run | Push | `build-hosts` builds `nixosConfigurations.<host>.config.system.build.toplevel` for all five hosts (`navi`, `oryx`, `r820`, `r730`, `r730xd`) and pushes the full closure with `nix path-info --recursive "$BUILD_PATH" \| cachix push aljam` |
 | `cache-warm.yml` | Manual only | Push | Same build and push for all five hosts. Use before a fleet rollout or after a large `flake.lock` update |
 | `vm-tests.yml` | Nightly 04:00 UTC, manual | Authenticated | Builds `monitoring-health`, `firewall-isolation`, `admin-isolation` |
-| `cachix-hygiene.yml` | Manual only | Read only (`cachix use`) | Intended as report only, but the script runs `nix store gc` on the runner ([KG-02](docs/KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)); see [`docs/cachix-hygiene.md`](docs/cachix-hygiene.md) |
+| `cachix-hygiene.yml` | Manual only | Read only (`cachix use`) | Report only; an earlier defect that ran `nix store gc` is fixed ([KG-02](docs/KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)); see [`docs/cachix-hygiene.md`](docs/cachix-hygiene.md) |
 | `security.yml` job `nix` | PR, push, weekly | None | Uses the Determinate installer without Cachix, so `nix flake check` there builds every check from the public caches only |
 
 Policy statement in the previous version of this page: only complete system closures are pushed, never check results or development shells. The workflows implement that for the explicit `cachix push` steps. They also use `cachix/cachix-action` with `useDaemon: false` and no `skipPush`, and the action's documented behaviour in that mode is to push paths added to the store during the job when a token is present. Open question: confirm from a job log whether `nix flake check` outputs and VM-test closures also reach `aljam` on push and nightly runs. If they do, the closure-only policy is not what the cache contains.
@@ -173,14 +173,14 @@ Rerun with `switch` in place of `build` to apply. Confirm the URL and key agains
 | Hosts compile what CI built | Cache miss | [Cache misses](#cache-misses) |
 | `build-hosts` fails for one host | Host evaluation or build error | Run `nix build .#nixosConfigurations.<host>.config.system.build.toplevel` locally and read the trace ([Troubleshooting](docs/TROUBLESHOOTING.md#build-failures)) |
 | Cache keeps growing | Extra paths pushed by the action's post step, or many closures | Inspect workflow logs for pushes. Retention and size limits are Cachix settings outside the repository |
-| `scripts/cachix-hygiene.sh` deletes store paths on the runner | A backtick in an `echo` string runs `nix store gc` as a command substitution | Known defect, [KG-02](docs/KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc). Do not run the script on a machine whose store you care about until fixed |
+| `scripts/cachix-hygiene.sh` deleted store paths on the runner | A backtick in an `echo` string runs `nix store gc` as a command substitution | Fixed by [#990](https://github.com/aljam/nixlab/pull/990), [KG-02](docs/KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc) |
 
 ## Observations
 
 | Observation | Reference |
 |---|---|
 | The earlier page named the cache `nixlab`, said pushes build only `navi`, and asked for a `host` input. The workflows use `aljam`, build all five hosts on push to `main`, and have no `host` input | Corrected here |
-| `cachix-hygiene.sh` runs `nix store gc` through a backtick in its report text | [KG-02](docs/KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc) |
+| `cachix-hygiene.sh` ran `nix store gc` through a backtick in its report text (fixed) | [KG-02](docs/KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc) |
 | The `security.yml` flake check is not backed by Cachix | [Testing and CI](docs/TESTING-AND-CI.md#github-workflows) |
 | Host lists in `ci.yml`, `cache-warm.yml` and `cachix-hygiene.yml` are hard-coded | [KG-28](docs/KNOWN-GAPS.md#kg-28-hard-coded-host-lists) |
 | Cache size, retention and signing-key custody are not documented | Open question |

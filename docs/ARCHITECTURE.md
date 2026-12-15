@@ -38,7 +38,7 @@ flowchart LR
   subgraph LAN["LAN /24"]
     R730XD["r730xd<br/>apps, Prometheus, Grafana, Loki"]
     R820["r820<br/>PostgreSQL, libvirt"]
-    R730["r730<br/>ZFS, Inkling GPU"]
+    R730["r730<br/>ZFS, Qwen4 GPU"]
     NAVI[navi]
     ORYX[oryx]
   end
@@ -55,7 +55,7 @@ flowchart LR
   TS -.->|scrape 9100| R730XD
   NAVI -->|CIFS| NAS
   ORYX -->|CIFS| NAS
-  PF -->|inkling 8002, gateway source only| R730
+  PF -->|qwen4 8003, gateway source only| R730
 ```
 
 ## Core technologies
@@ -65,7 +65,7 @@ flowchart LR
 | NixOS (nixos-unstable) | Operating system for all five hosts | `flake.nix` input `nixpkgs` |
 | Flakes | Single entry point, pinned inputs, apps, checks | `flake.nix`, `flake.lock` |
 | sops-nix, SOPS, age | Secrets at rest and decryption at activation | `.sops.yaml`, `secrets/`, `modules/features/sops.nix` |
-| Home Manager, Plasma Manager | User environments for `aljam` (all hosts) and `pervitiner` (`r730`) | `users/` |
+| Home Manager, Plasma Manager | User environment for `aljam` (all hosts) | `users/` |
 | disko | Declarative partitioning and ZFS pools on `r730` and `r730xd` | `hosts/r730*/disko-config.nix` |
 | Prometheus, Alertmanager, Grafana, Loki, Alloy, ntfy | Monitoring, alerting and logs | `modules/features/prometheus-*.nix`, `loki.nix`, `log-agent.nix`, `grafana/` |
 | Restic, Sanoid, ZFS | Backups and snapshots | `restic-backup.nix`, `sanoid.nix`, `zfs-base.nix` |
@@ -81,14 +81,13 @@ There is no Colmena, deploy-rs, devShell, overlay output or NixOS module output 
 | Path | Purpose |
 |---|---|
 | `flake.nix` | Inputs, the `mkHost` helper, `nixosConfigurations`, `apps` (`deploy`, `deploy-plan`), `packages` (two VM tests and the installer ISO), `checks` (50), `formatter` |
-| `flake.lock` | Pinned inputs. Currently missing the `pulsemeeter` pin ([KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin)) |
+| `flake.lock` | Pinned inputs |
 | `hosts/<host>/` | Host-specific configuration: `configuration.nix`, `hardware-configuration.nix`, `disko-config.nix` (servers with ZFS), `gaming.nix` (desktops), `stickers/` (`r730xd`) |
 | `modules/roles/` | Host archetypes: `common.nix` (all hosts), `server-core.nix`, `desktop-node.nix`, `media-node.nix`, `storage-node.nix` |
 | `modules/features/` | 80 entries: one concern per file or directory. Options live under `modules.features.<name>`, `roles.*`, `networking.*` and `services.nixlab.*` |
 | `modules/installer/` | The recovery installer image (`packages.x86_64-linux.installer-iso`). Not imported by any host |
 | `modules/hardware/` | `dell-poweredge.nix` (IPMI fan control), `navi-desktop.nix`, `system76-laptop.nix` |
 | `users/aljam/` | The administrator account: NixOS side `nixos.nix`, Home Manager side `home.nix`, `home-gui.nix`, `modules/` |
-| `users/pervitiner/` | Second account, imported by `r730` only |
 | `secrets/` | SOPS-encrypted YAML files plus `deploy_authorized_key.pub` and `radio.yaml.example`. Never read or print these |
 | `.sops.yaml` | SOPS recipients and per-file creation rules |
 | `tests/` | NixOS VM tests, evaluation checks, fixtures. See [Testing and CI](TESTING-AND-CI.md) |

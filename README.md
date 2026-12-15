@@ -18,7 +18,7 @@ Nixlab is a single Nix flake that defines five NixOS machines: two desktops and 
 | `navi` | Desktop workstation (AMD GPU, Hyprland, gaming) | [`docs/hosts/navi.md`](docs/hosts/navi.md) |
 | `oryx` | System76 laptop (NVIDIA PRIME, Hyprland, gaming) | [`docs/hosts/oryx.md`](docs/hosts/oryx.md) |
 | `r820` | PostgreSQL and libvirt server | [`docs/hosts/r820.md`](docs/hosts/r820.md) |
-| `r730` | ZFS and GPU inference server (Inkling on two Tesla P40s) | [`docs/hosts/r730.md`](docs/hosts/r730.md) |
+| `r730` | ZFS and GPU inference server (Qwen4 on two Tesla P40s) | [`docs/hosts/r730.md`](docs/hosts/r730.md) |
 | `r730xd` | Media, applications, monitoring and backup server | [`docs/hosts/r730xd.md`](docs/hosts/r730xd.md) |
 
 Public traffic reaches the servers only through an HAProxy instance on the pfSense gateway, which is outside this repository. See [Networking](docs/NETWORKING.md).

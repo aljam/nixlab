@@ -23,7 +23,7 @@ State described: `main` at `abb49ec`, from static reading. Nix is not run in the
 |---|---|---|---|
 | Format | `nix fmt` (`nixfmt-tree`) | `ci.yml` job `format` | Nix files are formatted |
 | Evaluation | `nix flake check --no-build`, host `drvPath` evaluation | `ci.yml` job `nix-check` | The flake and every host configuration evaluate, including all NixOS assertions |
-| Checks | `checks.x86_64-linux.*`, 51 derivations | `nix flake check` in `security.yml` and in `deploy`/`deploy-plan` | Policy, exposure, monitoring wiring, restore drills, VM behaviour |
+| Checks | `checks.x86_64-linux.*`, 49 derivations | `nix flake check` in `security.yml` and in `deploy`/`deploy-plan` | Policy, exposure, monitoring wiring, restore drills, VM behaviour |
 | Host builds | `nixosConfigurations.<host>.config.system.build.toplevel` | `ci.yml` job `build-hosts` on push to `main` and manual runs | All five hosts build and their closures reach the cache |
 | Nightly VM tests | Three attributes | `vm-tests.yml` | Firewall isolation, admin isolation, monitoring health |
 | Repository security | Python scripts, Gitleaks, Trivy, OSV | `security.yml` and others | SOPS policy, pinned actions, secrets in history, image and dependency vulnerabilities |
@@ -40,7 +40,7 @@ nix fmt
 # Fast evaluation only: no checks are built
 nix flake check --no-build --print-build-logs
 
-# Everything, exactly like the security workflow. Builds all 48 checks including VM tests
+# Everything, exactly like the security workflow. Builds all 49 checks including VM tests
 nix flake check --show-trace
 
 # One check, with the build log
@@ -108,7 +108,6 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 | `backup-assurance` | Eval | Backup freshness metrics, alerts and dashboard metrics exist |
 | `disk-health` | Eval | Hosts that enable `disk-health` export SMART and pool metrics |
 | `storage-capacity` | VM | Prometheus capacity alert rules fire on synthetic data |
-| `upstream-network` | VM | Prometheus rules for upstream DNS and DHCP behave on synthetic metrics. The production exporters that would feed them do not exist ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)) |
 | `deployment-freshness` | VM | The drift metrics timer writes freshness data |
 | `drift-detection` | VM | The drift collector notices a stopped service |
 | `nix-gc-policy`, `nix-gc-observability` | VM | Garbage-collection retention policy and metrics |
@@ -158,7 +157,7 @@ All workflows use `ubuntu-latest`. Third-party actions are pinned to full commit
 | Workflow | Trigger | Jobs and gates | Blocks merge? |
 |---|---|---|---|
 | `ci.yml` | PR, push to `main`, manual | `changes` (path filter); `format` (`nix fmt -- --ci`, `continue-on-error: true`); `nix-check` (`nix flake check --no-build`, then evaluates every host `drvPath`; skipped on PRs that touch no Nix-related path); `select-hosts`; `build-hosts` (push and manual only, matrix over the selected hosts, pushes closures to `aljam`); `summary` | Unknown. Branch protection is not visible. `format` is advisory because of `continue-on-error` ([KG-32](KNOWN-GAPS.md#kg-32-ci-gates-are-partly-advisory)) |
-| `security.yml` | PR, push to `main`, weekly (Mon 03:23) | `gitleaks`; `security-invariants` (pinned actions, SSH key comments, explicit SOPS rules, recipients, file consistency, usage, host authorisation, `check-security-invariants.py`); `sops-recovery-drill` (`--all`, keyless); `nix` named "Evaluate Nix checks" (`nix flake check --show-trace`, builds all 48 checks) | Unknown. The job name "Evaluate Nix checks" is the one PR #932 says the `Protect main` ruleset requires. Unverified |
+| `security.yml` | PR, push to `main`, weekly (Mon 03:23) | `gitleaks`; `security-invariants` (pinned actions, SSH key comments, explicit SOPS rules, recipients, file consistency, usage, host authorisation, `check-security-invariants.py`); `sops-recovery-drill` (`--all`, keyless); `nix` named "Evaluate Nix checks" (`nix flake check --show-trace`, builds all 49 checks) | Unknown. The job name "Evaluate Nix checks" is the one PR #932 says the `Protect main` ruleset requires. Unverified |
 | `vm-tests.yml` | Nightly 04:00 UTC, manual | Matrix: `checks.x86_64-linux.monitoring-health`, `packages.x86_64-linux.firewall-isolation`, `packages.x86_64-linux.admin-isolation`. 45-minute timeout, `fail-fast: false` | No. Runs after merge |
 | `cache-warm.yml` | Manual | Builds and pushes all five host closures | No |
 | `cachix-hygiene.yml` | Manual | Builds closures and runs `scripts/cachix-hygiene.sh` ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)) | No |
@@ -167,7 +166,7 @@ All workflows use `ubuntu-latest`. Third-party actions are pinned to full commit
 | `dependency-triage.yml` | Weekly (Mon 06:00), manual | OSV scan with artifact; triage-template validation; credential-like content scan of triage records | No |
 | `vulnerability-scanning.yml` | PR and push touching `flake.lock` or the workflow, weekly (Mon 04:17), manual | Reusable OSV scanner, `fail-on-vuln: true` | Probably only on lock changes |
 | `updates.yml` | Weekly (Mon 09:00), manual | `nix flake update`, push `chore/flake-update`, open a PR with `GITHUB_TOKEN` | No ([Updates](UPDATES.md)) |
-| `flakehub-publish-rolling.yml` | Push to `main` | Publishes `aljam/nixlab` to FlakeHub, public, rolling, with output paths | No. Fails while `flake.lock` lacks `pulsemeeter` ([KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin)) |
+| `flakehub-publish-rolling.yml` | Push to `main` | Publishes `aljam/nixlab` to FlakeHub, public, rolling, with output paths | No |
 
 `ci.yml` and `security.yml` both start on every pull request. The `nix` job in `security.yml` does not use Cachix, so every run rebuilds all VM tests from the public caches and takes much longer than the evaluation-only job in `ci.yml`.
 
@@ -198,13 +197,13 @@ What no workflow validates, so reviewers have to:
 | Pull requests never build a host | A PR can evaluate cleanly and still fail to build, for example a package that does not compile. `build-hosts` runs only after merge. The nightly upgrade pulls the tip of `main` without waiting for `build-hosts`, so the first real build of a broken commit can happen on the hosts at 04:00 (a failed build leaves the host on its current generation) |
 | Nothing deploys to a real host | Activation, service start order, secret decryption with real keys and hardware interaction (GPUs, IPMI fans, ZFS) are untested. VM tests approximate service logic only |
 | Several checks pass vacuously | `restic-replication` runs against a module enabled nowhere. Other checks only inspect hosts that enable a feature ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
-| Modules that no host imports | `pgadmin` and `restic-replication` ([KG-29](KNOWN-GAPS.md#kg-29-orphan-modules-and-unregistered-tests)). Merged pull requests already removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring` and `reboot-required` |
-| Alert rules are checked for syntax and wiring, not for real metrics | The upstream DNS and DHCP alerts reference metrics nothing produces ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)). `NixOSRevisionDrift` cannot fire because `expectedRevision` is empty |
+| Modules that no host imports | `restic-replication` ([KG-29](KNOWN-GAPS.md#kg-29-orphan-modules-and-unregistered-tests)). Merged pull requests already removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring` and `reboot-required` |
+| Alert rules are checked for syntax and wiring, not for real metrics | `NixOSRevisionDrift` cannot fire because `expectedRevision` is empty |
 | `docs/` links and anchors are not checked | No workflow validates Markdown links. See [`audits/documentation-links.md`](audits/documentation-links.md) |
 | Public-endpoint expectations and Prometheus differ | The inventory allows 401 and 302 while the blackbox module accepts only 200 ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) |
 | Container images are mutable and are scanned weekly only | A `:latest` update between scans reaches hosts unreviewed ([KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags)) |
 | Branch protection and required checks are invisible | The repository cannot prove that any workflow blocks a merge ([KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root)) |
-| Desktop and GPU behaviour | `navi` and `oryx` have no VM tests. The `inkling-inference` GPU path is untested according to PR [#925](https://github.com/aljam/nixlab/pull/925) |
+| Desktop and GPU behaviour | `navi` and `oryx` have no VM tests. The `inkling-inference` GPU path was untested in [#925](https://github.com/aljam/nixlab/pull/925), and Inkling is disabled on `r730` now |
 
 ## Add a test
 

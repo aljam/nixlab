@@ -1,27 +1,45 @@
 #!/usr/bin/env python3
-"""Single source of truth for the repository's SOPS recipient policy."""
+"""Read the repository's SOPS host policy from the Nix module.
+
+The Nix allowlist in ``modules/features/sops.nix`` is the source of truth for
+which hosts may decrypt each secret file. This script exposes that policy to
+the Python checks without keeping a second copy in sync by hand.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import pathlib
+import re
 
-POLICY = {
-    "secrets/common.yaml": {"aljam", "navi", "oryx", "r730", "r730xd", "r820"},
-    "secrets/backups.yaml": {"aljam", "navi", "oryx", "r730xd", "r820"},
-    "secrets/nas.yaml": {"aljam", "navi", "oryx"},
-    "secrets/matrix.yaml": {"aljam", "r730xd", "r820"},
-    "secrets/vaultwarden.yaml": {"aljam", "r730xd", "r820"},
-    "secrets/monitoring.yaml": {"aljam", "r730", "r730xd", "r820"},
-    "secrets/media.yaml": {"aljam", "r730xd"},
-    "secrets/acme.yaml": {"aljam", "r820"},
-    "secrets/radio.yaml": {"aljam", "r730xd"},
-    "secrets/peertube.yaml": {"aljam", "r730xd"},
-    "secrets/forgejo.yaml": {"aljam", "r820"},
-    "secrets/kanidm.yaml": {"aljam", "r820"},
-    "secrets/sso.yaml": {"aljam", "r730xd", "r820"},
-    "secrets/ups.yaml": {"aljam", "r730", "r730xd", "r820"},
-}
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SOPS_MODULE = ROOT / "modules" / "features" / "sops.nix"
+OPERATOR = "aljam"
+
+
+def load_policy() -> dict[str, set[str]]:
+    text = SOPS_MODULE.read_text(encoding="utf-8")
+    pattern = re.compile(
+        r'"(?P<path>secrets/[A-Za-z0-9_./-]+\.yaml)"\s*=\s*\['
+        r"(?P<hosts>.*?)"
+        r"\];",
+        re.DOTALL,
+    )
+
+    policy: dict[str, set[str]] = {}
+
+    for match in pattern.finditer(text):
+        hosts = set(re.findall(r'"([A-Za-z0-9_-]+)"', match.group("hosts")))
+        policy[match.group("path")] = hosts | {OPERATOR}
+
+    if not policy:
+        raise SystemExit(f"error: no SOPS policy entries found in {SOPS_MODULE}")
+
+    return policy
+
+
+POLICY = load_policy()
 
 
 def files_for_host(host: str) -> list[str]:

@@ -95,6 +95,8 @@ in
 
     services.oauth2-proxy = {
       enable = true;
+      # Return X-Auth-Request-* headers from /oauth2/auth, so nginx can pass the username on.
+      setXauthrequest = true;
       provider = "oidc";
       clientID = "oauth2_proxy";
       oidcIssuerUrl = "https://${kanidm}/oauth2/openid/oauth2_proxy";
@@ -151,16 +153,55 @@ in
               "/" = {
                 inherit proxyPass;
                 proxyWebsockets = true;
-                extraConfig = httpsHeaders;
+                extraConfig =
+                  httpsHeaders
+                  # Pass the Kanidm username to autobrr's forward authentication. Setting the
+                  # header replaces any copy the client sent.
+                  + lib.optionalString (name == "autobrr") ''
+                    auth_request_set $preferred_username $upstream_http_x_auth_request_preferred_username;
+                    proxy_set_header X-Forwarded-User $preferred_username;
+                  '';
               };
               # The module sends people to sign in with rd=$scheme://...; use https.
               "@redirectToAuth2ProxyLogin".return =
                 lib.mkForce "307 https://${portal}/oauth2/start?rd=https://$host$request_uri";
             }
-            // lib.optionalAttrs (name != cfg.portal && name != "qb") {
+            // lib.optionalAttrs (name != cfg.portal && name != "qb" && name != "autobrr") {
               "/api" = {
                 inherit proxyPass;
                 extraConfig = "auth_request off;\n" + httpsHeaders;
+              };
+            }
+            // lib.optionalAttrs (name == "autobrr") {
+              # autobrr's own API lives under /api and needs the username too, so unlike the
+              # other apps /api stays behind Kanidm. Requests with an autobrr API key skip
+              # sign-in instead (autobrr checks the key itself).
+              "/api" = {
+                inherit proxyPass;
+                extraConfig = ''
+                  auth_request /autobrr-api-auth;
+                ''
+                + httpsHeaders
+                + ''
+                  auth_request_set $preferred_username $upstream_http_x_auth_request_preferred_username;
+                  proxy_set_header X-Forwarded-User $preferred_username;
+                '';
+              };
+              "= /autobrr-api-auth" = {
+                extraConfig = ''
+                  internal;
+                  if ($http_x_api_token != "") {
+                    return 204;
+                  }
+                  if ($arg_apikey != "") {
+                    return 204;
+                  }
+                  proxy_pass http://127.0.0.1:4180/oauth2/auth?allowed_groups=arr_users%40${kanidm};
+                  proxy_pass_request_body off;
+                  proxy_set_header Content-Length "";
+                  proxy_set_header X-Scheme https;
+                  proxy_set_header X-Forwarded-Proto https;
+                '';
               };
             };
           # oauth2-proxy's callback sets large cookies (ID and refresh tokens),

@@ -29,21 +29,21 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 |---|---|---|---|---|---|---|
 | 1 | [KG-26](#kg-26-github-compromise-equals-fleet-root) | Write access to `main` is root on every host within a day | High | Possible | L | Merged [#932](https://github.com/aljam/nixlab/pull/932) adds auto-merge of lock updates |
 | 2 | [KG-04](#kg-04-all-restic-repositories-are-local-to-the-host-they-protect) | Every Restic repository sits on the host it protects | High | Certain | M | none open. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired the disabled replication scripts only |
-| 3 | [KG-02](#kg-02-cachix-hygienesh-runs-nix-store-gc) | The "report-only" script runs `nix store gc` | High | Certain | S | none |
-| 4 | [KG-01](#kg-01-flakelock-is-missing-the-pulsemeeter-pin) | `flake.lock` lacks one declared input | Medium | Certain | S | [#917](https://github.com/aljam/nixlab/pull/917) closed, not merged |
+| 3 | [KG-02](#kg-02-cachix-hygienesh-runs-nix-store-gc) | Resolved: the script no longer runs `nix store gc` | High | Certain | S | none |
+| 4 | [KG-01](#kg-01-flakelock-is-missing-the-pulsemeeter-pin) | Resolved: `pulsemeeter` is locked in `flake.lock` | Medium | Certain | S | none |
 | 5 | [KG-18](#kg-18-loki-is-unauthenticated-and-plaintext) | Loki is open and plaintext on the LAN | Medium | Certain | M | none |
 | 6 | [KG-20](#kg-20-alerts-that-cannot-fire) | Alerts that look protective cannot fire | Medium | Certain | M | Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#939](https://github.com/aljam/nixlab/pull/939) repaired and enabled the host-baseline alerts. [#937](https://github.com/aljam/nixlab/pull/937) removed the HAProxy dashboard only |
-| 7 | [KG-03](#kg-03-sanoid-datasets-are-hard-coded-to-mediapool) | Sanoid snapshots a pool that `r730` does not have | Medium | Unverified | S | none |
+| 7 | [KG-03](#kg-03-sanoid-datasets-are-hard-coded-to-mediapool) | Resolved: Sanoid datasets are set per host | Medium | Unverified | S | none |
 
 ### Medium
 
 | Rank | ID | Gap | Impact | Likelihood | Effort | Pending PR |
 |---|---|---|---|---|---|---|
 | 8 | [KG-09](#kg-09-sops-recipients-broader-than-declared-consumers) | Hosts can decrypt secret files they do not use | Medium | Certain | M | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the unused mail consumers |
-| 9 | [KG-22](#kg-22-ssh-reachable-from-any-source) | SSH is open to any source address | Medium | Certain | S | none |
-| 10 | [KG-25](#kg-25-mutable-container-image-tags) | Public containers pinned by digest; nothing proposes updates | Low | Certain | S | none |
-| 11 | [KG-24](#kg-24-public-homepage-without-authentication) | Homepage is public without authentication | Medium | Certain | S | none |
-| 12 | [KG-05](#kg-05-postgresql-tls-certificate-has-two-writers) | Two mechanisms write the PostgreSQL certificate | Medium | Unverified | M | none |
+| 9 | [KG-22](#kg-22-ssh-reachable-from-any-source) | Resolved: SSH is limited to the home LAN and Tailscale | Medium | Certain | S | none |
+| 10 | [KG-25](#kg-25-mutable-container-image-tags) | Public containers pinned by digest; Renovate proposes digest updates | Low | Certain | S | none |
+| 11 | [KG-24](#kg-24-public-homepage-without-authentication) | Resolved: Homepage is behind Kanidm forward auth | Medium | Certain | S | none |
+| 12 | [KG-05](#kg-05-postgresql-tls-certificate-has-two-writers) | Resolved: the timer only creates a bootstrap certificate when none exists | Medium | Unverified | M | none |
 | 13 | [KG-32](#kg-32-ci-gates-are-partly-advisory) | The format job is advisory and PRs never build a host | Medium | Certain | S | none |
 | 14 | [KG-27](#kg-27-deploy-tooling-gaps) | Deploy host arguments are unvalidated and first installation is undocumented | Medium | Certain | S | none open. Merged [#918](https://github.com/aljam/nixlab/pull/918) and [#926](https://github.com/aljam/nixlab/pull/926) share the preflight and remove the broken `deploy-status` app |
 | 15 | [KG-08](#kg-08-no-secret-rotation-schedule-or-inventory-of-record) | No rotation schedule or inventory | Medium | Certain | M | none |
@@ -52,9 +52,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 18 | [KG-34](#kg-34-gateway-configuration-is-outside-the-repository) | pfSense, HAProxy and DNS are not in the repository | Medium | Certain | L | none |
 | 19 | [KG-38](#kg-38-desktop-disks-are-not-encrypted) | Desktop disks and swap are not encrypted | Medium | Certain | L | none |
 | 20 | [KG-23](#kg-23-tailscale-policy-is-undocumented) | Tailscale ACLs and subnet routes are undocumented | Medium | Certain | M | none |
-| 21 | [KG-33](#kg-33-pervitiner-has-wheel-but-no-password) | `pervitiner` is in `wheel` without a password | Medium | Unverified | S | none |
+| 21 | [KG-33](#kg-33-pervitiner-has-wheel-but-no-password) | Resolved: the `pervitiner` account was removed | Medium | Unverified | S | none |
 | 22 | [KG-30](#kg-30-coverage-limits) | Several checks pass without checking anything | Medium | Certain | M | Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`. Merged [#915](https://github.com/aljam/nixlab/pull/915) added the Loki rule check |
-| 23 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | SMART metrics cover one of 24 disks | Medium | Certain | S | none |
+| 23 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | Resolved: SMART devices are auto-discovered | Medium | Certain | S | none |
 | 24 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Recyclarr is imported, disabled and empty | Low | Certain | S | none |
 | 25 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Desktop kernel cache is not configured | Low | Unverified | S | none |
 | 26 | [KG-36](#kg-36-blackbox-probes-accept-only-http-200) | Probes accept only 200, inventory allows 401 and 302 | Medium | Possible | S | none |
@@ -66,10 +66,10 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 27 | [KG-11](#kg-11-restartunits-names-that-may-not-match-actual-units) | `restartUnits` names may not match real units | Low | Unverified | S | none |
 | 28 | [KG-35](#kg-35-allow-listed-root-secrets-without-declarations) | Allow-listed root secrets without declarations | Low | Certain | S | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the mail entries |
 | 29 | [KG-21](#kg-21-private-addresses-in-documentation) | Private addresses in documentation | Low | Certain | S | none |
-| 30 | [KG-39](#kg-39-hyprland-idle-lock-is-not-enabled) | Hyprland has no idle lock: the config sits in an unreferenced module | Low | Certain | S | none |
+| 30 | [KG-39](#kg-39-hyprland-idle-lock-is-not-enabled) | Resolved: `hypridle` and `hyprlock` are enabled in the desktop Hyprland module | Low | Certain | S | none |
 | 31 | [KG-13](#kg-13-sops-policy-is-defined-in-three-places) | SOPS policy lives in three places | Low | Certain | M | none |
-| 32 | [KG-29](#kg-29-orphan-modules-and-unregistered-tests) | Orphan modules and unregistered tests | Low | Certain | M | Open [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`. Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#940](https://github.com/aljam/nixlab/pull/940) repaired, enabled and registered `host-baseline`. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937), [#938](https://github.com/aljam/nixlab/pull/938) removed others |
-| 33 | [KG-15](#kg-15-ten-placeholder-runbooks) | Ten runbooks are placeholders | Low | Certain | M | none |
+| 32 | [KG-29](#kg-29-orphan-modules-and-unregistered-tests) | Orphan modules and unregistered tests | Low | Certain | M | Merged [#935](https://github.com/aljam/nixlab/pull/935) removed `pgadmin`. Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#940](https://github.com/aljam/nixlab/pull/940) repaired, enabled and registered `host-baseline`. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937), [#938](https://github.com/aljam/nixlab/pull/938) removed others |
+| 33 | [KG-15](#kg-15-ten-placeholder-runbooks) | One placeholder remains: `runbooks/README.md` | Low | Certain | M | none |
 | 34 | [KG-10](#kg-10-two-power-managers-on-oryx) | Two power managers on `oryx` | Low | Unverified | S | none |
 | 35 | [KG-12](#kg-12-hard-coded-addresses-in-modules) | Literal addresses outside `networking.fleet` | Low | Certain | S | none |
 | 36 | [KG-28](#kg-28-hard-coded-host-lists) | Host lists repeated in code | Low | Certain | M | none |
@@ -79,20 +79,20 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-01 `flake.lock` is missing the `pulsemeeter` pin
 
-- Evidence: `flake.nix` declares a `pulsemeeter` input that `flake.lock` does not contain. `flakehub-publish-rolling.yml` runs on every push to `main` and fails because of it.
-- Impact: any evaluation that needs the input has to resolve and lock it, which rewrites `flake.lock` and cannot be reproduced from the committed lock. A reproducible, reviewed lock is the premise of the update process ([Updates](UPDATES.md#review-a-lock-file-update)).
-- Pending: [#917](https://github.com/aljam/nixlab/pull/917) locked it and was closed without merging.
-- Recommendation: lock the input in a dedicated pull request and review the pin. Do not mix it with a general lock update.
+- Status: resolved on `main`. `pulsemeeter` is in the `flake.lock` root inputs. Kept so that links to this identifier still work.
+- Former evidence: `flake.nix` declared a `pulsemeeter` input that `flake.lock` did not contain. [#917](https://github.com/aljam/nixlab/pull/917) locked it and was closed without merging.
 
 ### KG-02 `cachix-hygiene.sh` runs `nix store gc`
 
-- Evidence: `scripts/cachix-hygiene.sh` states in a comment that it never deletes store paths. Two `echo` strings contain backticks inside double quotes. The shell treats the backticks as command substitution, so `nix store gc` is executed whenever the report is written, and the second pair runs `cachix-hygiene/unreferenced-local-paths.txt` as a command. [`cachix-hygiene.md`](cachix-hygiene.md) calls the workflow report-only.
+- Status: resolved on `main` by merged [#990](https://github.com/aljam/nixlab/pull/990), which escaped the backticks ([review](code-reviews/kg-02-cachix-hygiene-gc.md)). Kept so that links to this identifier still work.
+- Former evidence: `scripts/cachix-hygiene.sh` states in a comment that it never deletes store paths. Two `echo` strings contain backticks inside double quotes. The shell treats the backticks as command substitution, so `nix store gc` is executed whenever the report is written, and the second pair runs `cachix-hygiene/unreferenced-local-paths.txt` as a command. [`cachix-hygiene.md`](cachix-hygiene.md) calls the workflow report-only.
 - Impact: garbage-collects the Nix store of whichever machine runs it. On a CI runner this is harmless. On a workstation or host it deletes unreferenced paths. The workflow `cachix-hygiene.yml` runs it on a GitHub-hosted runner by manual dispatch.
 - Recommendation: replace the backticks with plain text or escape them. Until then, do not run the script on a machine whose store you care about.
 
 ### KG-03 Sanoid datasets are hard-coded to `mediapool`
 
-- Evidence: `modules/features/sanoid.nix` snapshots `mediapool/media` and `mediapool/root` by name. `hosts/r730/disko-config.nix` names the pool on `r730` `r730pool`, and `storage-node` imports Sanoid there.
+- Status: resolved on `main` by merged [#995](https://github.com/aljam/nixlab/pull/995). `modules.features.sanoid.datasets` is a per-host option; `r730` snapshots `r730pool/root`, `r730pool/nix` and `r730pool/home`, and `r730xd` snapshots `mediapool/root` and `mediapool/media` ([review](code-reviews/kg-03-sanoid-datasets.md)). Kept so that links to this identifier still work.
+- Former evidence: `modules/features/sanoid.nix` snapshots `mediapool/media` and `mediapool/root` by name. `hosts/r730/disko-config.nix` names the pool on `r730` `r730pool`, and `storage-node` imports Sanoid there.
 - Impact: unless a `mediapool` pool exists that the repository does not describe, `r730` has no ZFS snapshots. Open question: whether `r730` was meant to run Sanoid at all.
 - Recommendation: make the dataset list an option set per host, or remove Sanoid from `r730`. See [`hosts/r730.md`](hosts/r730.md#storage).
 
@@ -104,7 +104,8 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-05 PostgreSQL TLS certificate has two writers
 
-- Evidence: on `r820`, a timer can replace the PostgreSQL certificate with a self-signed one when the installed certificate is within 30 days of expiry. `scripts/deploy-postgres-cert.sh` installs the real pfSense certificate. Synapse connects with `sslmode = verify-full`, so a self-signed replacement breaks it ([`hosts/r820.md`](hosts/r820.md#tls-certificate)).
+- Status: resolved on `main` by merged [#996](https://github.com/aljam/nixlab/pull/996). `postgresql-tls-cert` exits without changes when `server.crt` and `server.key` both exist and are non-empty, so it never replaces a deployed certificate; `scripts/deploy-postgres-cert.sh` is the only writer for renewals ([review](code-reviews/kg-05-postgres-cert-ownership.md)). Kept so that links to this identifier still work.
+- Former evidence: on `r820`, a timer can replace the PostgreSQL certificate with a self-signed one when the installed certificate is within 30 days of expiry. `scripts/deploy-postgres-cert.sh` installs the real pfSense certificate. Synapse connects with `sslmode = verify-full`, so a self-signed replacement breaks it ([`hosts/r820.md`](hosts/r820.md#tls-certificate)).
 - Impact: Matrix stops connecting to its database until the certificate is reinstalled. The alerts `PostgreSQLTLSVerificationFailed` and `PostgreSQLCertificateExpiring*` exist.
 - Open question: whether renewal always happens before the 30-day window.
 - Recommendation: make one mechanism the writer, or have the timer fail loudly instead of replacing.
@@ -118,7 +119,8 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-07 SMART coverage is one of 24 disks on r730xd
 
-- Evidence: `modules.features.disk-health.devices` on `r730xd` lists one device. The host has 24 bays.
+- Status: resolved on `main` by merged [#994](https://github.com/aljam/nixlab/pull/994). `r730`, `r730xd` and `r820` set `modules.features.disk-health.autoDiscover = true`, which adds the devices found by `smartctl --scan-open` at runtime ([review](code-reviews/disk-health-auto-discovery.md)). Kept so that links to this identifier still work.
+- Former evidence: `modules.features.disk-health.devices` on `r730xd` lists one device. The host has 24 bays.
 - Impact: SMART alerts cannot see a failing disk outside that one. ZFS pool health is collected separately, which narrows but does not remove the gap ([Disk health](DISK-HEALTH.md)).
 - Recommendation: list every pool member, or detect devices automatically.
 
@@ -161,20 +163,20 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-14 Duplicated documentation and stale examples
 
-- `AGENTS.md` says to write findings to `docs/code-review.md`. The real file is [`CODE_REVIEW.md`](CODE_REVIEW.md). `AGENTS.md` was not edited.
-- [`sops-root-secrets.md`](sops-root-secrets.md) duplicates [`security/sops-root-owned-secrets.md`](security/sops-root-owned-secrets.md) and carries a placeholder table. Prefer the `security/` page.
+- `AGENTS.md` said to write findings to `docs/code-review.md`. The real file is [`CODE_REVIEW.md`](CODE_REVIEW.md). `AGENTS.md` now names `docs/CODE_REVIEW.md`.
+- `docs/sops-root-secrets.md` duplicated [`security/sops-root-owned-secrets.md`](security/sops-root-owned-secrets.md) with a placeholder table. It has been deleted.
 - [`RECOVERY.md`](RECOVERY.md) used `nix run .#vm -- --run sops-recovery`, which does not exist. Corrected here.
 - [`HOST-ONBOARDING.md`](HOST-ONBOARDING.md) used `--target-host root@r730xd`. Root SSH login is disabled. Corrected here.
 - [`UPDATES.md`](UPDATES.md) said unattended upgrades must not be enabled, referenced HAProxy on a NixOS host and claimed PR CI builds `navi`. Rewritten.
 - [`RUNBOOK.md`](RUNBOOK.md) and [`MONITORING.md`](MONITORING.md) refer to `nixlab-alert-test` and `nixlab-alert-resolve`, which no host installs. Annotated here.
 - [`AUTHENTICATION.md`](AUTHENTICATION.md) gave wrong ports for Autobrr and Homepage. Corrected here.
 - `docs/MAIL.md` described a mail server that was not enabled. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed it together with the `mail-node` and `ai-node` roles.
-- Recommendation: delete or merge the remaining duplicates and fix the `AGENTS.md` path.
+- Recommendation: none left from this list.
 
 ### KG-15 Ten placeholder runbooks
 
-- Evidence: ten files under `docs/runbooks/` contain only a `FULL_..._RUNBOOK` marker ([index](README.md#placeholders-and-known-problems)). The nix-gc alert rules link to `runbooks/nix-store-hygiene.md`.
-- Impact: an operator who follows an alert reaches an empty page. The alert-to-runbook mapping is in [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md).
+- Evidence: of the ten files that contained only a `FULL_..._RUNBOOK` marker, nine have since been written. Only `docs/runbooks/README.md` is still a placeholder (`FULL_RUNBOOK_INDEX`). The nix-gc alert rules link to `runbooks/nix-store-hygiene.md`, which now has content.
+- Impact: low. The runbook index is only a marker; the alert-to-runbook mapping is in [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md). The alert-to-runbook mapping is in [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md).
 - Recommendation: write them or delete the files and update links. [Troubleshooting](TROUBLESHOOTING.md) covers the same ground in the meantime.
 
 ### KG-16 Recyclarr is disabled and incomplete
@@ -203,7 +205,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-20 Alerts that cannot fire
 
-- The four upstream-network alerts (DNS unavailable, DNS latency, DHCP unavailable, DHCP pool) refer to metrics that no exporter on any host produces. The `upstream-network` VM test proves the rule logic on synthetic data only.
+- Resolved part: merged [#991](https://github.com/aljam/nixlab/pull/991) removed the four upstream-network alerts (DNS unavailable, DNS latency, DHCP unavailable, DHCP pool), which referred to metrics no exporter produced, and their VM test.
 - `NixOSRevisionDrift` needs `modules.features.drift-monitoring.expectedRevision`. It is empty on `r730xd`, so it cannot fire. It cannot work as designed: the expected revision is a build-time string and a configuration cannot contain its own commit. A failed nightly upgrade is covered instead by `SystemdUnitFailed`, which watches every unit on every host.
 - `deployment-freshness-rules.yml` (`DeploymentStale`, `DeploymentVeryStale`) was never in `prometheus-server.nix` `ruleFiles`, so neither alert could fire. They now load. The age metric exists only on `r730xd`, the one host that enables `drift-monitoring`.
 - Five more rules read metrics that nothing in the repository writes: `DeploymentRevisionUnknown` (`nixlab_system_revision`), `UnexpectedListeningSocket` (`nixlab_drift_unexpected_listeners`; the script writes `nixlab_drift_unexpected_tcp_ports` and `_udp_ports`), `FirewallRulesetChanged` (`nixlab_drift_firewall_changed`), `NftablesRulesetDrift` (`nixlab_nftables_ruleset_sha256`) and `ListeningTCPSocketsIncreased` (`nixlab_listening_tcp_sockets`). `CriticalServiceFailed` can only fire where `criticalUnits` is set, and `r730xd` sets none.
@@ -220,6 +222,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-22 SSH reachable from any source
 
+- Status: resolved on `main` by merged [#1191](https://github.com/aljam/nixlab/pull/1191). Kept so that links to this identifier still work.
 - Evidence: `modules/features/ssh.nix` sets `services.openssh.openFirewall = false` and accepts 22/tcp only from `networking.sshAllowedSources`, `192.168.1.0/24` and `100.64.0.0/10` (nftables rule on servers, iptables rules on desktops), and the deploy key carries `from="192.168.1.0/24,100.64.0.0/10"` ([Security](SECURITY.md#access-control)).
 - Mitigations in the repository: key-only authentication, `MaxAuthTries = 3`, fail2ban, AllowGroups restricted to `wheel` and `deploy`.
 - Impact: a vulnerable sshd is now reachable only from the home LAN and the Tailscale range, plus `tailscale0` on desktops, where tailscaled accepts traffic itself.
@@ -233,13 +236,14 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-24 Public Homepage without authentication
 
-- Evidence: [`AUTHENTICATION.md`](AUTHENTICATION.md) documents Homepage as unauthenticated and public through the gateway.
+- Status: resolved on `main` by merged [#1210](https://github.com/aljam/nixlab/pull/1210). `hosts/r730xd/configuration.nix` enables `modules.features.sso-forward-auth` with `home` in its `upstreams`, so HAProxy sends `home.<domain>` to nginx on 8090, which requires a Kanidm sign-in through oauth2-proxy ([SSO runbook](runbooks/sso.md)). Kept so that links to this identifier still work.
+- Former evidence: [`AUTHENTICATION.md`](AUTHENTICATION.md) documents Homepage as unauthenticated and public through the gateway.
 - Impact: discloses the list of services and links.
 - Recommendation: put it behind authentication or restrict by source at the gateway, or confirm the disclosure is acceptable.
 
 ### KG-25 Mutable container image tags
 
-- Evidence: `modules/features/matrix-rtc.nix` now pins LiveKit (`v1.14.0`) and lk-jwt-service (`0.11.0`) by digest, so they change only through a commit. Nothing proposes digest updates. The orphan `pawtunes.nix` uses `:latest` as well. `image-security.yml` scans weekly with Trivy, and also scans `bgutil-ytdlp-pot-provider`, which no module references.
+- Evidence: `modules/features/matrix-rtc.nix` now pins LiveKit (`v1.14.0`) and lk-jwt-service (`0.11.0`) by digest, so they change only through a commit. Renovate (`renovate.json`, re-added by [#1199](https://github.com/aljam/nixlab/pull/1199)) proposes updates for digest-pinned images. `image-security.yml` scans weekly with Trivy, and also scans `bgutil-ytdlp-pot-provider`, which no module references.
 - Impact: a pull of a new image changes a public service without a review or a lock change.
 - Recommendation: bump the pinned digests on a schedule (or let Renovate/Dependabot propose them) and keep `image-security.yml` scanning the same references.
 
@@ -262,10 +266,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-29 Orphan modules and unregistered tests
 
-- Modules imported by no host: `pgadmin` and `restic-replication`. `alert-test` is used only by the `alert-delivery` VM test ([KG-20](#kg-20-alerts-that-cannot-fire)).
+- Modules imported by no host: `restic-replication`. Merged [#935](https://github.com/aljam/nixlab/pull/935) removed `pgadmin`. `alert-test` is used only by the `alert-delivery` VM test ([KG-20](#kg-20-alerts-that-cannot-fire)).
 - Test files not registered in `flake.nix`: none. `audit-runtime-validation` was deleted because it asserted audit rules the module never defined. Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`.
 - Already removed on `main`: `nix-builder` ([#934](https://github.com/aljam/nixlab/pull/934)), `desktop-sync-monitoring`, `nix-hygiene`, `pawtunes`, `reboot-required` and its test ([#936](https://github.com/aljam/nixlab/pull/936)), the HAProxy dashboard module and its test ([#937](https://github.com/aljam/nixlab/pull/937)), `loki-firewall` and both `postgres-dump-verification` tests ([#938](https://github.com/aljam/nixlab/pull/938)), `qwen-inference` ([#921](https://github.com/aljam/nixlab/pull/921)), and the `mail-node` and `ai-node` roles ([#933](https://github.com/aljam/nixlab/pull/933)).
-- Pending: [#935](https://github.com/aljam/nixlab/pull/935) removes `pgadmin`.
 - Recommendation: decide whether `restic-replication` is meant to be enabled ([KG-04](#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)), then re-run the inventory in [Modules](MODULES.md).
 
 ### KG-30 Coverage limits
@@ -279,7 +282,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 - Status: resolved on `main` once this change merges. Kept so that links to this identifier still work.
 - Former evidence: `updates.yml`, `renovate.json` and `.github/dependabot.yml` all updated dependencies, and Renovate's `lockFileMaintenance` automerged. Whether the Renovate app was installed was not visible.
-- Now: `renovate.json` is deleted. `updates.yml` owns `flake.lock` ([#932](https://github.com/aljam/nixlab/pull/932) made it open its pull request with an App or PAT token) and Dependabot owns GitHub Actions versions ([Updates](UPDATES.md#update-sources)). If the Renovate app is still installed on the account, uninstall it.
+- Now: `updates.yml` owns `flake.lock` ([#932](https://github.com/aljam/nixlab/pull/932) made it open its pull request with an App or PAT token) and Dependabot owns GitHub Actions versions ([Updates](UPDATES.md#update-sources)). `renovate.json` was later re-added by [#1199](https://github.com/aljam/nixlab/pull/1199) for digest-pinned container images only (`custom.regex`, no automerge), so it does not overlap with the other two.
 
 ### KG-32 CI gates are partly advisory
 
@@ -289,8 +292,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-33 `pervitiner` has wheel but no password
 
-- Evidence: `users/pervitiner/nixos.nix` puts the user in `wheel` and sets no password. `users.mutableUsers = false`, and sudo requires a password for wheel.
-- Evidence: `pervitiner` is imported only by `r730` (`hosts/r730/configuration.nix`). Its key is an ECDSA key. `scripts/check-ssh-key-comments.py` only inspects quoted strings that begin with `ssh-`, so this key and any `ecdsa-sha2-*` or `sk-*` key in `users/**/*.nix` is not checked. The key comment does not name the account.
+- Status: resolved on `main` by merged [#1019](https://github.com/aljam/nixlab/pull/1019), which removed the `pervitiner` account and `users/pervitiner/`. Kept so that links to this identifier still work.
+- Former evidence: `users/pervitiner/nixos.nix` puts the user in `wheel` and sets no password. `users.mutableUsers = false`, and sudo requires a password for wheel.
+- Former evidence: `pervitiner` was imported only by `r730` (`hosts/r730/configuration.nix`). Its key is an ECDSA key. `scripts/check-ssh-key-comments.py` only inspects quoted strings that begin with `ssh-`, so this key and any `ecdsa-sha2-*` or `sk-*` key in `users/**/*.nix` is not checked. The key comment does not name the account.
 - Impact: probably an account that cannot use sudo, and one whose purpose the repository does not state. A key the CI check cannot see is also an inventory gap.
 - Open question: whether the account is in use, and by whom.
 - Recommendation: document the purpose, remove `wheel`, or add a password secret.
@@ -330,7 +334,8 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-39 Hyprland idle lock is not enabled
 
-- Evidence: `hypridle` and `hyprlock` are configured only in `users/aljam/modules/desktop/hyprland-rice.nix`, which nothing imports ([2026-12-04 review](code-reviews/2026-12-04-kiss-dry-review.md)). Evaluating `home-manager.users.aljam.services.hypridle.enable` and `programs.hyprlock.enable` gives `false` on both `navi` and `oryx`. `modules/features/hyprland.nix` still sets `security.pam.services.hyprlock`, and the active `hyprland.nix` has no lock binding.
+- Status: resolved on `main`. `users/aljam/modules/desktop/hyprland.nix`, imported by `home-gui.nix`, enables `programs.hyprlock` and `services.hypridle` (lock after 1800 seconds and before sleep). The unreferenced `hyprland-rice.nix` was deleted by [#1225](https://github.com/aljam/nixlab/pull/1225). Kept so that links to this identifier still work.
+- Former evidence: `hypridle` and `hyprlock` are configured only in `users/aljam/modules/desktop/hyprland-rice.nix`, which nothing imports ([2026-12-04 review](code-reviews/2026-12-04-kiss-dry-review.md)). Evaluating `home-manager.users.aljam.services.hypridle.enable` and `programs.hyprlock.enable` gives `false` on both `navi` and `oryx`. `modules/features/hyprland.nix` still sets `security.pam.services.hyprlock`, and the active `hyprland.nix` has no lock binding.
 - Impact: a Hyprland session never locks by itself. The Plasma session is a separate case. This repository does not declare a Plasma screen locker, so KDE's own default applies, and it was not checked on a host.
 - Open question: which session each desktop runs day to day.
 - Recommendation: if Hyprland is used on its own, add a small idle-lock module to `home-gui.nix` and drop the copy in the unreferenced file. If it is not, remove the unused PAM entry. Either way, test the unlock on the machine before relying on it.
@@ -343,13 +348,11 @@ Questions the repository cannot answer. Each needs a person or a host.
 |---|---|---|
 | Branch ruleset: was one required check, no reviews, no bypass (read 2026-12-04); read as disabled on 2026-12-13. Is auto-merge allowed in repository settings? | GitHub settings | KG-26, KG-32 |
 | Does `r730` have a `mediapool` pool? | Host | KG-03 |
-| Is the certificate always renewed before the 30-day window on `r820`? | Host and routine | KG-05 |
 | Do the two `r730` fan controllers conflict? | Host observation | KG-06 |
 | Does a rotation restart the real unit for `livekit-jwt-env`? | Host | KG-11 |
 | Is 7881/tcp reachable beyond the host? | Host and pfSense | KG-19 |
-| Does `pervitiner` have any use? | Owner | KG-33 |
 | Do Prometheus probes use the inventory's expected statuses? | `r730xd` | KG-36 |
 | Does a normal desktop rebuild find the CachyOS kernel in a cache? | A desktop | KG-37 |
 | What is the first-install procedure for a new host? | Owner | KG-27 |
-| Which session does each desktop run day to day, and does Plasma lock on idle? | Owner, on a desktop | KG-39 |
+| Which session does each desktop run day to day, and does Plasma lock on idle? | Owner, on a desktop | KG-39 (Hyprland part resolved) |
 | Which stale Qwen, mail and pgAdmin entries remain in encrypted secrets? | Owner, with SOPS | [Pending changes](PENDING-CHANGES.md#stale-encrypted-secrets) |

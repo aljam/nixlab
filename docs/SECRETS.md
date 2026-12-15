@@ -283,7 +283,7 @@ A secret may be owned by `root` only if it is listed in `roles.security.sopsAllo
 | `icecast_admin_password`, `icecast_source_password` | `radio.nix` | Declared with owner `icecast` in `radio.nix`, so the allowlist entries are not needed for them |
 | `icecast_relay_password` | nowhere | Allowlisted but not declared by any module |
 
-Detailed policy: [`security/sops-root-owned-secrets.md`](security/sops-root-owned-secrets.md). [`sops-root-secrets.md`](sops-root-secrets.md) duplicates it with a placeholder table. Prefer the `security/` page ([KG-14](KNOWN-GAPS.md#kg-14-duplicated-documentation-and-stale-examples)).
+Detailed policy: [`security/sops-root-owned-secrets.md`](security/sops-root-owned-secrets.md).
 
 ## Observations
 

@@ -2,10 +2,13 @@
   pkgs,
   lib,
   inputs,
+  osConfig,
   ...
 }:
 
 let
+  r730Ip = osConfig.networking.fleet.r730.ip;
+  domain = osConfig.networking.myDomain;
   # Keys are read at launch from root-managed sops files; never enter the Nix store.
   keyFile = "/run/secrets/perplexity_api_key";
   githubKeyFile = "/run/secrets/github_mcp_token";
@@ -107,7 +110,7 @@ let
         name = "Inkling Local";
         env = [ "INKLING_API_KEY" ];
         options = {
-          baseURL = "http://192.168.1.3:8002/v1";
+          baseURL = "http://${r730Ip}:8002/v1";
           apiKey = "{env:INKLING_API_KEY}";
           # llama-server sends no response headers until the first token, and a
           # cold prompt of about 33K tokens or more takes over five minutes to
@@ -126,7 +129,7 @@ let
         name = "Qwen4 Local";
         env = [ "INKLING_API_KEY" ];
         options = {
-          baseURL = "http://192.168.1.3:8003/v1";
+          baseURL = "http://${r730Ip}:8003/v1";
           apiKey = "{env:INKLING_API_KEY}";
           # llama-server sends no response headers until the first token. Keep
           # long cold prompts from tripping OpenCode's five minute default.
@@ -164,7 +167,7 @@ let
 
       hasdun-sartec = {
         type = "remote";
-        url = "https://urbit.derezzed.info/mcp";
+        url = "https://urbit.${domain}/mcp";
         enabled = true;
         oauth = false;
         headers = {

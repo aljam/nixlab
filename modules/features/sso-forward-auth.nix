@@ -75,6 +75,9 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # The apps' own sign-in is off, so HAProxy must not reach them directly.
+    networking.ssoProtectedPorts = lib.attrValues cfg.upstreams;
+
     sops.secrets = {
       # The same key that Kanidm reads on r820.
       oauth2-proxy-client-secret = secret "oauth2-proxy-client-secret" ../../secrets/monitoring.yaml;

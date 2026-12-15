@@ -271,8 +271,13 @@ in
         # Tags can contain NUL or other control bytes, which process env vars
         # reject ("Invalid argument in create_process"). Strip them, and never
         # let one bad tag raise out of the metadata callback.
+        # [[:cntrl:]] also matches the bytes 0x80-0x9f, which UTF-8 uses inside
+        # multibyte characters, so match the control bytes explicitly. Liquidsoap
+        # regexes have no \x escapes, hence base64.
+        control_bytes = string.base64.decode("AAECAwQFBgcICgsMDQ4PEBESExQVFhcYGRobHB0eH38=")
         def clean(s) =
-          string.replace(pattern="[[:cntrl:]]", fun (_) -> "", s)
+          s = string.replace(pattern="\t", fun (_) -> " ", s)
+          string.replace(pattern="[#{control_bytes}]", fun (_) -> "", s)
         end
 
         def publish(station, m) =

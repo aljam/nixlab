@@ -335,6 +335,7 @@ in
             (mkExternalLink "Derezzed" "https://${domain}" "Personal Site" (ddgIcon domain))
             (mkLink "Urbit" "urbit" "Urbit" (ddgIcon "urbit.${domain}"))
             (mkLink "Forgejo" "git" "Private Git Mirror" "forgejo.png")
+            (mkLink "SearXNG" "search" "Metasearch" "searxng.png")
           ];
         }
 

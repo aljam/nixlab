@@ -86,7 +86,7 @@ in
           on-timeout = "loginctl lock-session";
         }
         {
-          timeout = 1860;
+          timeout = 2100;
           on-timeout = "hyprctl dispatch dpms off";
           on-resume = "hyprctl dispatch dpms on";
           condition_cmd = "pidof hyprlock";
@@ -443,7 +443,7 @@ in
 
     style = ''
       * {
-        font-family: "Inter";
+        font-family = "Inter";
         font-size: 14px;
         min-height: 0;
       }

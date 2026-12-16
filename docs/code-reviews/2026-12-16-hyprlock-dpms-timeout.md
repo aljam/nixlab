@@ -9,7 +9,7 @@ Status: proposed
 
 ## Change
 
-Add a second `hypridle` listener that fires 60 seconds after the lock timeout (1860 seconds total):
+Add a second `hypridle` listener that fires 300 seconds after the lock timeout (2100 seconds total):
 
 - `on-timeout = hyprctl dispatch dpms off`
 - `on-resume = hyprctl dispatch dpms on`

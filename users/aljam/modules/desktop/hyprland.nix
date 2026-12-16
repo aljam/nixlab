@@ -443,7 +443,7 @@ in
 
     style = ''
       * {
-        font-family = "Inter";
+        font-family: "Inter";
         font-size: 14px;
         min-height: 0;
       }

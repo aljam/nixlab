@@ -85,6 +85,13 @@ in
           timeout = 1800;
           on-timeout = "loginctl lock-session";
         }
+        {
+          timeout = 1860;
+          on-timeout = "hyprctl dispatch dpms off";
+          on-resume = "hyprctl dispatch dpms on";
+          condition_cmd = "pidof hyprlock";
+          condition_retry = 1;
+        }
       ];
     };
   };

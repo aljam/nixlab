@@ -69,6 +69,7 @@ in
     ../../modules/features/urbit.nix
     ../../modules/features/ups.nix
     ../../modules/features/sso-forward-auth.nix
+    ../../modules/features/searxng.nix
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
@@ -98,6 +99,7 @@ in
   modules.features.radio-visualizer.enable = true;
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
+  modules.features.searxng.enable = true;
 
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {

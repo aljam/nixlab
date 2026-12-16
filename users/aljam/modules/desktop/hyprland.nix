@@ -89,8 +89,6 @@ in
           timeout = 2100;
           on-timeout = "hyprctl dispatch dpms off";
           on-resume = "hyprctl dispatch dpms on";
-          condition_cmd = "pidof hyprlock";
-          condition_retry = 1;
         }
       ];
     };

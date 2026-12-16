@@ -13,10 +13,8 @@ Add a second `hypridle` listener that fires 300 seconds after the lock timeout (
 
 - `on-timeout = hyprctl dispatch dpms off`
 - `on-resume = hyprctl dispatch dpms on`
-- `condition_cmd = pidof hyprlock`
-- `condition_retry = 1`
 
-The condition keeps the listener from blanking an unlocked session. `condition_retry` lets the listener wait for `hyprlock` to start if the lock listener and this listener race.
+The listener is intentionally unconditional. The earlier `condition_cmd = pidof hyprlock` version did not fire reliably, matching reports that the conditional listener can defer indefinitely. The lock listener still runs first at 1800 seconds.
 
 ## Scope
 

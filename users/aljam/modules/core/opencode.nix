@@ -52,7 +52,7 @@ let
 
   # Upstream prod icon (128×128).
   opencodeIcon = pkgs.fetchurl {
-    url = "https://raw.githubusercontent.com/anomalyco/opencode/dev/packages/desktop/icons/prod/128x128.png";
+    url = "https://raw.githubusercontent.com/anomalyco/opencode/b4147c8d08b2e14554337536f54c6965006b29ca/packages/desktop/icons/prod/128x128.png";
     sha256 = "sha256-nrVtBZgIMHB8i4IisY61DEVQ1nxaN+/7J5NnlftySTg=";
   };
 

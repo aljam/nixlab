@@ -39,7 +39,8 @@ in
   options.modules.features.searxng.enable = lib.mkEnableOption "public SearXNG metasearch";
 
   config = lib.mkIf cfg.enable {
-    # The secret file holds one line: SEARXNG_SECRET_KEY=<random value>
+    # The secret holds only the raw random key; the template below turns it
+    # into the environment file searx-init reads.
     sops.secrets."searxng-secret-key" = mkSecret {
       name = "searxng-secret-key";
       sopsFile = ../../secrets/media.yaml;
@@ -51,6 +52,19 @@ in
       ];
     };
 
+    sops.templates."searxng.env" = {
+      owner = "searx";
+      group = "searx";
+      mode = "0400";
+      restartUnits = [
+        "searx-init.service"
+        "uwsgi.service"
+      ];
+      content = ''
+        SEARXNG_SECRET_KEY=${config.sops.placeholder."searxng-secret-key"}
+      '';
+    };
+
     services.searx = {
       enable = true;
       # uWSGI is recommended for public instances; the built-in server logs queries.
@@ -59,7 +73,7 @@ in
       # redisCreateLocally runs its own redis-searx on a Unix socket only
       # (port 0), so it does not touch PeerTube's Redis on 127.0.0.1:6379.
       redisCreateLocally = true;
-      environmentFile = config.sops.secrets."searxng-secret-key".path;
+      environmentFile = config.sops.templates."searxng.env".path;
       settings = {
         use_default_settings = true;
         server = {

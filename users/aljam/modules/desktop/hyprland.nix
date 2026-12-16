@@ -552,6 +552,7 @@ in
     entry {
       placeholder: "Search";
       placeholder-color: #6c7086;
+      text-color: #ffffff;
     }
 
     listview {

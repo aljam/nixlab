@@ -87,8 +87,8 @@ in
         }
         {
           timeout = 2100;
-          on-timeout = "hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'";
-          on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'";
+          on-timeout = "hyprctl dispatch 'hl.dsp.dpms({action = \"off\"})'";
+          on-resume = "hyprctl dispatch 'hl.dsp.dpms({action = \"on\"})'";
         }
       ];
     };
@@ -186,8 +186,6 @@ in
           misc = {
             force_default_wallpaper = 0,
             disable_hyprland_logo = true,
-            mouse_move_enables_dpms = true,
-            key_press_enables_dpms = true,
           },
         })
 
@@ -453,7 +451,14 @@ in
         border: 1px solid rgba(137, 180, 250, 0.20);
         border-radius: 14px;
         color: #cdd6f4;
-        padding: 4px 12px 4px 24px;
+      }
+
+      .modules-left {
+        margin-left: 14px;
+      }
+
+      .modules-right {
+        margin-right: 14px;
       }
 
       #workspaces button {

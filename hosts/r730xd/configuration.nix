@@ -70,6 +70,7 @@ in
     ../../modules/features/ups.nix
     ../../modules/features/sso-forward-auth.nix
     ../../modules/features/searxng.nix
+    ../../modules/features/immich.nix
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
@@ -100,6 +101,7 @@ in
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
   modules.features.searxng.enable = true;
+  modules.features.immich.enable = true;
 
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {
@@ -157,6 +159,18 @@ in
       repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/minecraft-data" ];
       schedule = "*-*-* 02:30:00";
+      randomizedDelay = "15m";
+    };
+    # Photos, profile images, library and Immich's own database dumps.
+    # Thumbnails and transcoded videos are left out; Immich regenerates them.
+    jobs.immich = {
+      repository = "/var/lib/restic-backup/repo";
+      paths = [ "/mnt/media/immich" ];
+      excludes = [
+        "/mnt/media/immich/thumbs"
+        "/mnt/media/immich/encoded-video"
+      ];
+      schedule = "*-*-* 03:00:00";
       randomizedDelay = "15m";
     };
   };

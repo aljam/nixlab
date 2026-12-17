@@ -71,6 +71,11 @@ in
             sopsFile = ssoSecretsFile;
             key = "oauth2-proxy-client-secret";
           };
+          # The same key that Immich reads on r730xd.
+          kanidm-immich-client-secret = {
+            sopsFile = ssoSecretsFile;
+            key = "immich-oidc-client-secret";
+          };
         };
 
     services.kanidm = {
@@ -180,6 +185,25 @@ in
             originUrl = "https://home.${myDomain}/oauth2/callback";
             originLanding = "https://home.${myDomain}/";
             basicSecretFile = secretPath "kanidm-oauth2-proxy-client-secret";
+            scopeMaps.arr_users = [
+              "openid"
+              "profile"
+              "email"
+              "groups"
+            ];
+          };
+
+          # Native OIDC login in Immich on r730xd (immich.nix), not the
+          # forward-auth gate, which would break the mobile app.
+          immich = {
+            displayName = "Immich";
+            originUrl = [
+              "https://photos.${myDomain}/auth/login"
+              "https://photos.${myDomain}/user-settings"
+              "https://photos.${myDomain}/api/oauth/mobile-redirect"
+            ];
+            originLanding = "https://photos.${myDomain}/";
+            basicSecretFile = secretPath "kanidm-immich-client-secret";
             scopeMaps.arr_users = [
               "openid"
               "profile"

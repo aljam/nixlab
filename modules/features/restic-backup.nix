@@ -26,6 +26,12 @@ let
         description = "Filesystem paths included in this backup job.";
       };
 
+      excludes = lib.mkOption {
+        type = with lib.types; listOf str;
+        default = [ ];
+        description = "Patterns passed to `restic backup` with `--exclude`.";
+      };
+
       preBackupScript = lib.mkOption {
         type = lib.types.lines;
         default = "";
@@ -210,7 +216,9 @@ let
 
         ${job.preBackupScript}
 
-        restic backup ${commonArgs} ${lib.concatMapStringsSep " " (path: lib.escapeShellArg path) job.paths}
+        restic backup ${commonArgs} ${
+          lib.concatMapStringsSep " " (pattern: "--exclude ${lib.escapeShellArg pattern}") job.excludes
+        } ${lib.concatMapStringsSep " " (path: lib.escapeShellArg path) job.paths}
 
         restic forget ${commonArgs} --keep-daily ${toString job.retention.keepDaily} --keep-weekly ${toString job.retention.keepWeekly} --keep-monthly ${toString job.retention.keepMonthly}${lib.optionalString job.prune " --prune"}
 

@@ -451,10 +451,12 @@ in
         border: 1px solid rgba(137, 180, 250, 0.20);
         border-radius: 14px;
         color: #cdd6f4;
+        padding: 0 6px;
       }
 
       #workspaces button {
-        padding: 0 6px;
+        padding: 0 8px;
+        margin: 0 2px;
         color: #6c7086;
         background: transparent;
         border: none;
@@ -462,8 +464,11 @@ in
       }
 
       #workspaces button.active {
-        color: #89b4fa;
-        background: rgba(137, 180, 250, 0.16);
+        color: #11111b;
+        background: #89b4fa;
+        min-width: 28px;
+        min-height: 28px;
+        font-weight: 600;
       }
 
       #workspaces button.urgent {
@@ -486,7 +491,7 @@ in
       #battery,
       #clock {
         color: #cdd6f4;
-        padding: 0 10px;
+        padding: 0 8px;
       }
 
       #temperature.critical,

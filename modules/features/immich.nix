@@ -1,6 +1,8 @@
 {
   config,
   lib,
+  mkSecret,
+  ssoSecretsFile,
   ...
 }:
 let
@@ -12,11 +14,37 @@ in
   options.modules.features.immich.enable = lib.mkEnableOption "Immich photo and video library";
 
   config = lib.mkIf cfg.enable {
+    # The same key that Kanidm reads on r820 as kanidm-immich-client-secret.
+    sops.secrets."immich-oidc-client-secret" = mkSecret {
+      name = "immich-oidc-client-secret";
+      sopsFile = ssoSecretsFile;
+      owner = "immich";
+      group = "immich";
+      restartUnits = [ "immich-server.service" ];
+    };
+
     services.immich = {
       enable = true;
       host = "127.0.0.1";
       inherit port mediaLocation;
       settings.server.externalDomain = "https://photos.${config.networking.myDomain}";
+      settings.oauth = {
+        enabled = true;
+        issuerUrl = "https://auth.${config.networking.myDomain}/oauth2/openid/immich";
+        clientId = "immich";
+        clientSecret._secret = config.sops.secrets."immich-oidc-client-secret".path;
+        buttonText = "Login with Kanidm";
+        autoRegister = true;
+        # Kanidm signs ID tokens with ES256; Immich defaults to RS256.
+        signingAlgorithm = "ES256";
+        # Kanidm rejects custom schemes, so mobile logins return through
+        # Immich's own https redirect.
+        mobileOverrideEnabled = true;
+        mobileRedirectUri = "https://photos.${config.networking.myDomain}/api/oauth/mobile-redirect";
+      };
+      # Password login stays on (the default) so the first admin can sign in
+      # and link the account to Kanidm.
+      settings.passwordLogin.enabled = true;
       # database.enable and redis.enable keep their defaults: a local
       # PostgreSQL created by the module (r730xd runs none; PeerTube and
       # Matrix use r820's), and its own redis-immich on a Unix socket only

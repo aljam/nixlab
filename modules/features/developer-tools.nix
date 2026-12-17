@@ -17,6 +17,7 @@
       curl
       lazygit
       gh
+      google-cloud-sdk
       delta
 
       tree

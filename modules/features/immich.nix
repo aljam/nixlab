@@ -45,6 +45,12 @@ in
       # Password login stays on (the default) so the first admin can sign in
       # and link the account to Kanidm.
       settings.passwordLogin.enabled = true;
+      # Built-in daily database dumps (Immich defaults: 02:00, keep 14) land in
+      # ${mediaLocation}/backups, so restic backs up a consistent dump.
+      settings.backup.database = {
+        enabled = true;
+        keepLastAmount = 14;
+      };
       # database.enable and redis.enable keep their defaults: a local
       # PostgreSQL created by the module (r730xd runs none; PeerTube and
       # Matrix use r820's), and its own redis-immich on a Unix socket only

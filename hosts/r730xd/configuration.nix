@@ -161,6 +161,18 @@ in
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
+    # Photos, profile images, library and Immich's own database dumps.
+    # Thumbnails and transcoded videos are left out; Immich regenerates them.
+    jobs.immich = {
+      repository = "/var/lib/restic-backup/repo";
+      paths = [ "/mnt/media/immich" ];
+      excludes = [
+        "/mnt/media/immich/thumbs"
+        "/mnt/media/immich/encoded-video"
+      ];
+      schedule = "*-*-* 03:00:00";
+      randomizedDelay = "15m";
+    };
   };
 
   services.nixlab.loki = {

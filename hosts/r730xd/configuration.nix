@@ -70,6 +70,7 @@ in
     ../../modules/features/ups.nix
     ../../modules/features/sso-forward-auth.nix
     ../../modules/features/searxng.nix
+    ../../modules/features/immich.nix
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
@@ -100,6 +101,7 @@ in
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
   modules.features.searxng.enable = true;
+  modules.features.immich.enable = true;
 
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {

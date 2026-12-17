@@ -345,6 +345,7 @@ in
             (mkLink "Seerr" "seerr" "Media Requests" "seerr.png")
             (mkLink "PeerTube" "peertube" "Self-hosted Video" "peertube.png")
             (mkLink "Radio" "radio" "Internet Radio" (ddgIcon "radio.${domain}"))
+            (mkLink "Immich" "photos" "Photos & Videos" "immich.png")
           ];
         }
 

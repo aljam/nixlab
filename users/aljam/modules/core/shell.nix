@@ -54,7 +54,7 @@
       lt = "eza --tree --level=2 --group-directories-first --icons=auto --git";
       cat = "bat --paging=never";
       ssh = "ssh";
-      nix-clean = "sudo nix-store --gc && sudo nix-collect-garbage -d && nix store optimize";
+      nix-clean = "sudo nix-store --gc && sudo nix-collect-garbage -d && nix store optimise";
     };
 
     # Thin shortcuts for the justfile at the repo root (run them inside the repo).

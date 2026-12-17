@@ -87,8 +87,8 @@ in
         }
         {
           timeout = 2100;
-          on-timeout = "hyprctl dispatch 'hl.dsp.dpms({action = \"off\"})'";
-          on-resume = "hyprctl dispatch 'hl.dsp.dpms({action = \"on\"})'";
+          on-timeout = "hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'";
+          on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'";
         }
       ];
     };
@@ -186,6 +186,8 @@ in
           misc = {
             force_default_wallpaper = 0,
             disable_hyprland_logo = true,
+            mouse_move_enables_dpms = true,
+            key_press_enables_dpms = true,
           },
         })
 

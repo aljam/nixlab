@@ -451,7 +451,7 @@ in
         border: 1px solid rgba(137, 180, 250, 0.20);
         border-radius: 14px;
         color: #cdd6f4;
-        padding: 4px 12px;
+        padding: 4px 12px 4px 24px;
       }
 
       #workspaces button {

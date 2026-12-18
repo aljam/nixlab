@@ -12,7 +12,7 @@ let
   # Keys are read at launch from root-managed sops files; never enter the Nix store.
   keyFile = "/run/secrets/perplexity_api_key";
   githubKeyFile = "/run/secrets/github_mcp_token";
-  inklingKeyFile = "/run/secrets/inkling_api_key";
+  llamaKeyFile = "/run/secrets/llama_api_key";
   # Written by the urbit-mcp-cookie timer (modules/features/opencode-secret.nix).
   urbitCookieFile = "/run/urbit-mcp/cookie";
 
@@ -27,9 +27,9 @@ let
       export GITHUB_PERSONAL_ACCESS_TOKEN
     fi
 
-    if [ -z "''${INKLING_API_KEY:-}" ] && [ -r ${inklingKeyFile} ]; then
-      INKLING_API_KEY="$(< ${inklingKeyFile})"
-      export INKLING_API_KEY
+    if [ -z "''${LLAMA_API_KEY:-}" ] && [ -r ${llamaKeyFile} ]; then
+      LLAMA_API_KEY="$(< ${llamaKeyFile})"
+      export LLAMA_API_KEY
     fi
 
     if [ -z "''${URBIT_MCP_COOKIE:-}" ] && [ -r ${urbitCookieFile} ]; then
@@ -108,10 +108,10 @@ let
       "qwen-local" = {
         npm = "@ai-sdk/openai-compatible";
         name = "Qwen4 Local";
-        env = [ "INKLING_API_KEY" ];
+        env = [ "LLAMA_API_KEY" ];
         options = {
           baseURL = "http://${r730Ip}:8003/v1";
-          apiKey = "{env:INKLING_API_KEY}";
+          apiKey = "{env:LLAMA_API_KEY}";
           # llama-server sends no response headers until the first token. Keep
           # long cold prompts from tripping OpenCode's five minute default.
           headerTimeout = false;

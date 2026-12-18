@@ -26,6 +26,7 @@ in
         [
           "perplexity_api_key"
           "github_mcp_token"
+          "llama_api_key"
           "urbit_code"
         ]
         (
@@ -36,17 +37,7 @@ in
             }
             // common
           )
-        )
-      // {
-        # The encrypted entry in common.yaml is still named inkling_api_key.
-        llama_api_key = mkSecret (
-          {
-            name = "llama_api_key";
-            key = "inkling_api_key";
-          }
-          // common
         );
-      };
 
     # Urbit session cookies expire after 7 days (Max-Age=604800). Log in with
     # the ship's +code and write the fresh cookie value to a runtime file that

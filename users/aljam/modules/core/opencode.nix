@@ -59,7 +59,7 @@ let
   settings = {
     "$schema" = "https://opencode.ai/config.json";
 
-    model = "perplexity-agent/anthropic/claude-sonnet-5-5";
+    model = "qwen-local/qwen4-local";
 
     # Default to auto-accept (allow) everything that is not explicitly denied.
     permission = {
@@ -101,25 +101,6 @@ let
             options = {
               reasoningSummary = "auto";
             };
-          };
-        };
-      };
-
-      "inkling-local" = {
-        npm = "@ai-sdk/openai-compatible";
-        name = "Inkling Local";
-        env = [ "INKLING_API_KEY" ];
-        options = {
-          baseURL = "http://${r730Ip}:8002/v1";
-          apiKey = "{env:INKLING_API_KEY}";
-          # llama-server sends no response headers until the first token, and a
-          # cold prompt of about 33K tokens or more takes over five minutes to
-          # process on the r730. OpenCode aborts after 5 minutes by default.
-          headerTimeout = false;
-        };
-        models = {
-          "inkling" = {
-            name = "Inkling 2 Mini (local)";
           };
         };
       };

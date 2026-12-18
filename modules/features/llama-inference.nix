@@ -191,11 +191,9 @@ in
 
     users.groups.${unit} = { };
 
-    # The encrypted entry in common.yaml is still named inkling_api_key.
     sops.secrets.llama_api_key = lib.mkIf (cfg.apiKeyFile != null) {
       sopsFile = ../../secrets/common.yaml;
       format = "yaml";
-      key = "inkling_api_key";
       path = cfg.apiKeyFile;
       owner = unit;
       group = unit;

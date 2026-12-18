@@ -9,10 +9,15 @@
 let
   cfg = config.modules.features.opencodeSecret;
   user = config.users.users.aljam.name;
+  common = {
+    sopsFile = ../../secrets/common.yaml;
+    owner = user;
+    group = config.users.users.aljam.group;
+  };
 in
 {
   options.modules.features.opencodeSecret = {
-    enable = lib.mkEnableOption "Perplexity API key, GitHub MCP token, Inkling API key, and Urbit login code secrets for OpenCode, plus a timer that refreshes the Urbit MCP session cookie";
+    enable = lib.mkEnableOption "Perplexity API key, GitHub MCP token, llama-server API key, and Urbit login code secrets for OpenCode, plus a timer that refreshes the Urbit MCP session cookie";
   };
 
   config = lib.mkIf cfg.enable {
@@ -21,18 +26,27 @@ in
         [
           "perplexity_api_key"
           "github_mcp_token"
-          "inkling_api_key"
           "urbit_code"
         ]
         (
           name:
-          mkSecret {
-            inherit name;
-            sopsFile = ../../secrets/common.yaml;
-            owner = user;
-            group = config.users.users.aljam.group;
+          mkSecret (
+            {
+              inherit name;
+            }
+            // common
+          )
+        )
+      // {
+        # The encrypted entry in common.yaml is still named inkling_api_key.
+        llama_api_key = mkSecret (
+          {
+            name = "llama_api_key";
+            key = "inkling_api_key";
           }
+          // common
         );
+      };
 
     # Urbit session cookies expire after 7 days (Max-Age=604800). Log in with
     # the ship's +code and write the fresh cookie value to a runtime file that

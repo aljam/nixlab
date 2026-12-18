@@ -167,7 +167,7 @@ in
 
     apiKeyFile = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
-      default = "/run/secrets/inkling_api_key";
+      default = "/run/secrets/llama_api_key";
       description = "Path to a file containing the llama-server API key. llama.cpp reads the key directly from this file.";
     };
 
@@ -191,7 +191,8 @@ in
 
     users.groups.${unit} = { };
 
-    sops.secrets.inkling_api_key = lib.mkIf (cfg.apiKeyFile != null) {
+    # The encrypted entry in common.yaml is still named inkling_api_key.
+    sops.secrets.llama_api_key = lib.mkIf (cfg.apiKeyFile != null) {
       sopsFile = ../../secrets/common.yaml;
       format = "yaml";
       key = "inkling_api_key";

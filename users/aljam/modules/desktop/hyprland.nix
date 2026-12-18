@@ -47,6 +47,11 @@ in
     wallpaper-cycle
   ];
 
+  # CopyQ is the Hyprland clipboard-history manager with a tray icon. It is
+  # scoped to Hyprland sessions only via the systemd drop-in at the bottom of
+  # this module; Plasma keeps using its built-in Klipper.
+  services.copyq.enable = true;
+
   programs.hyprlock = {
     enable = true;
 
@@ -204,6 +209,7 @@ in
         hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("wlogout"))
         hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("dolphin"))
         hl.bind(mainMod .. " + V", hl.dsp.window.float())
+        hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("copyq toggle"))
         hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
         hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
         hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
@@ -617,6 +623,15 @@ in
   };
 
   xdg.configFile."systemd/user/mako.service.d/10-hyprland-only.conf".text = ''
+    [Service]
+    ExecCondition=
+    ExecCondition=/bin/sh -c '[ "$XDG_CURRENT_DESKTOP" = Hyprland ]'
+  '';
+
+  # CopyQ is the Hyprland clipboard-history manager with a tray icon. Scope it
+  # to Hyprland sessions only; under Plasma the service condition fails and the
+  # unit is skipped, leaving Klipper in charge. Toggle history with SUPER+SHIFT+V.
+  xdg.configFile."systemd/user/copyq.service.d/10-hyprland-only.conf".text = ''
     [Service]
     ExecCondition=
     ExecCondition=/bin/sh -c '[ "$XDG_CURRENT_DESKTOP" = Hyprland ]'

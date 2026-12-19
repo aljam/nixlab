@@ -16,6 +16,7 @@
     ../../modules/features/huggingface-cli.nix
     ../../modules/features/gpu-fan-control.nix
     ../../modules/features/inkling-inference.nix
+    ../../modules/features/nemochonk-inference.nix
     ../../modules/features/qwen-inference.nix
     ../../modules/features/ups.nix
   ];
@@ -61,6 +62,15 @@
   # switch back without editing a module.
   modules.features.inklingInference = {
     enable = false;
+    allowedClients = [ config.networking.fleet.proxy.ip ];
+  };
+
+  # NemoChonk also needs both P40s. To try it, disable qwenInference, enable
+  # this, and put the GGUF shards in /var/lib/nemochonk-inference. 16K context
+  # leaves room for the experts that stay in RAM.
+  modules.features.nemochonkInference = {
+    enable = false;
+    contextLength = 16384;
     allowedClients = [ config.networking.fleet.proxy.ip ];
   };
 

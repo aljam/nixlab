@@ -19,7 +19,16 @@
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.config/thunderbird";
 
   home.packages = with pkgs; [
-    nur.repos.foolnotion.betterbird
+    # Pin the profile by name: a new store path changes the per-install default
+    # in profiles.ini, which makes Betterbird start a fresh profile after updates.
+    (symlinkJoin {
+      name = "betterbird-default-profile";
+      paths = [ nur.repos.foolnotion.betterbird ];
+      nativeBuildInputs = [ makeWrapper ];
+      postBuild = ''
+        wrapProgram $out/bin/betterbird --add-flags "-P default"
+      '';
+    })
     deadbeef-with-plugins
     discord
     betterdiscordctl

@@ -16,6 +16,9 @@ let
       "nix-gaming.cachix.org-1:nbjlureqMbRAxR1gJ/f3hxemL9svXaZF/Ees8vCUUs4=";
     "https://hyprland.cachix.org" =
       "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=";
+    # CachyOS kernel (xddxdd/nix-cachyos-kernel). Desktops would otherwise
+    # compile it locally. URL and key per upstream issue #110.
+    "https://cache.lantian.pub/lantian" = "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=";
   };
 
   cacheUrls = lib.attrNames caches;

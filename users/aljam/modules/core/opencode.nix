@@ -38,18 +38,18 @@ let
     fi
   '';
 
+  # Upstream flake, pinned to a release tag in flake.nix. Both the CLI and the
+  # desktop app come from it so they stay on the same version.
+  upstream = inputs.opencode-desktop.packages.x86_64-linux;
+
   opencode = pkgs.writeShellScriptBin "opencode" ''
     ${loadKey}
-    exec ${lib.getExe pkgs.opencode} "$@"
+    exec ${lib.getExe upstream.opencode} "$@"
   '';
-
-  # Upstream flake, pinned to a release tag in flake.nix. `default` there is the
-  # CLI; the native desktop client is `desktop`.
-  desktopPackage = inputs.opencode-desktop.packages.x86_64-linux.desktop;
 
   opencodeDesktop = pkgs.writeShellScriptBin "opencode-desktop" ''
     ${loadKey}
-    exec ${lib.getExe desktopPackage} "$@"
+    exec ${lib.getExe upstream.desktop} "$@"
   '';
 
   # Upstream prod icon (128×128).

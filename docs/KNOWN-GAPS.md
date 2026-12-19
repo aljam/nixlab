@@ -84,14 +84,14 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-02 `cachix-hygiene.sh` runs `nix store gc`
 
-- Status: resolved on `main` by merged [#990](https://github.com/aljam/nixlab/pull/990), which escaped the backticks ([review](code-reviews/kg-02-cachix-hygiene-gc.md)). Kept so that links to this identifier still work.
+- Status: resolved on `main` by merged [#990](https://github.com/aljam/nixlab/pull/990), which escaped the backticks. Kept so that links to this identifier still work.
 - Former evidence: `scripts/cachix-hygiene.sh` states in a comment that it never deletes store paths. Two `echo` strings contain backticks inside double quotes. The shell treats the backticks as command substitution, so `nix store gc` is executed whenever the report is written, and the second pair runs `cachix-hygiene/unreferenced-local-paths.txt` as a command. [`cachix-hygiene.md`](cachix-hygiene.md) calls the workflow report-only.
 - Impact: garbage-collects the Nix store of whichever machine runs it. On a CI runner this is harmless. On a workstation or host it deletes unreferenced paths. The workflow `cachix-hygiene.yml` runs it on a GitHub-hosted runner by manual dispatch.
 - Recommendation: replace the backticks with plain text or escape them. Until then, do not run the script on a machine whose store you care about.
 
 ### KG-03 Sanoid datasets are hard-coded to `mediapool`
 
-- Status: resolved on `main` by merged [#995](https://github.com/aljam/nixlab/pull/995). `modules.features.sanoid.datasets` is a per-host option; `r730` snapshots `r730pool/root`, `r730pool/nix` and `r730pool/home`, and `r730xd` snapshots `mediapool/root` and `mediapool/media` ([review](code-reviews/kg-03-sanoid-datasets.md)). Kept so that links to this identifier still work.
+- Status: resolved on `main` by merged [#995](https://github.com/aljam/nixlab/pull/995). `modules.features.sanoid.datasets` is a per-host option; `r730` snapshots `r730pool/root`, `r730pool/nix` and `r730pool/home`, and `r730xd` snapshots `mediapool/root` and `mediapool/media`. Kept so that links to this identifier still work.
 - Former evidence: `modules/features/sanoid.nix` snapshots `mediapool/media` and `mediapool/root` by name. `hosts/r730/disko-config.nix` names the pool on `r730` `r730pool`, and `storage-node` imports Sanoid there.
 - Impact: unless a `mediapool` pool exists that the repository does not describe, `r730` has no ZFS snapshots. Open question: whether `r730` was meant to run Sanoid at all.
 - Recommendation: make the dataset list an option set per host, or remove Sanoid from `r730`. See [`hosts/r730.md`](hosts/r730.md#storage).
@@ -104,7 +104,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-05 PostgreSQL TLS certificate has two writers
 
-- Status: resolved on `main` by merged [#996](https://github.com/aljam/nixlab/pull/996). `postgresql-tls-cert` exits without changes when `server.crt` and `server.key` both exist and are non-empty, so it never replaces a deployed certificate; `scripts/deploy-postgres-cert.sh` is the only writer for renewals ([review](code-reviews/kg-05-postgres-cert-ownership.md)). Kept so that links to this identifier still work.
+- Status: resolved on `main` by merged [#996](https://github.com/aljam/nixlab/pull/996). `postgresql-tls-cert` exits without changes when `server.crt` and `server.key` both exist and are non-empty, so it never replaces a deployed certificate; `scripts/deploy-postgres-cert.sh` is the only writer for renewals. Kept so that links to this identifier still work.
 - Former evidence: on `r820`, a timer can replace the PostgreSQL certificate with a self-signed one when the installed certificate is within 30 days of expiry. `scripts/deploy-postgres-cert.sh` installs the real pfSense certificate. Synapse connects with `sslmode = verify-full`, so a self-signed replacement breaks it ([`hosts/r820.md`](hosts/r820.md#tls-certificate)).
 - Impact: Matrix stops connecting to its database until the certificate is reinstalled. The alerts `PostgreSQLTLSVerificationFailed` and `PostgreSQLCertificateExpiring*` exist.
 - Open question: whether renewal always happens before the 30-day window.
@@ -119,7 +119,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-07 SMART coverage is one of 24 disks on r730xd
 
-- Status: resolved on `main` by merged [#994](https://github.com/aljam/nixlab/pull/994). `r730`, `r730xd` and `r820` set `modules.features.disk-health.autoDiscover = true`, which adds the devices found by `smartctl --scan-open` at runtime ([review](code-reviews/disk-health-auto-discovery.md)). Kept so that links to this identifier still work.
+- Status: resolved on `main` by merged [#994](https://github.com/aljam/nixlab/pull/994). `r730`, `r730xd` and `r820` set `modules.features.disk-health.autoDiscover = true`, which adds the devices found by `smartctl --scan-open` at runtime. Kept so that links to this identifier still work.
 - Former evidence: `modules.features.disk-health.devices` on `r730xd` lists one device. The host has 24 bays.
 - Impact: SMART alerts cannot see a failing disk outside that one. ZFS pool health is collected separately, which narrows but does not remove the gap ([Disk health](DISK-HEALTH.md)).
 - Recommendation: list every pool member, or detect devices automatically.

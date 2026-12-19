@@ -66,14 +66,15 @@
     allowedClients = [ config.networking.fleet.proxy.ip ];
   };
 
-  # GGUF shards live in /var/lib/nemochonk-inference. At 16K context GPU 0
-  # had about 3.4 GiB free and GPU 1 about 0.3 GiB (nvidia-smi), so 53,47
-  # moves some layers to GPU 0 to make room for the larger KV cache. If it
-  # runs out of VRAM, lower contextLength to 32768 or try "55,45".
+  # GGUF shards live in /var/lib/nemochonk-inference. At 64K context with a
+  # 53,47 split GPU 0 had about 3.1 GiB free and GPU 1 about 0.26 GiB
+  # (nvidia-smi). 56,44 moves more layers to GPU 0 to make room for the
+  # 128K KV cache. If it runs out of VRAM, go back to 65536 with "53,47"
+  # or try 98304.
   modules.features.nemochonkInference = {
     enable = true;
-    contextLength = 65536;
-    tensorSplit = "53,47";
+    contextLength = 131072;
+    tensorSplit = "56,44";
     allowedClients = [ config.networking.fleet.proxy.ip ];
   };
 

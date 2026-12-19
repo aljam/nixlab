@@ -65,7 +65,7 @@ let
 
   opencodeDesktop = pkgs.writeShellScriptBin "opencode-desktop" ''
     ${loadKey}
-    exec ${lib.getExe desktopPackage} "$@"
+    exec ${lib.getExe upstream.desktop} "$@"
   '';
 
   # Upstream prod icon (128×128).

@@ -42,9 +42,9 @@ let
   # desktop app come from it so they stay on the same version.
   upstream = inputs.opencode-desktop.packages.x86_64-linux;
 
-  # The v2.6.4 nix/hashes.json still lists an older psychoscript revision than
-  # packages/desktop/Cargo.lock (8e22e3f), so the fixed-output fetch fails with
-  # a hash mismatch. Add the missing entry here. Drop this override once the
+  # The v2.6.4 nix/hashes.json lists older psychoscript and rune revisions than
+  # packages/desktop/Cargo.lock, so the fixed-output fetches fail with hash
+  # mismatches. Add the missing entries here. Drop this override once the
   # pinned upstream tag ships a matching hashes.json.
   upstreamHashes =
     (builtins.fromJSON (builtins.readFile "${inputs.opencode-desktop}/nix/hashes.json")).desktop;
@@ -54,6 +54,8 @@ let
       cargoGit = upstreamHashes.cargoGit // {
         "https://github.com/anomalyco/psychoscript#8e22e3f360341c831c7483b6fa3589da310fd180" =
           "sha256-uTNGxrulqKNyjryYfWK0Aqg3l8W+ufcFyt++iOaTYrM=";
+        "https://github.com/anomalyco/rune#0762f0724dee1661040455f44d7d7178e71410d8" =
+          "sha256-UKY2nQ8tlkdf3PdCDzo6cz+3F0NGNg/sxqmcXKb7ty0=";
       };
     };
   };

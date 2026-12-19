@@ -26,7 +26,13 @@
     localNetworkGameTransfers.openFirewall = true;
     extraCompatPackages = with pkgs; [
       proton-ge-bin
-      nur.repos.vladexa.proton-cachyos
+      # TEMP: NUR pins an outdated hash for the re-uploaded 11.0-20261204 asset.
+      # Remove once VlaDexa/nur-packages updates pkgs/proton-cachyos.
+      (nur.repos.vladexa.proton-cachyos.overrideAttrs (old: {
+        src = old.src.overrideAttrs (_: {
+          outputHash = "sha256-U2p6IaV8oX824j2lVS1gv3V2vTn0OmrxgxSj5HFbWBU=";
+        });
+      }))
     ];
     protontricks.enable = true;
     gamescopeSession.enable = true;

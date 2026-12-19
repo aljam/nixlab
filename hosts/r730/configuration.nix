@@ -16,6 +16,7 @@
     ../../modules/features/huggingface-cli.nix
     ../../modules/features/gpu-fan-control.nix
     ../../modules/features/inkling-inference.nix
+    ../../modules/features/nemochonk-inference.nix
     ../../modules/features/qwen-inference.nix
     ../../modules/features/ups.nix
   ];
@@ -56,32 +57,41 @@
 
   modules.features.gpuFanControl.enable = true;
 
-  # Qwen4 and Inkling each need both P40s, so only one can run at a time.
-  # Inkling stays configured for rollback: disable Qwen4 and re-enable it to
-  # switch back without editing a module.
+  # Qwen4, Inkling and NemoChonk each need both P40s, so only one can run at
+  # a time. Inkling and Qwen4 stay configured for rollback: disable
+  # NemoChonk and re-enable one of them to switch back without editing a
+  # module.
   modules.features.inklingInference = {
     enable = false;
     allowedClients = [ config.networking.fleet.proxy.ip ];
   };
 
+  # GGUF shards live in /var/lib/nemochonk-inference. 16K context leaves room
+  # for the experts that stay in RAM.
+  modules.features.nemochonkInference = {
+    enable = true;
+    contextLength = 16384;
+    allowedClients = [ config.networking.fleet.proxy.ip ];
+  };
+
   # Rollback of a bad nightly upgrade (modules/features/upgrade-rollback.nix).
   # Setting criticalUnits replaces the derived list, so sshd and upsmon are
-  # repeated here. qwen-inference is the inference server this host exists
-  # for, and gpu-fan-control keeps the P40s cool while it runs. inkling is
-  # disabled. A model load keeps the unit active, so the default settle and
-  # timeout are enough.
+  # repeated here. nemochonk-inference is the inference server this host
+  # exists for, and gpu-fan-control keeps the P40s cool while it runs. qwen
+  # and inkling are disabled. A model load keeps the unit active, so the
+  # default settle and timeout are enough.
   modules.features.upgrade-rollback = {
     enable = true;
     criticalUnits = [
       "sshd.service"
       "upsmon.service"
-      "qwen-inference.service"
+      "nemochonk-inference.service"
       "gpu-fan-control.service"
     ];
   };
 
   modules.features.qwenInference = {
-    enable = true;
+    enable = false;
     allowedClients = [ config.networking.fleet.proxy.ip ];
   };
 }

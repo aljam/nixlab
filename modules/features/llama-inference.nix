@@ -6,6 +6,8 @@
 #
 #   name, label   option and unit prefix ("qwen" -> qwenInference,
 #                 qwen-inference.service) and the name used in descriptions
+#   user          system user and group the service runs as (default:
+#                 <name>-inference)
 #   package       module args -> CUDA llama.cpp package (the option default)
 #   modelFile     GGUF file name under /var/lib/<name>-inference
 #   port          default TCP port
@@ -18,6 +20,7 @@
 {
   name,
   label,
+  user ? "${name}-inference",
   package,
   modelFile,
   port,
@@ -181,21 +184,21 @@ in
   config = lib.mkIf cfg.enable {
     networking.firewall.extraInputRules = lib.concatMapStrings clientRule cfg.allowedClients;
 
-    users.users.${unit} = {
+    users.users.${user} = {
       isSystemUser = true;
-      group = unit;
+      group = user;
       extraGroups = [ "video" ];
       description = "${label} llama.cpp inference service";
     };
 
-    users.groups.${unit} = { };
+    users.groups.${user} = { };
 
     sops.secrets.llama_api_key = lib.mkIf (cfg.apiKeyFile != null) {
       sopsFile = ../../secrets/common.yaml;
       format = "yaml";
       path = cfg.apiKeyFile;
-      owner = unit;
-      group = unit;
+      owner = user;
+      group = user;
       restartUnits = [ "${unit}.service" ];
     };
 
@@ -209,8 +212,8 @@ in
 
       serviceConfig = {
         Type = "simple";
-        User = unit;
-        Group = unit;
+        User = user;
+        Group = user;
         StateDirectory = unit;
 
         ExecStartPre = [

@@ -65,7 +65,7 @@
     };
 
     llama-cpp = {
-      url = "github:ggml-org/llama.cpp/b12611";
+      url = "github:ggml-org/llama.cpp/80ca635e13fe0baadbb82861e5937b0400ce7ba2";
     };
 
     nix-minecraft = {

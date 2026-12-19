@@ -15,16 +15,26 @@ import ./llama-inference.nix {
     "inkling-inference.service"
   ];
 
-  # The model card builds llama.cpp at 80ca635e or newer for the `nemochonk`
-  # architecture. Same P40 build as qwen-inference.nix (CUDA 12.9, sm_61).
-  # Check that the nixpkgs llama-cpp is new enough before enabling.
+  # The `nemochonk` architecture landed in llama.cpp commit 80ca635e (Dec 17
+  # 2026), which is newer than nixpkgs' llama-cpp, so build from the
+  # `llama-cpp` flake input, pinned to that commit in flake.nix. Same P40
+  # build as inkling-inference.nix: CUDA 12.9 (the default CUDA 13 toolchain
+  # no longer supports Pascal compute capability 6.1), an empty web UI (its
+  # PWA asset step fails in the Nix sandbox and the service needs only the
+  # headless endpoint), and the NVML headers that ggml-cuda.cu includes.
   package =
-    { pkgs, ... }:
-    (pkgs.llama-cpp.override {
-      cudaSupport = true;
+    { inputs, pkgs, ... }:
+    (inputs.llama-cpp.packages.x86_64-linux.cuda.override {
       cudaPackages = pkgs.cudaPackages_12_9;
     }).overrideAttrs
       (old: {
+        webui = pkgs.runCommand "nemochonk-cpp-empty-webui" { } "mkdir -p $out";
+        postPatch = "";
+
+        buildInputs = (old.buildInputs or [ ]) ++ [
+          pkgs.cudaPackages_12_9.cuda_nvml_dev
+        ];
+
         cmakeFlags = (old.cmakeFlags or [ ]) ++ [
           "-DCMAKE_CUDA_ARCHITECTURES=61"
         ];

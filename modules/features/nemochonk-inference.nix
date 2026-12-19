@@ -5,10 +5,9 @@ import ./llama-inference.nix {
   label = "NemoChonk";
   user = "nemochonk";
 
-  # MXFP4_MOE build, two shards in /var/lib/nemochonk-inference. llama.cpp
-  # loads the rest from the first shard. Adjust the name if the shard count
-  # differs.
-  modelFile = "NemoChonk-Nano-95B-A7B-Preview-Uncensored-MXFP4_MOE-00001-of-00002.gguf";
+  # MXFP4_MOE build, two shards in a subfolder of /var/lib/nemochonk-inference
+  # (the torrent layout). llama.cpp loads the second shard from the first.
+  modelFile = "NemoChonk-Nano-95B-A7B-Preview-Uncensored-MXFP4_MOE/NemoChonk-Nano-95B-A7B-Preview-Uncensored-MXFP4_MOE-00001-of-00002.gguf";
   port = 8004;
   tensorSplit = "1,1";
   conflicts = [

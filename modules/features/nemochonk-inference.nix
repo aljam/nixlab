@@ -64,8 +64,10 @@ import ./llama-inference.nix {
       ))
     ];
 
+  # `low` made agent turns end after a sentence or two (journal: 54-570 token
+  # generations, truncated = 0). Lower it back if replies get too slow.
   afterCache = _: [
     "--jinja"
-    "--reasoning-effort low"
+    "--reasoning-effort medium"
   ];
 }

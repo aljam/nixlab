@@ -23,7 +23,7 @@ while IFS= read -r row; do
   headers=$(curl -sSIL --max-time 20 "$url")
   status=$(curl -sSIL -o /dev/null -w '%{http_code}' --max-time 20 "$url")
 
-  if ! jq -e --arg status "$status" 'if type == "array" then index($status) != null else . == ($status | tonumber) end' <<<"$expected_status" >/dev/null; then
+  if ! jq -e --arg status "$status" '($status | tonumber) as $s | if type == "array" then index($s) != null else . == $s end' <<<"$expected_status" >/dev/null; then
     echo "::error::$name returned HTTP $status; expected $expected_status"
     failures=$((failures + 1))
   fi

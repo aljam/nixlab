@@ -91,7 +91,7 @@
   };
 
   modules.features.qwenInference = {
-    enable = true;
+    enable = false;
     allowedClients = [ config.networking.fleet.proxy.ip ];
   };
 }

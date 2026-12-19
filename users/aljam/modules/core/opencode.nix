@@ -59,7 +59,7 @@ let
   settings = {
     "$schema" = "https://opencode.ai/config.json";
 
-    model = "qwen-local/qwen4-local";
+    model = "nemochonk-local/nemochonk-local";
 
     # Default to auto-accept (allow) everything that is not explicitly denied.
     permission = {
@@ -119,6 +119,22 @@ let
         models = {
           "qwen4-local" = {
             name = "Qwen4 35B A3B OBLITERATED (local)";
+          };
+        };
+      };
+
+      "nemochonk-local" = {
+        npm = "@ai-sdk/openai-compatible";
+        name = "NemoChonk Local";
+        env = [ "LLAMA_API_KEY" ];
+        options = {
+          baseURL = "http://${r730Ip}:8004/v1";
+          apiKey = "{env:LLAMA_API_KEY}";
+          headerTimeout = false;
+        };
+        models = {
+          "nemochonk-local" = {
+            name = "NemoChonk Nano 95B A7B (local)";
           };
         };
       };

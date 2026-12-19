@@ -48,7 +48,7 @@ import ./llama-inference.nix {
   # past 5 costs three times as much CPU work. Moving weights off the GPUs
   # never raises VRAM use, but it makes each token slower than an all-GPU run.
   # On r730 at 131072 tokens GPU 0 has about 5.7 GiB free, so 3 of the 6
-  # layers fit back on it (see docs/code-reviews/2026-12-04-inkling-cpu-moe-3-layers.md).
+  # layers fit back on it.
   extraOptions = lib: {
     cpuMoeLayers = lib.mkOption {
       type = lib.types.ints.unsigned;

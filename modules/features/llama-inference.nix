@@ -116,11 +116,10 @@ in
       description = "Source IP addresses allowed to reach the ${label} inference API.";
     };
 
-    # 128K context. Measured on the dual P40s after the 96K step (docs/code-reviews/
-    # 2026-12-04-inkling-context-96k.md): 15.0 GiB and 18.7 GiB, and each extra
+    # 128K context. Measured on the dual P40s after the 96K step: 15.0 GiB and 18.7 GiB, and each extra
     # 1,000 tokens added about 0.10 GiB to GPU 0 and 0.11 GiB to GPU 1. Extending
     # that line to 131072 tokens gives about 18.3 GiB and 22.2 GiB, leaving about
-    # 1.8 GiB free on GPU 1 (docs/code-reviews/2026-12-04-inkling-context-128k.md).
+    # 1.8 GiB free on GPU 1.
     # Lower it to 98304 if the unit fails to start with a CUDA out-of-memory error.
     contextLength = lib.mkOption {
       type = lib.types.int;

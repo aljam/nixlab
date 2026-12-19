@@ -101,6 +101,14 @@
 
   modules.features.opencodeSecret.enable = true;
 
+  # OpenCode Desktop downloads its optional browser (CEF) and Office preview
+  # engines at runtime as unpatched glibc executables. nix-ld lets them run;
+  # the library list comes from the upstream package.
+  programs.nix-ld = {
+    enable = true;
+    libraries = inputs.opencode-desktop.packages.x86_64-linux.desktop.passthru.nixLdLibraries;
+  };
+
   modules.features.yubikey.enable = true;
   modules.features.peripherals.enable = true;
 

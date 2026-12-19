@@ -60,7 +60,7 @@
     };
 
     opencode-desktop = {
-      url = "github:tomsch/opencode-desktop-nix";
+      url = "github:anomalyco/opencode/v2.6.4";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

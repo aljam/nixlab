@@ -43,7 +43,9 @@ let
     exec ${lib.getExe pkgs.opencode} "$@"
   '';
 
-  desktopPackage = inputs.opencode-desktop.packages.x86_64-linux.default;
+  # Upstream flake, pinned to a release tag in flake.nix. `default` there is the
+  # CLI; the native desktop client is `desktop`.
+  desktopPackage = inputs.opencode-desktop.packages.x86_64-linux.desktop;
 
   opencodeDesktop = pkgs.writeShellScriptBin "opencode-desktop" ''
     ${loadKey}

@@ -64,10 +64,14 @@ import ./llama-inference.nix {
       ))
     ];
 
-  # `low` made agent turns end after a sentence or two (journal: 54-570 token
-  # generations, truncated = 0). Lower it back if replies get too slow.
+  # This GGUF's embedded template has no tool support (supports_tools=false),
+  # so OpenCode's tools were never shown to the model and turns ended early.
+  # nemochonk-chat-template.jinja is the full Mistral v15 template from the
+  # unsloth GGUF. It accepts only low, high or max for reasoning effort and
+  # raises an error for anything else.
   afterCache = _: [
     "--jinja"
-    "--reasoning-effort medium"
+    "--chat-template-file ${./nemochonk-chat-template.jinja}"
+    "--reasoning-effort high"
   ];
 }

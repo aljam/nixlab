@@ -104,7 +104,6 @@ The role column is a summary. [Hosts](HOSTS.md) is authoritative.
 |---|---|---|
 | [`audits/`](audits/) | 25 point-in-time audits: access control, backups, TLS, drift, exposure, host baseline, PostgreSQL isolation and others | Historical evidence. Verify against current code before relying on a finding. [`audits/documentation-links.md`](audits/documentation-links.md) is the earlier link audit |
 | [`archive/`](archive/README.md) | Superseded documents kept for history (earlier radio review iterations) | Historical only |
-| [`code-reviews/`](code-reviews/) | Security reviews and evidence for open known gaps | Historical. Verify against current code before relying on a finding |
 | [`runbooks/`](runbooks/) | Alert, recovery, incident and rotation procedures | Operational. See [placeholders](#placeholders-and-known-problems) |
 | [`security/`](security/) | Deploy authorisation boundary, public-service exposure, root-owned secrets, SSH key audit, dependency triage, PeerTube password rotation | Authoritative for those topics. Linked from [Security](SECURITY.md) |
 | [`secrets/`](secrets/) | Per-secret operator notes (`opencode-perplexity.md`) | Operational. No secret values |

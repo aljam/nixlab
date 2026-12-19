@@ -42,6 +42,22 @@ let
   # desktop app come from it so they stay on the same version.
   upstream = inputs.opencode-desktop.packages.x86_64-linux;
 
+  # The v2.6.4 nix/hashes.json still lists an older psychoscript revision than
+  # packages/desktop/Cargo.lock (8e22e3f), so the fixed-output fetch fails with
+  # a hash mismatch. Add the missing entry here. Drop this override once the
+  # pinned upstream tag ships a matching hashes.json.
+  upstreamHashes =
+    (builtins.fromJSON (builtins.readFile "${inputs.opencode-desktop}/nix/hashes.json")).desktop;
+
+  desktopPackage = upstream.desktop.override {
+    desktopHashes = upstreamHashes // {
+      cargoGit = upstreamHashes.cargoGit // {
+        "https://github.com/anomalyco/psychoscript#8e22e3f360341c831c7483b6fa3589da310fd180" =
+          "sha256-uTNGxrulqKNyjryYfWK0Aqg3l8W+ufcFyt++iOaTYrM=";
+      };
+    };
+  };
+
   opencode = pkgs.writeShellScriptBin "opencode" ''
     ${loadKey}
     exec ${lib.getExe upstream.opencode} "$@"

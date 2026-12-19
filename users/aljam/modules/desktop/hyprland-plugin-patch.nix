@@ -11,10 +11,7 @@ let
   virtual-desktops =
     inputs.hyprland-virtual-desktops.packages.${system}.virtual-desktops.overrideAttrs
       (old: {
-        src = builtins.fetchGit {
-          url = "https://github.com/levnikmyskin/hyprland-virtual-desktops";
-          rev = "89d7be61a806d0ac7d0aeee976082bb3712dbb46";
-        };
+        src = inputs.hyprland-virtual-desktops;
 
         nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.perl ];
 

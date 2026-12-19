@@ -3,6 +3,7 @@
 import ./llama-inference.nix {
   name = "nemochonk";
   label = "NemoChonk";
+  user = "nemochonk";
 
   # MXFP4_MOE build, two shards in /var/lib/nemochonk-inference. llama.cpp
   # loads the rest from the first shard. Adjust the name if the shard count

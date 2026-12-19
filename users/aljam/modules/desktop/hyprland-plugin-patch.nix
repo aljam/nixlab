@@ -21,7 +21,7 @@ let
         nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.perl ];
 
         postPatch = ''
-          perl -0pi -e 's/if \\(monitor\\)\\s*printLog\\(std::format\\([^;]+;//s' src/VirtualDeskManager.cpp
+          perl -0pi -e 's/if \(monitor\)\s*printLog\(std::format\([^;]+;//s' src/VirtualDeskManager.cpp
         '';
       });
 in

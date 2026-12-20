@@ -11,8 +11,11 @@ let
   icecastHostname = "radio.${config.networking.myDomain}";
   icecastBind = "127.0.0.1";
 
-  burstSize = 1048576;
-  queueSize = 4194304;
+  # At 320 kbps, a 256 KiB burst is about 6.5 seconds of audio: enough to
+  # prime a player without making car stereos wait for a large initial burst.
+  # The larger queue gives slow listeners time to recover from a network stall.
+  burstSize = 262144;
+  queueSize = 8388608;
 
   stationTitle = label: "Derezzed Radio - ${label}";
 
@@ -39,7 +42,7 @@ let
   # Decode and crossfade inside Liquidsoap's own buffer so a slow disk read or CPU
   # spike on one station cannot underrun the 320 kbps encoders (listeners hear
   # that as buffering). fallible = true lets mksafe still cover an empty playlist.
-  liveSource = source: "mksafe(buffer(fallible = true, buffer = 5., max = 20., ${fade source}))";
+  liveSource = source: "mksafe(buffer(fallible = true, buffer = 5., max = 20., replay_metadata = true, ${fade source}))";
 
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
@@ -176,7 +179,10 @@ let
     ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
     ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
 
-    cover_rev=$(${pkgs.coreutils}/bin/stat -c %Y "$cover_file")
+    # Revision the artwork by its contents, not by the one-second mtime. The
+    # browser and car media sessions can then cache an image without ever
+    # reusing an old track's URL when the cover changes.
+    cover_rev=$(${pkgs.coreutils}/bin/sha256sum "$cover_file" | ${pkgs.coreutils}/bin/cut -c1-16)
     artwork="https://${icecastHostname}/covers/current-''${station}.jpg?v=''${cover_rev}"
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
@@ -184,9 +190,10 @@ let
     ${pkgs.jq}/bin/jq -n \
       --arg artist "''${RADIO_ARTIST:-}" \
       --arg title "''${RADIO_TITLE:-}" \
+      --arg album "''${RADIO_ALBUM:-}" \
       --arg dj "''${RADIO_DJ:-}" \
       --arg artwork "$artwork" \
-      '{artist: $artist, title: $title, dj: $dj, artwork: $artwork}' > "$tmp"
+      '{artist: $artist, title: $title, album: $album, dj: $dj, artwork: $artwork}' > "$tmp"
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/now-playing-''${station}.json"
@@ -288,6 +295,7 @@ in
                   ("RADIO_STATION", clean(station)),
                   ("RADIO_ARTIST", clean(m["artist"] ?? "")),
                   ("RADIO_TITLE", clean(m["title"] ?? "")),
+                  ("RADIO_ALBUM", clean(m["album"] ?? "")),
                   ("RADIO_DJ", clean(m["dj"] ?? "")),
                   ("RADIO_FILENAME", clean(m["filename"] ?? ""))
                 ],
@@ -413,6 +421,10 @@ in
       {
         assertion = config.services.icecast.listen.address == "127.0.0.1";
         message = "Icecast must remain bound to loopback; public access is provided by the local nginx front end.";
+      }
+      {
+        assertion = burstSize < queueSize;
+        message = "Icecast burst-size must be smaller than queue-size or listeners can be dropped during the initial burst.";
       }
     ];
   };

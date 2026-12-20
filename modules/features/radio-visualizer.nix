@@ -61,12 +61,22 @@ let
   # .derezzed.info make it drop the request and nginx answers 502. Icecast needs
   # neither cookies nor credentials from listeners.
   icecastProxyConfig = ''
+    # Keep the live response streaming end-to-end. In particular, do not let
+    # nginx or an intermediary buffer a car stereo's connection.
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
     proxy_set_header Host $host;
     proxy_set_header Cookie "";
     proxy_set_header Authorization "";
+    proxy_set_header Accept-Encoding "";
+    proxy_request_buffering off;
     proxy_buffering off;
     proxy_cache off;
+    proxy_connect_timeout 5s;
     proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+    gzip off;
+    add_header Access-Control-Allow-Origin "*" always;
   '';
 in
 {
@@ -146,7 +156,11 @@ in
           "/covers/" = {
             root = nowPlayingDir;
             extraConfig = ''
-              add_header Cache-Control "no-store";
+              default_type image/jpeg;
+              # The URL contains a content hash. Allow media sessions and car
+              # stereos to cache artwork, but revalidate when that hash changes.
+              add_header Cache-Control "no-cache" always;
+              add_header Access-Control-Allow-Origin "*" always;
             '';
           };
         }

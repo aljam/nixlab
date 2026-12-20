@@ -437,17 +437,18 @@
     <a id="playlist-link" href="#" download>Playlist (.m3u)</a>
   </div>
 
-  <!-- preload="metadata": a weak hint; for an infinite live stream browsers often
-       fetch nothing, but when they do it primes a small buffer so play can start
-       sooner. The actual priming comes from connect() + play() on user gesture. -->
-  <audio id="radio" crossorigin="anonymous" preload="metadata"></audio>
+  <!-- The element has no src until the listener presses play, so auto preload
+       primes a live connection without downloading audio on page load. -->
+  <audio id="radio" crossorigin="anonymous" preload="auto"></audio>
 
   <script src="https://cdn.jsdelivr.net/npm/butterchurn@2.6.7/lib/butterchurn.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/butterchurn-presets@2.4.7/lib/butterchurnPresets.min.js"></script>
 
   <script>
-    const butterchurn = window.butterchurn.default;
-    const presets = window.butterchurnPresets.getPresets();
+    // The visualizer is an enhancement; a blocked CDN must not disable audio or
+    // the media controls used by headphones and car stereos.
+    const butterchurn = window.butterchurn?.default;
+    const presets = window.butterchurnPresets?.getPresets?.() || {};
 
     const STATIONS_URL = "/stations.json";
 
@@ -479,12 +480,15 @@
     let sourceNode;
     let visualizer;
     let presetKeys = Object.keys(presets);
-    let presetIndex = Math.floor(Math.random() * presetKeys.length);
+    let presetIndex = presetKeys.length ? Math.floor(Math.random() * presetKeys.length) : 0;
     let currentStation = "all-music";
     // Stations available to Media Session next/previous controls. This is kept
     // separately from the dropdown so controls work even if the dropdown is hidden.
     let stationList = [];
     let reconnectTimer;
+    let connectionId = 0;
+    let buffering = false;
+    let metadataGeneration = 0;
 
     const RETRY_MS = 2000; // first delay before reconnecting a dead stream
     const RETRY_MAX_MS = 30000; // cap for the doubling retry delay
@@ -536,48 +540,81 @@
     }
 
     function loadPreset(index, duration = 12) {
+      if (!visualizer || !presetKeys.length) return;
       const key = presetKeys[index % presetKeys.length];
       visualizer.loadPreset(presets[key], duration);
     }
 
+    function text(value) {
+      return typeof value === "string" ? value.trim() : "";
+    }
+
     function formatTrack(entry) {
-      const artist = entry.artist?.trim();
-      const title = entry.title?.trim();
+      const artist = text(entry?.artist);
+      const title = text(entry?.title);
       return artist && title ? `${artist} — ${title}` : (title || artist || "");
     }
 
     // Name the station and track for OS media controls: KDE Connect reads this through
-    // MPRIS, and a phone passes it to a Bluetooth car stereo. The album is the station
-    // name used by the playlists and stream headers. Strip the cache-buster query so
-    // the notification sees one stable artwork URL per track.
+    // MPRIS, and a phone passes it to a Bluetooth car stereo. Keep the content-revision
+    // query on artwork URLs: it is stable within a track and changes when the cover does.
     let mediaKey = "";
+    let currentTrack = {};
 
     function stationLabel(station) {
       return station === "all-music" ? "All Music" : station;
     }
 
-    function updateMediaSession(entry = {}) {
+    function updateMediaSession(entry) {
+      if (entry && typeof entry === "object" && !Array.isArray(entry)) currentTrack = entry;
       if (!("mediaSession" in navigator)) return;
 
       const station = stationLabel(currentStation);
-      const artwork = entry.artwork?.trim();
+      const artist = text(currentTrack.artist) || "Derezzed Radio";
       const metadata = {
-        title: entry.title?.trim() || `Derezzed Radio - ${station}`,
-        artist: entry.artist?.trim() || "Derezzed Radio",
-        album: `Derezzed Radio - ${station}`,
+        title: text(currentTrack.title) || `Derezzed Radio - ${station}`,
+        artist,
+        album: text(currentTrack.album) || `Derezzed Radio - ${station}`,
       };
 
+      const artwork = text(currentTrack.artwork);
       if (artwork) {
-        metadata.artwork = [
-          { src: artwork.split("?")[0], sizes: "512x512", type: "image/jpeg" },
-        ];
+        try {
+          const url = new URL(artwork, window.location.href);
+          if (url.protocol === "https:" || url.protocol === "http:") {
+            metadata.artwork = [
+              { src: url.href, sizes: "512x512", type: "image/jpeg" },
+            ];
+          }
+        } catch {}
       }
 
       // The page polls every 5 s; only touch the OS notification when something changed.
-      const key = JSON.stringify(metadata);
+      const key = JSON.stringify({ station, ...metadata });
       if (key === mediaKey) return;
-      mediaKey = key;
-      navigator.mediaSession.metadata = new MediaMetadata(metadata);
+
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata(metadata);
+        mediaKey = key;
+      } catch {
+        // Some Android versions reject remote artwork while the stream is
+        // buffering. Keep a text-only card and retry artwork on the next poll.
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: metadata.title,
+            artist: metadata.artist,
+            album: metadata.album,
+          });
+          mediaKey = artwork ? "" : key;
+        } catch {}
+      }
+    }
+
+    function setMediaPlaybackState(state) {
+      if (!("mediaSession" in navigator)) return;
+      try {
+        navigator.mediaSession.playbackState = state;
+      } catch {}
     }
 
     // Reflect the current station in the title bar and the browser tab.
@@ -609,9 +646,7 @@
       const playing = isActuallyPlaying();
       playButton.classList.toggle("playing", playing);
       playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
-      if ("mediaSession" in navigator) {
-        navigator.mediaSession.playbackState = playing ? "playing" : "paused";
-      }
+      setMediaPlaybackState(playing ? "playing" : "paused");
     }
 
     function streamUrl() {
@@ -622,14 +657,21 @@
 
     // A live stream cannot be resumed, only reconnected at the live edge.
     function connect() {
+      const id = ++connectionId;
       clearTimeout(reconnectTimer);
       lastTime = 0;
       lastProgressAt = performance.now();
+      buffering = wantPlaying && !softPaused;
+      // Chrome can otherwise drop or crash the notification while it is loading.
+      // Keep the user's intended state visible until playing/pause resolves it.
+      if (buffering) setMediaPlaybackState("playing");
+
       audio.src = streamUrl();
       audio.play().catch((error) => {
-        // AbortError: superseded by a newer connect() or by stop().
-        if (error.name === "AbortError") return;
-        if (error.name !== "NotAllowedError") return scheduleReconnect();
+        // Ignore a promise from a connection that has already been replaced.
+        if (id !== connectionId || error?.name === "AbortError") return;
+        buffering = false;
+        if (error?.name !== "NotAllowedError") return scheduleReconnect();
 
         // Refused after playback had started: a phone call or other system
         // interruption holds audio focus. Do not keep retrying, or the radio can
@@ -642,6 +684,9 @@
 
         // First play was refused; retrying cannot help until the listener clicks play.
         wantPlaying = false;
+        softPaused = false;
+        clearTimeout(softPauseTimer);
+        if (gainNode) gainNode.gain.value = 1;
         updatePlayButton();
         status.textContent = "Click play to start";
       });
@@ -662,6 +707,15 @@
     // A paused element is deliberately NOT retried here: polling cannot tell an active
     // phone call from a finished one, and retrying restarted the radio mid-call.
     function checkProgress() {
+      // A soft pause is still connected. Track progress so resuming does not
+      // unmute a stalled stream, but do not reconnect just because it is muted.
+      if (softPaused) {
+        if (!audio.paused && audio.currentTime !== lastTime) {
+          lastTime = audio.currentTime;
+          lastProgressAt = performance.now();
+        }
+        return;
+      }
       if (!wantPlaying || audio.paused) return;
 
       if (audio.currentTime !== lastTime) {
@@ -726,6 +780,7 @@
 
       sourceNode.connect(analyser);
       gainNode = context.createGain();
+      gainNode.gain.value = softPaused ? 0 : 1;
       analyser.connect(gainNode);
       gainNode.connect(context.destination);
 
@@ -737,35 +792,43 @@
         }
       });
 
-      resize();
-      // Buffer size is already final, so pixelRatio stays 1.
-      visualizer = butterchurn.createVisualizer(context, canvas, {
-        width: canvas.width,
-        height: canvas.height,
-        pixelRatio: 1,
-      });
-
-      visualizer.connectAudio(sourceNode);
-
-      loadPreset(presetIndex);
-
-      let lastPresetChange = performance.now();
-      function render() {
-        // Stop the loop of a graph that has been replaced.
-        if (context !== audioContext) return;
-        requestAnimationFrame(render);
-
-        resize();
-
-        if (performance.now() - lastPresetChange > 15000) {
-          presetIndex = (presetIndex + 1) % presetKeys.length;
+      // A CDN or WebGL failure must not take the audio element offline.
+      if (butterchurn) {
+        try {
+          resize();
+          // Buffer size is already final, so pixelRatio stays 1.
+          visualizer = butterchurn.createVisualizer(context, canvas, {
+            width: canvas.width,
+            height: canvas.height,
+            pixelRatio: 1,
+          });
+          visualizer.connectAudio(sourceNode);
           loadPreset(presetIndex);
-          lastPresetChange = performance.now();
+        } catch (error) {
+          console.error("radio: visualizer setup failed; continuing without it", error);
+          visualizer = null;
         }
-
-        visualizer.render();
       }
-      render();
+
+      if (visualizer) {
+        let lastPresetChange = performance.now();
+        function render() {
+          // Stop the loop of a graph that has been replaced.
+          if (context !== audioContext || !visualizer) return;
+          requestAnimationFrame(render);
+
+          resize();
+
+          if (presetKeys.length && performance.now() - lastPresetChange > 15000) {
+            presetIndex = (presetIndex + 1) % presetKeys.length;
+            loadPreset(presetIndex);
+            lastPresetChange = performance.now();
+          }
+
+          visualizer.render();
+        }
+        render();
+      }
     }
 
     // An HTMLMediaElement can only ever be bound to one MediaElementSourceNode, so a
@@ -775,6 +838,8 @@
     function rebuildGraph() {
       const old = audio;
       const volume = old.volume;
+      connectionId += 1;
+      buffering = false;
 
       try { sourceNode?.disconnect(); } catch {}
       try { analyser?.disconnect(); } catch {}
@@ -789,7 +854,7 @@
       const fresh = document.createElement("audio");
       fresh.id = old.id;
       fresh.crossOrigin = "anonymous";
-      fresh.preload = "metadata";
+      fresh.preload = "auto";
       fresh.volume = volume;
 
       audio = fresh;
@@ -811,7 +876,14 @@
     }
 
     function setStation(station) {
+      const changed = currentStation !== station;
       currentStation = station;
+      if (changed) {
+        // Never let the previous station's track or artwork leak into the new
+        // notification while the first metadata request is in flight.
+        currentTrack = {};
+        mediaKey = "";
+      }
       const option = stationSelect.querySelector(`option[value="${CSS.escape(station)}"]`);
       if (option) stationSelect.value = station;
       playlistLink.href = station === "all-music" ? "/all-music.m3u" : `/${station}.m3u`;

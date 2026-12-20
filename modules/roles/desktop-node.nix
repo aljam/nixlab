@@ -85,9 +85,12 @@
 
   # Backlight and media-player control from the CLI. WirePlumber needs no entry:
   # `audio.nix` enables PipeWire, and WirePlumber follows it by default.
+  # gparted + ntfs3g: manage and mount NTFS external drives (not boot media).
   environment.systemPackages = with pkgs; [
     brightnessctl
     playerctl
+    gparted
+    ntfs3g
     inputs.jonabron.packages.x86_64-linux.lookinglass
   ];
 

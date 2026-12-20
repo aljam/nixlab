@@ -71,9 +71,13 @@
   # (nvidia-smi). 56,44 moves more layers to GPU 0 to make room for the
   # 128K KV cache. If it runs out of VRAM, go back to 65536 with "53,47"
   # or try 98304.
+  # One slot: with two, a 112K prompt and a 20K prompt ran together, summed
+  # past the shared 131072-token pool and llama-server aborted both with
+  # "Context size has been exceeded". A second request now waits in the queue.
   modules.features.nemochonkInference = {
     enable = true;
     contextLength = 131072;
+    parallelSlots = 1;
     tensorSplit = "56,44";
     allowedClients = [ config.networking.fleet.proxy.ip ];
   };

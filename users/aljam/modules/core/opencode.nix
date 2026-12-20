@@ -155,6 +155,13 @@ let
         models = {
           "nemochonk-local" = {
             name = "NemoChonk Nano 95B A7B (local)";
+            # Without a limit OpenCode does not know the window size and never
+            # compacts. Keep context equal to contextLength in
+            # hosts/r730/configuration.nix.
+            limit = {
+              context = 131072;
+              output = 16384;
+            };
           };
         };
       };

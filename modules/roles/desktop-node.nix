@@ -83,11 +83,17 @@
   # module, so every desktop gets it.
   services.fwupd.enable = true;
 
+  # NTFS read/write (ntfs-3g) for school drives and dual-boot partitions.
+  boot.supportedFilesystems = [ "ntfs" ];
+
   # Backlight and media-player control from the CLI. WirePlumber needs no entry:
   # `audio.nix` enables PipeWire, and WirePlumber follows it by default.
+  # gparted: partition editor; ntfs3g provides the NTFS tools it needs.
   environment.systemPackages = with pkgs; [
     brightnessctl
     playerctl
+    gparted
+    ntfs3g
     inputs.jonabron.packages.x86_64-linux.lookinglass
   ];
 

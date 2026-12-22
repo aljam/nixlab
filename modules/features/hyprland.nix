@@ -28,6 +28,11 @@
 
   services.desktopManager.plasma6.enable = lib.mkDefault true;
 
+  # KDE Connect (opens TCP/UDP 1714-1764) and the udisks2 backend that
+  # Dolphin/Solid use to mount disks from a Hyprland session.
+  programs.kdeconnect.enable = lib.mkDefault true;
+  services.udisks2.enable = lib.mkDefault true;
+
   security.pam.services.hyprlock = { };
 
   # Unlock the default KWallet when SDDM authenticates the session. Plasma 6
@@ -80,6 +85,8 @@
     grim
     slurp
     wf-recorder
+    kdePackages.kio-extras
+    kdePackages.partitionmanager
     (pkgs.writeTextDir "share/sddm/themes/breeze/theme.conf.user" ''
       [General]
       background=/var/lib/sddm/wallpaper

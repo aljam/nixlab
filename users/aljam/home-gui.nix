@@ -9,6 +9,7 @@
     ./modules/core/opencode.nix
     ./modules/desktop/apps.nix
     ./modules/desktop/hyprland.nix
+    ./modules/desktop/hyprland-kde-services.nix
     ./modules/desktop/hyprland-plugin-patch.nix
     ./modules/desktop/hyprland-vdesk-bar.nix
     ./modules/desktop/kitty.nix

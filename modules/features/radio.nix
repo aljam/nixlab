@@ -30,6 +30,11 @@ let
       echo "radio: no supported audio files found under ${cfg.musicDir}" >&2
       exit 1
     fi
+
+    # Sequence numbers belong to one Liquidsoap process. Do not let a restarted
+    # process inherit the previous process's high-water mark and reject its first
+    # metadata updates.
+    ${pkgs.coreutils}/bin/rm -f /run/radio/.published-sequence-*
   '';
 
   fade =
@@ -42,14 +47,17 @@ let
   # Decode and crossfade inside Liquidsoap's own buffer so a slow disk read or CPU
   # spike on one station cannot underrun the 320 kbps encoders (listeners hear
   # that as buffering). fallible = true lets mksafe still cover an empty playlist.
-  liveSource = source: "mksafe(buffer(fallible = true, buffer = 5., max = 20., replay_metadata = true, ${fade source}))";
+  liveSource =
+    source:
+    "mksafe(buffer(fallible = true, buffer = 5., max = 20., replay_metadata = true, ${fade source}))";
 
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
       ${name}Stream = ${liveSource "playlist(\"${directory}\")"}
+      ${name}Publisher = make_publisher("${name}")
       ${name}Stream.on_metadata(
-        synchronous = false,
-        fun (m) -> publish("${name}", m)
+        synchronous = true,
+        ${name}Publisher
       )
 
       output.icecast(
@@ -70,9 +78,10 @@ let
 
   defaultOutput = ''
     defaultStream = ${liveSource "playlist(\"/run/radio/all-music.m3u\")"}
+    defaultPublisher = make_publisher("default")
     defaultStream.on_metadata(
-      synchronous = false,
-      fun (m) -> publish("default", m)
+      synchronous = true,
+      defaultPublisher
     )
 
     output.icecast(
@@ -135,11 +144,26 @@ let
     set -euo pipefail
 
     station="''${RADIO_STATION:-default}"
+    sequence="''${RADIO_SEQUENCE:-0}"
+    sequence_file="/run/radio/.published-sequence-''${station}"
     cover_dir="/run/radio/covers"
-    cover_file="$cover_dir/current-''${station}.jpg"
+    legacy_cover_file="$cover_dir/current-''${station}.jpg"
 
     ${pkgs.coreutils}/bin/mkdir -p "$cover_dir"
     ${pkgs.coreutils}/bin/chmod 0755 "$cover_dir"
+
+    # Liquidsoap's asynchronous metadata jobs can overlap and acquire this lock
+    # out of order. Serialize the transaction and reject an older sequence after
+    # a newer one has completed, so a late job cannot restore stale metadata.
+    exec 9>"/run/radio/.publish-''${station}.lock"
+    ${pkgs.util-linux}/bin/flock -x 9
+
+    if [[ "$sequence" =~ ^[0-9]+$ ]] && (( sequence > 0 )); then
+      last_sequence=$(${pkgs.coreutils}/bin/cat "$sequence_file" 2>/dev/null || echo 0)
+      if [[ "$last_sequence" =~ ^[0-9]+$ ]] && (( sequence <= last_sequence )); then
+        exit 0
+      fi
+    fi
 
     cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover-''${station}.XXXXXX.jpg")
     cover_found=0
@@ -176,14 +200,17 @@ let
         "$cover_tmp"
     fi
 
+    # Hash before publishing and use the resulting content-addressed filename in
+    # metadata. The stable symlink is only for legacy M3U playlist artwork; the
+    # now-playing URL never changes when the same track is published again.
+    cover_rev=$(${pkgs.coreutils}/bin/sha256sum "$cover_tmp" | ${pkgs.coreutils}/bin/cut -c1-16)
+    cover_name="cover-''${station}-''${cover_rev}.jpg"
+    cover_file="$cover_dir/$cover_name"
     ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
     ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
+    ${pkgs.coreutils}/bin/ln -sfn -- "$cover_name" "$legacy_cover_file"
 
-    # Revision the artwork by its contents, not by the one-second mtime. The
-    # browser and car media sessions can then cache an image without ever
-    # reusing an old track's URL when the cover changes.
-    cover_rev=$(${pkgs.coreutils}/bin/sha256sum "$cover_file" | ${pkgs.coreutils}/bin/cut -c1-16)
-    artwork="https://${icecastHostname}/covers/current-''${station}.jpg?v=''${cover_rev}"
+    artwork="https://${icecastHostname}/covers/$cover_name"
 
     tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
 
@@ -205,6 +232,10 @@ let
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/recent-''${station}.json"
+
+    if [[ "$sequence" =~ ^[0-9]+$ ]] && (( sequence > 0 )); then
+      printf '%s\n' "$sequence" > "$sequence_file"
+    fi
   '';
 in
 {
@@ -287,25 +318,43 @@ in
           string.replace(pattern="[#{control_bytes}]", fun (_) -> "", s)
         end
 
-        def publish(station, m) =
-          try
-            ignore(
-              process.run(
-                env = [
-                  ("RADIO_STATION", clean(station)),
-                  ("RADIO_ARTIST", clean(m["artist"] ?? "")),
-                  ("RADIO_TITLE", clean(m["title"] ?? "")),
-                  ("RADIO_ALBUM", clean(m["album"] ?? "")),
-                  ("RADIO_DJ", clean(m["dj"] ?? "")),
-                  ("RADIO_FILENAME", clean(m["filename"] ?? ""))
-                ],
-              rwdirs = ["/run/radio"],
-              "${nowPlayingScript}"
-            )
-            )
-          catch _ do
-            log("radio: now-playing update failed")
-          end
+        # Assign the sequence in the synchronous callback, then run ffmpeg and
+        # the file transaction off the audio thread. The shell publisher rejects
+        # a late job whose sequence has already been superseded.
+        def publish(station, m, n) =
+          thread.run(
+            fast = false,
+            fun () ->
+              try
+                ignore(
+                  process.run(
+                    env = [
+                      ("RADIO_SEQUENCE", string.of_int(n)),
+                      ("RADIO_STATION", clean(station)),
+                      ("RADIO_ARTIST", clean(m["artist"] ?? "")),
+                      ("RADIO_TITLE", clean(m["title"] ?? "")),
+                      ("RADIO_ALBUM", clean(m["album"] ?? "")),
+                      ("RADIO_DJ", clean(m["dj"] ?? "")),
+                      ("RADIO_FILENAME", clean(m["filename"] ?? ""))
+                    ],
+                  rwdirs = ["/run/radio"],
+                  "${nowPlayingScript}"
+                )
+                )
+              catch _ do
+                log("radio: now-playing update failed")
+              end
+          )
+        end
+
+        def make_publisher(station) =
+          sequence = ref(0)
+          fun (m) ->
+            begin
+              ref.incr(sequence)
+              n = sequence()
+              publish(station, m, n)
+            end
         end
 
         ${radioOutputs}

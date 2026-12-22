@@ -73,3 +73,45 @@ Consider documenting that `servicesBindAddress` is intended for gateway-reachabl
 - Add an architecture document describing host roles, module layering, secret rotation, and the intended test strategy.
 - When adding non-x86_64 hosts, centralize the supported-system list instead of repeating `system` throughout the flake.
 - Keep `flake.lock` updates deliberate, especially when changing the stable NixOS branch.
+
+## Radio playback review (2026-12-20)
+
+Scope: `modules/features/radio.nix`, `modules/features/radio-visualizer.nix`, and
+`modules/features/radio-visualizer.html` (the only host currently enabling the stack is
+`r730xd`). The merged stack already has unbuffered nginx proxying, content-revisioned
+artwork URLs, album metadata, and Icecast startup/listener buffers. The remaining
+failure modes were:
+
+- Toggle-based Media Session actions could resume on a duplicate pause, while async
+  play promises could overwrite a newer connection's buffering state.
+- Buffering could briefly report a paused notification, making Android controls
+  disappear or crash.
+- Asynchronous Liquidsoap metadata callbacks could overlap and mix cover, JSON, and
+  recent-history updates; artwork was also hashed after renaming the shared cover.
+
+Follow-up fix: use explicit, idempotent play/pause/stop actions with race guards,
+keep buffering active in Media Session, retain Android soft-pause compatibility,
+and serialize each station's metadata transaction while hashing the temporary cover
+before rename. Debounced hangup/microphone toggles remain for Beats compatibility.
+No secrets, host-specific settings, or deployment commands are needed.
+
+Final audit (2026-12-21):
+
+- Explicit Play could report playback while a suspended AudioContext was still
+  silent, and a pending `play()` promise could prevent progress-based recovery.
+- Equal-timestamp and queued terminal events could undo a pause or schedule a
+  reconnect during an interruption.
+- Asynchronous Liquidsoap callbacks could acquire the publication lock out of
+  order; the hash query also did not make the shared cover path immutable.
+- An automatic-resume play timeout could be suppressed by its stale-request
+  guard, and immediate context-resume failures could repeatedly rebuild the
+  graph. Timeout recovery now reconnects, and each connection rebuilds at most
+  once; sequence high-water marks are cleared on service restart.
+- Now-playing and recent history are still separate files, so a reader can
+  transiently observe different generations. That low-priority consistency
+  issue is left for a separate snapshot API change.
+
+The follow-up adds bounded play/context recovery, transition-aware event
+handling, ordered asynchronous metadata publication, and content-addressed
+artwork paths. No secrets, host-specific settings, or deployment commands are
+needed.

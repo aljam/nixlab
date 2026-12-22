@@ -660,9 +660,12 @@
       // Buffering is still an active playback request. Keeping it in this state
       // gives the button and Media Session a Pause action instead of dropping the
       // notification while the stream is loading. A paused element with
-      // wantPlaying set is an interruption, not an active playback request.
+      // wantPlaying set is an interruption, not an active playback request. An
+      // unpaused element is not audible while its AudioContext is suspended.
+      const contextRunning = audioContext?.state === "running";
+      const audible = !audio.paused && !audio.ended && !audio.error;
       return wantPlaying && !softPaused &&
-        (buffering || (!audio.paused && !audio.ended && !audio.error));
+        (buffering || (contextRunning && audible));
     }
 
     // Replaying is safe only for a paused, healthy connection to the selected
@@ -681,9 +684,12 @@
 
       // Android can drop the notification when playbackState becomes paused.
       // Keep it active while loading or while Android's muted soft-pause keeps
-      // the element alive; a real interruption still reports paused.
+      // the element alive; a real interruption still reports paused. As above,
+      // an unpaused element is not active through a suspended context.
+      const contextRunning = audioContext?.state === "running";
+      const audible = !audio.paused && !audio.ended && !audio.error;
       const active = (wantPlaying || softPaused) &&
-        (buffering || (!audio.paused && !audio.ended && !audio.error));
+        (buffering || (audible && (softPaused || contextRunning)));
       setMediaPlaybackState(active ? "playing" : "paused");
     }
 
@@ -742,14 +748,16 @@
         if (contextRecoveryTimer === timer) contextRecoveryTimer = undefined;
         if (context !== audioContext || id !== connectionId ||
             (!wantPlaying && !softPaused)) return;
-        if (context.state !== "running") {
-          // Replace a dead graph once. The replacement connection must not
-          // recursively rebuild if its new context also cannot resume; a later
-          // explicit Play can retry context recovery.
-          if (!allowRebuild) return;
-          rebuildGraph();
-          connect(false);
+        if (context.state === "running") {
+          updatePlayButton();
+          return;
         }
+        // Replace a dead graph once. The replacement connection must not
+        // recursively rebuild if its new context also cannot resume; a later
+        // explicit Play can retry context recovery.
+        if (!allowRebuild) return;
+        rebuildGraph();
+        connect(false);
       };
 
       let resume;
@@ -1434,7 +1442,11 @@
       // Media Session play actions can be delivered more than once. Do not restart
       // an active or still-connecting stream for a duplicate press. Still recover
       // a suspended context before taking that early return.
-      const active = isActuallyPlaying();
+      // Duplicate Play must not restart a live element just because its context
+      // is suspended. resumeContext() owns that recovery; the audible predicate
+      // above is for the button and Media Session, not request idempotence.
+      const active = wantPlaying && !softPaused &&
+        (buffering || (!audio.paused && !audio.ended && !audio.error));
       const wasSoftPaused = softPaused;
       wantPlaying = true;
       retryMs = RETRY_MS;
@@ -1522,8 +1534,14 @@
     });
 
     function isCurrentAudioEvent(element, event) {
-      return element === audio &&
-        (event.timeStamp == null || event.timeStamp >= transitionStartedAt);
+      if (element !== audio) return false;
+      const timestamp = event.timeStamp;
+      // Missing clocks are handled by each handler's media-state guards. When a
+      // clock is available, only a strictly newer event belongs to this transition;
+      // equal timestamps can be events queued before stop() or a soft pause.
+      if (timestamp == null) return true;
+      return typeof timestamp === "number" && Number.isFinite(timestamp) &&
+        timestamp > transitionStartedAt;
     }
 
     // Terminal events need a real ordering token when the browser provides one.
@@ -1591,6 +1609,9 @@
       element.addEventListener("waiting", (event) => {
         if (!isCurrentAudioEvent(element, event) || connecting || audio.paused ||
             (!wantPlaying && !softPaused)) return;
+        // A queued waiting event cannot be ordered against Android's soft pause.
+        // Progress polling can handle a real buffering state instead.
+        if (softPaused && event.timeStamp == null) return;
         buffering = true;
         status.textContent = "Buffering";
         updatePlayButton();

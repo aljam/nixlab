@@ -126,3 +126,13 @@ Follow-up audit (2026-12-22):
 - Claim each metadata sequence under the per-station lock before cover and JSON
   work, including directory setup, so a failed newer job still blocks an older
   queued job from publishing stale metadata.
+
+Final audit findings (2026-12-22), addressed in the final patch:
+
+- Non-terminal media events with timestamps equal to the transition cutoff could
+  undo a stop or Android soft pause; timestamp-less waiting events could also
+  mark a soft-paused stream as buffering.
+- A suspended replacement AudioContext could leave the button and Media Session
+  reporting active playback even though the stream was silent.
+- Liquidsoap's `process.run` reports ordinary nonzero exits as a result rather
+  than throwing, so the publisher callback must inspect its status and code.

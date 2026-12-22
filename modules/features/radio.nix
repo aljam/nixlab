@@ -324,21 +324,23 @@ in
             fast = false,
             fun () ->
               try
-                ignore(
-                  process.run(
-                    env = [
-                      ("RADIO_SEQUENCE", string.of_int(n)),
-                      ("RADIO_STATION", clean(station)),
-                      ("RADIO_ARTIST", clean(m["artist"] ?? "")),
-                      ("RADIO_TITLE", clean(m["title"] ?? "")),
-                      ("RADIO_ALBUM", clean(m["album"] ?? "")),
-                      ("RADIO_DJ", clean(m["dj"] ?? "")),
-                      ("RADIO_FILENAME", clean(m["filename"] ?? ""))
-                    ],
-                  rwdirs = ["/run/radio"],
-                  "${nowPlayingScript}"
+                result = process.run(
+                  env = [
+                    ("RADIO_SEQUENCE", string.of_int(n)),
+                    ("RADIO_STATION", clean(station)),
+                    ("RADIO_ARTIST", clean(m["artist"] ?? "")),
+                    ("RADIO_TITLE", clean(m["title"] ?? "")),
+                    ("RADIO_ALBUM", clean(m["album"] ?? "")),
+                    ("RADIO_DJ", clean(m["dj"] ?? "")),
+                    ("RADIO_FILENAME", clean(m["filename"] ?? ""))
+                  ],
+                rwdirs = ["/run/radio"],
+                "${nowPlayingScript}"
                 )
-                )
+                # process.run returns nonzero exits instead of throwing them.
+                if result.status != "exit" or result.status.code != 0 then
+                  log("radio: now-playing update failed")
+                end
               catch _ do
                 log("radio: now-playing update failed")
               end

@@ -690,6 +690,14 @@
     function finishPlaybackTransition() {
       connecting = false;
       buffering = false;
+      // A resolved play() promise does not make a suspended AudioContext audible.
+      // Leave an actionable state while the bounded context recovery runs; a
+      // replacement context is allowed only one automatic rebuild.
+      if (audioContext && audioContext.state !== "running") {
+        if (wantPlaying || softPaused) status.textContent = "Interrupted; press play to resume";
+        updatePlayButton();
+        return;
+      }
       // play() resolving means playback has started even if the queued playing
       // event was already dispatched. Record that progress for soft-pause health.
       lastTime = audio.currentTime;
@@ -915,6 +923,13 @@
       // A pending src/play transition owns recovery. Restarting it here would
       // invalidate its play promise and can loop while the browser is buffering.
       if (connecting) return;
+      if (audioContext && audioContext.state !== "running") {
+        if (wantPlaying || softPaused) {
+          status.textContent = "Interrupted; press play to resume";
+          updatePlayButton();
+        }
+        return;
+      }
 
       // A soft pause is still connected. Track progress so resuming does not
       // unmute a stalled stream, but do not reconnect just because it is muted.
@@ -1511,11 +1526,15 @@
         (event.timeStamp == null || event.timeStamp >= transitionStartedAt);
     }
 
-    // Terminal events need a real ordering token. In particular, a queued pause
-    // with the same timestamp as a new transition must not undo that transition.
-    function isCurrentTerminalAudioEvent(element, event) {
-      return element === audio && typeof event.timeStamp === "number" &&
-        Number.isFinite(event.timeStamp) && event.timeStamp > transitionStartedAt;
+    // Terminal events need a real ordering token when the browser provides one.
+    // A finite timestamp older than the transition is stale. Equal, missing, and
+    // non-finite timestamps need a state-checked fallback because reduced clock
+    // precision must not strand a real pause, ended, or error state.
+    function isCurrentTerminalAudioEvent(element, event, terminalState) {
+      if (element !== audio || !terminalState) return false;
+      const timestamp = event.timeStamp;
+      return typeof timestamp !== "number" || !Number.isFinite(timestamp) ||
+        timestamp >= transitionStartedAt;
     }
 
     // Element events are bound per element because rebuildGraph replaces the element.
@@ -1526,7 +1545,7 @@
         // While connecting, the current play() promise performs the transition;
         // this also prevents stale events from changing progress or status.
         if (!isCurrentAudioEvent(element, event) || connecting ||
-            (!wantPlaying && !softPaused)) return;
+            (!wantPlaying && !softPaused) || audio.paused || audio.ended || audio.error) return;
         // Without a timestamp, a queued playing event cannot be ordered against
         // stop(). Progress polling can handle a real soft-paused stream instead.
         if (softPaused && event.timeStamp == null) return;
@@ -1585,11 +1604,17 @@
         // not a phone-call interruption and must not clear the new buffering state.
         // A queued event can also arrive after the replacement has started;
         // audio.paused is then false and the event is stale.
-        if (!isCurrentTerminalAudioEvent(element, event) || connecting || !audio.paused) return;
+        if (!isCurrentTerminalAudioEvent(element, event, audio.paused) ||
+            connecting || !audio.paused) return;
         // This is a real interruption, not a src-change pause. Invalidate any
         // pending play/resume and move the cutoff past this event so queued
-        // terminal events cannot undo it.
-        transitionStartedAt = Math.max(performance.now(), event.timeStamp);
+        // terminal events cannot undo it. Missing or invalid event clocks must
+        // not turn the cutoff into NaN.
+        const now = performance.now();
+        const timestamp = event.timeStamp;
+        transitionStartedAt = typeof timestamp === "number" && Number.isFinite(timestamp)
+          ? Math.max(now, timestamp)
+          : now;
         connectionId += 1;
         playbackRequest += 1;
         clearPlayTimeout();
@@ -1619,12 +1644,18 @@
       // transition; its play() promise or the replacement's events handle recovery.
       for (const type of ["ended", "error"]) {
         element.addEventListener(type, (event) => {
-          if (!isCurrentTerminalAudioEvent(element, event) || connecting ||
+          const terminalState = type === "ended" ? audio.ended : Boolean(audio.error);
+          if (!isCurrentTerminalAudioEvent(element, event, terminalState) || connecting ||
               (!wantPlaying && !softPaused)) return;
           scheduleReconnect();
           // Keep the cutoff at or beyond the accepted terminal event, even if
           // the browser's event clock is slightly ahead of performance.now().
-          transitionStartedAt = Math.max(transitionStartedAt, event.timeStamp);
+          // scheduleReconnect() already supplied a finite cutoff when the event
+          // clock is missing or invalid.
+          const timestamp = event.timeStamp;
+          if (typeof timestamp === "number" && Number.isFinite(timestamp)) {
+            transitionStartedAt = Math.max(transitionStartedAt, timestamp);
+          }
         });
       }
     }

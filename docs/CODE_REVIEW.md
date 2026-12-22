@@ -115,3 +115,14 @@ The follow-up adds bounded play/context recovery, transition-aware event
 handling, ordered asynchronous metadata publication, and content-addressed
 artwork paths. No secrets, host-specific settings, or deployment commands are
 needed.
+
+Follow-up audit (2026-12-22):
+
+- Terminal media events can have equal, missing, or non-finite timestamps. Use
+  the corresponding media state as a fallback, reject older finite timestamps,
+  and keep transition cutoffs finite.
+- Queued `playing` events must not clear a paused interruption, and a suspended
+  replacement AudioContext must not be reported as playing.
+- Claim each metadata sequence under the per-station lock before cover and JSON
+  work, including directory setup, so a failed newer job still blocks an older
+  queued job from publishing stale metadata.

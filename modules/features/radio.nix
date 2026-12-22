@@ -149,12 +149,10 @@ let
     cover_dir="/run/radio/covers"
     legacy_cover_file="$cover_dir/current-''${station}.jpg"
 
-    ${pkgs.coreutils}/bin/mkdir -p "$cover_dir"
-    ${pkgs.coreutils}/bin/chmod 0755 "$cover_dir"
-
     # Liquidsoap's asynchronous metadata jobs can overlap and acquire this lock
-    # out of order. Serialize the transaction and reject an older sequence after
-    # a newer one has completed, so a late job cannot restore stale metadata.
+    # out of order. Serialize the transaction and claim the sequence before any
+    # fallible work, so a failed newer job still prevents an older queued job
+    # from restoring stale metadata.
     exec 9>"/run/radio/.publish-''${station}.lock"
     ${pkgs.util-linux}/bin/flock -x 9
 
@@ -163,7 +161,11 @@ let
       if [[ "$last_sequence" =~ ^[0-9]+$ ]] && (( sequence <= last_sequence )); then
         exit 0
       fi
+      printf '%s\n' "$sequence" > "$sequence_file"
     fi
+
+    ${pkgs.coreutils}/bin/mkdir -p "$cover_dir"
+    ${pkgs.coreutils}/bin/chmod 0755 "$cover_dir"
 
     cover_tmp=$(${pkgs.coreutils}/bin/mktemp "$cover_dir/.cover-''${station}.XXXXXX.jpg")
     cover_found=0
@@ -232,10 +234,6 @@ let
 
     ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/recent-''${station}.json"
-
-    if [[ "$sequence" =~ ^[0-9]+$ ]] && (( sequence > 0 )); then
-      printf '%s\n' "$sequence" > "$sequence_file"
-    fi
   '';
 in
 {

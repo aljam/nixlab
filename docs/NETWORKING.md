@@ -34,7 +34,7 @@ No document in this repository should repeat an IP address. Addresses live in on
 | `networking.monitoringServer` | Host that runs Prometheus. Default `r730xd` |
 | `networking.servicesBindAddress` | Address that proxied services bind to. Defaults to the host's `fleet.<host>.ip` |
 | `networking.proxyBackendPorts` | TCP ports the HAProxy source address may reach. Feature modules append their own ports |
-| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199 |
+| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199, 2283, 8099, 8384, 28981 |
 
 Assertions in `networking-options.nix` enforce unique fleet addresses, addresses inside the allowed prefixes (`lan`, `nas`, `100.`), and that no internal-only port is proxied. To find an address, evaluate it rather than reading it from a document:
 
@@ -97,7 +97,7 @@ Podman is enabled on servers with `dockerCompat = false` and the Docker socket d
 
 ## Public services
 
-Nineteen hostnames are served to the internet by HAProxy on pfSense. The inventory and its test input is `docs/public-endpoints.json`. It is the single source for the edge-security workflow and for the Prometheus `blackbox-public` job, so adding a public hostname is a one-file change.
+Public hostnames are served to the internet by HAProxy on pfSense. The inventory and its test input is `docs/public-endpoints.json`. It is the single source for the edge-security workflow and for the Prometheus `blackbox-public` job, so adding a public hostname is a one-file change.
 
 | Name | URL | Backend host | Expected status in inventory | Authentication ([`AUTHENTICATION.md`](AUTHENTICATION.md)) |
 |---|---|---|---|---|
@@ -120,8 +120,11 @@ Nineteen hostnames are served to the internet by HAProxy on pfSense. The invento
 | `search` | `https://search.derezzed.info` | r730xd | 200 or 429 | None; SearXNG limiter may answer curl with 429 |
 | `auth` | `https://auth.derezzed.info` | r820 | 200 | Kanidm accounts |
 | `git` | `https://git.derezzed.info` | r820 | 200 | Kanidm SSO; sign-in required to view |
+| `paperless` | `https://paperless.derezzed.info` | r730xd | 200 | Kanidm forward auth |
+| `derezzed` | `https://derezzed.info` | r730xd | 200 | None |
+| `stickers` | `https://stickers.derezzed.info/index.json` | r730xd | 200 | None |
 
-All nineteen entries require HSTS and a minimum TLS version of 1.2 in the edge-security workflow. The static site `derezzed.info` and `stickers.derezzed.info` are also served from `r730xd` but are not in this inventory. Open question: confirm whether they are public through HAProxy.
+Every inventory entry requires HSTS and a minimum TLS version of 1.2 in the edge-security workflow. The static site `derezzed.info` is probed at the apex URL. `stickers.derezzed.info` is probed at `/index.json`, because `/` returns nginx 403 when no index document is present and Blackbox `http_2xx` accepts only status 200.
 
 How the pieces fit:
 
@@ -168,7 +171,7 @@ Loki (`modules/features/loki.nix`, namespace `services.nixlab.loki`) is the only
 | Listen address | `services.nixlab.loki.listenAddress`, set on `r730xd` to the host's fleet address. The module default is loopback |
 | HTTP port | 3100 |
 | gRPC port | 9096 |
-| Authentication | `auth_enabled = false` |
+| Authentication | `auth_enabled = true` with tenant `nixlab` (`X-Scope-OrgID`). This is a tenant header, not cryptographic authentication. Access control remains the r730xd bind address and the fleet-source firewall rule |
 | Transport | Plain HTTP |
 | Retention | `720h`, from `services.nixlab.loki.retentionPeriod` |
 | Rejected samples | Older than 168 hours (`reject_old_samples_max_age`) |
@@ -176,7 +179,7 @@ Loki (`modules/features/loki.nix`, namespace `services.nixlab.loki`) is the only
 | Clients | Grafana Alloy on every host (`services.nixlab.logShipping`, enabled by `modules/roles/common.nix` with `mkDefault`) and Grafana on `r730xd` (`services.nixlab.grafana.lokiUrl`) |
 | Plaintext allow-list | `services.nixlab.logShipping.allowedLokiHosts`, defaulting to the monitoring server. An assertion rejects any other plaintext, non-loopback endpoint |
 
-Alloy ships the whole systemd journal, so sshd, sudo and service logs from every host leave the host in clear text and land in an instance that has no authentication. The firewall rule allows the whole LAN /24, not only the five fleet addresses. Anyone on the LAN can push forged log lines or query every host's journal. This is tracked as [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext).
+Alloy ships the whole systemd journal, so sshd, sudo and service logs from every host leave the host in clear text. Loki requires the `nixlab` tenant header, but that header is not a secret. The host firewall allows only fleet `ip` and `lanIp` sources. A fleet host can still push forged log lines or query journals. Cryptographic authentication or TLS would need a reverse proxy or new secrets and is tracked as [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext).
 
 Open question: how desktop journals reach `r730xd`. The desktops are in a separate network and the rule matches the server LAN /24. The path (Tailscale, routing through pfSense, or not at all) is not shown in the repository. Check with the `{host="navi"}` query in Grafana Explore.
 

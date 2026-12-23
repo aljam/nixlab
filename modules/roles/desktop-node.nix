@@ -30,6 +30,9 @@
     ../../modules/features/node-exporter.nix
     ../../modules/features/restic-backup.nix
     ../../modules/features/backup-assurance.nix
+    ../../modules/features/baloo-portal-compat.nix
+    ../../modules/features/opendeck.nix
+    ../../modules/features/nix-alias-browser.nix
     ../../modules/features/tailscale-health.nix
     ../../modules/features/opencode-secret.nix
     ../../modules/features/yubikey.nix
@@ -81,10 +84,10 @@
   };
 
   modules.features.restic-backup.enable = true;
-  modules.features.restic-backup.jobs.home-directories = {
-    repository = "/var/lib/restic-backup/repo";
-    paths = [ "/home" ];
-  };
+  modules.features.restic-backup.jobs.home-directories.paths = [ "/home" ];
+
+  modules.features.opendeck.enable = true;
+  modules.features.nixAliasBrowser.enable = true;
 
   # Runs as aljam so shared folders stay in the home directory. Pairing is
   # done in the GUI; Nix does not overwrite devices or folders yet.

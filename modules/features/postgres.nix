@@ -180,7 +180,6 @@ in
       enable = true;
 
       jobs.postgresql = {
-        repository = "/var/lib/restic-backup/repo";
         paths = [ "/var/lib/restic-backup/postgresql" ];
         requires = [ "postgresql.service" ];
         after = [ "postgresql.service" ];

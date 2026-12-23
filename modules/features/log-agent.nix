@@ -89,6 +89,7 @@ in
       loki.write "loki" {
         endpoint {
           url = "${config.services.nixlab.logShipping.lokiUrl}"
+          tenant_id = "nixlab"
         }
       }
     '';

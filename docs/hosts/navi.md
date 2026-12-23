@@ -25,7 +25,7 @@ AMD desktop workstation. It is the daily development and gaming machine and the 
 
 ## Composition
 
-`hosts/navi/configuration.nix` imports `hardware-configuration.nix`, `gaming.nix`, `modules/roles/desktop-node.nix`, `modules/hardware/navi-desktop.nix`, `power-profiles`, `huggingface-cli` and `users/aljam/modules/features/deploy-keychain.nix`. The flake adds `desktopModules` (Hyprland, OpenDeck, Baloo portal compatibility, Flatpak, NUR, Plasma Manager for `aljam`, AppImage binfmt, the CachyOS kernel overlay and the `artcraft` overlay).
+`hosts/navi/configuration.nix` imports `hardware-configuration.nix`, `gaming.nix`, `modules/roles/desktop-node.nix`, `modules/hardware/navi-desktop.nix`, `power-profiles`, `huggingface-cli` and `users/aljam/modules/features/deploy-keychain.nix`. The flake adds `desktopModules` (Flatpak, NUR, Plasma Manager for `aljam`, AppImage binfmt, the CachyOS kernel overlay and the `artcraft` overlay). Hyprland, OpenDeck, and Baloo portal compatibility come from `desktop-node.nix`.
 
 Host-specific settings:
 

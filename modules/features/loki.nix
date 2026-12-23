@@ -46,7 +46,10 @@ in
           grpc_listen_port = 9096;
         };
 
-        auth_enabled = false;
+        # Tenant header only; this is not cryptographic authentication.
+        # Alloy and Grafana send X-Scope-OrgID: nixlab. The LAN bind and
+        # fleet-source firewall remain the access control.
+        auth_enabled = true;
 
         common = {
           replication_factor = 1;

@@ -97,7 +97,7 @@ commonModules { hostname }
 
 `modules/roles/common.nix` imports `boot`, `log-agent`, `networking-options`, `nix-cache`, `sops`, `ssh`, `security-policy`, `systemd-hardening`, `audit-logging` and `automatic-updates`. It also sets the time zone (`America/Toronto`) and a default `system.stateVersion`.
 
-`desktopModules` (navi and oryx) add `baloo-portal-compat`, `opendeck`, `hyprland`, Plasma Manager, AppImage with binfmt, the two overlays, `nix-flatpak` and `nur`. They also raise nix-gc retention to 8 generations and 30 days with `lib.mkForce`.
+`desktopModules` (navi and oryx) add Plasma Manager, AppImage with binfmt, the two overlays, `nix-flatpak` and `nur`. They also raise nix-gc retention to 8 generations and 30 days with `lib.mkForce`. Desktop-only features such as Hyprland, OpenDeck, Baloo portal compatibility, and nix-alias-browser live in `modules/roles/desktop-node.nix`.
 
 `deployHosts = [ "r820" "r730" "r730xd" ]` feeds only the deploy apps. The `deploy` user exists on all five hosts because `deploy-user.nix` is in `commonModules`.
 

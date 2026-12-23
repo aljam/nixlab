@@ -199,15 +199,7 @@
         ];
 
       desktopModules = [
-        ./modules/features/baloo-portal-compat.nix
-        ./modules/features/opendeck.nix
-        ./modules/features/hyprland.nix
-        ./modules/features/nix-alias-browser.nix
-
         {
-          modules.features.opendeck.enable = true;
-          modules.features.nixAliasBrowser.enable = true;
-
           modules.features.nix-gc = {
             retention = {
               generations = lib.mkForce 8;

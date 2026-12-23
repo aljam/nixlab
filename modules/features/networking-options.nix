@@ -75,6 +75,10 @@ let
     3100 # Loki
     3493 # NUT upsd
     9199 # Prometheus NUT exporter
+    2283 # Immich (loopback; nginx on port 80)
+    8099 # SearXNG (loopback; nginx on port 80)
+    8384 # Syncthing GUI (loopback)
+    28981 # Paperless (loopback; Kanidm forward-auth nginx)
   ];
 
   exposedInternalPorts = lib.intersectLists internalOnlyPorts config.networking.proxyBackendPorts;

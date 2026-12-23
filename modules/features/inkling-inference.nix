@@ -10,6 +10,10 @@ import ./llama-inference.nix {
   # roughly 25% of the model to GPU 0 and 75% to GPU 1, reducing pressure
   # on GPU 0 while using the second P40 more effectively.
   tensorSplit = "1,3";
+  conflicts = [
+    "qwen-inference.service"
+    "nemochonk-inference.service"
+  ];
 
   # Inkling 2 Mini uses the `inkling2_loop` architecture, which requires
   # llama.cpp b12600 or newer. Pin the upstream flake to a compatible release.

@@ -30,6 +30,7 @@ Documentation describes `main` at `abb49ec` from static reading. Behaviour propo
 | Fix a cache or build problem | [Cachix](../CACHIX.md), [Troubleshooting](TROUBLESHOOTING.md#cachix-and-cache-issues) |
 | Debug something that is broken | [Troubleshooting](TROUBLESHOOTING.md) |
 | Turn on Secure Boot on a desktop | [`runbooks/secure-boot.md`](runbooks/secure-boot.md) |
+| Pair Syncthing across desktops, the hub and the Steam Deck | [`syncthing.md`](syncthing.md) |
 | Respond to an alert | [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md), [Runbook](RUNBOOK.md) |
 | Recover from loss or compromise | [Recovery](RECOVERY.md), [`runbooks/host-compromise-recovery.md`](runbooks/host-compromise-recovery.md), [`runbooks/sops-secret-compromise.md`](runbooks/sops-secret-compromise.md) |
 | Contribute a change | [Contributing](CONTRIBUTING.md) |
@@ -83,6 +84,7 @@ Written before the core set. Their statements were checked against the code wher
 | [`nix-cache.md`](nix-cache.md) | Substituter and key policy in `nix-cache.nix` | |
 | [`matrix-emotes-stickers.md`](matrix-emotes-stickers.md) | MSC2545 emote and sticker packs | |
 | [`minecraft-fabric.md`](minecraft-fabric.md) | Fabric Minecraft server module | |
+| [`syncthing.md`](syncthing.md) | Syncthing pairing, GUI access, LAN and Tailscale sync | | |
 | [`monitoring-tailscale-nat.md`](monitoring-tailscale-nat.md) | Tailscale subnet routing for monitoring | Contains private addresses ([KG-21](KNOWN-GAPS.md#kg-21-private-addresses-in-documentation)) |
 | [`public-endpoints.json`](public-endpoints.json) | Inventory read by `edge-security.yml`, Prometheus probes and a check | Machine-readable, not prose |
 

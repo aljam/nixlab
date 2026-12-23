@@ -1,0 +1,135 @@
+# Syncthing for LAN and Tailscale peers.
+#
+# Global discovery, relays, and NAT traversal stay off. Local discovery stays
+# on. Pair devices with static addresses; see docs/syncthing.md.
+#
+# The GUI listens on loopback only. Sync port 22000 (TCP and UDP) and local
+# discovery 21027/udp accept the same sources as SSH. openDefaultPorts stays
+# false so those ports are not opened to every source.
+#
+# Desktops use iptables, which ignores extraInputRules, so they get the same
+# rules through extraCommands. Servers use nftables extraInputRules.
+{
+  config,
+  lib,
+  ...
+}:
+let
+  cfg = config.modules.features.syncthing;
+  allowedSources = config.networking.sshAllowedSources;
+  allowedSource = lib.concatStringsSep "," allowedSources;
+  nft = config.networking.firewall.backend == "nftables";
+  iptables = config.networking.firewall.backend == "iptables";
+in
+{
+  options.modules.features.syncthing = {
+    enable = lib.mkEnableOption "Syncthing file synchronization";
+
+    user = lib.mkOption {
+      type = lib.types.str;
+      default = "syncthing";
+      description = "User the Syncthing system service runs as.";
+    };
+
+    group = lib.mkOption {
+      type = lib.types.str;
+      default = "syncthing";
+      description = "Group the Syncthing system service runs as.";
+    };
+
+    dataDir = lib.mkOption {
+      type = lib.types.path;
+      default = "/var/lib/syncthing";
+      description = "Syncthing home directory. Shared folders usually live under this path.";
+    };
+
+    configDir = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = "Syncthing configuration and key directory. Null uses the NixOS default under dataDir.";
+    };
+
+    overrideDevices = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Whether Nix deletes devices that are not declared in
+        services.syncthing.settings.devices. Leave false until device IDs
+        are recorded, so GUI pairing survives a rebuild.
+      '';
+    };
+
+    overrideFolders = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Whether Nix deletes folders that are not declared in
+        services.syncthing.settings.folders. Leave false until folders are
+        declared, so GUI folder setup survives a rebuild.
+      '';
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    services.syncthing = {
+      enable = true;
+      inherit (cfg)
+        user
+        group
+        dataDir
+        overrideDevices
+        overrideFolders
+        ;
+      guiAddress = "127.0.0.1:8384";
+      openDefaultPorts = false;
+      settings.options = {
+        localAnnounceEnabled = true;
+        globalAnnounceEnabled = false;
+        relaysEnabled = false;
+        natEnabled = false;
+      };
+    }
+    // lib.optionalAttrs (cfg.configDir != null) {
+      inherit (cfg) configDir;
+    };
+
+    systemd.tmpfiles.rules = lib.mkIf (cfg.user == "syncthing") [
+      "d ${cfg.dataDir} 0700 ${cfg.user} ${cfg.group} -"
+    ];
+
+    systemd.services.syncthing.unitConfig.RequiresMountsFor = [ cfg.dataDir ];
+
+    networking.firewall.extraInputRules = lib.mkIf nft ''
+      ip saddr { ${allowedSource} } tcp dport 22000 accept comment "Syncthing from home LAN and Tailscale"
+      ip saddr { ${allowedSource} } udp dport 22000 accept comment "Syncthing QUIC from home LAN and Tailscale"
+      ip saddr { ${allowedSource} } udp dport 21027 accept comment "Syncthing local discovery from home LAN and Tailscale"
+    '';
+
+    networking.firewall.extraCommands = lib.mkIf iptables ''
+      ${lib.concatMapStringsSep "\n" (s: ''
+        iptables -A nixos-fw -p tcp -s ${s} --dport 22000 -j nixos-fw-accept
+        iptables -A nixos-fw -p udp -s ${s} --dport 22000 -j nixos-fw-accept
+        iptables -A nixos-fw -p udp -s ${s} --dport 21027 -j nixos-fw-accept
+      '') allowedSources}
+    '';
+
+    assertions = [
+      {
+        assertion = !(lib.elem 8384 config.networking.firewall.allowedTCPPorts);
+        message = "Syncthing GUI port 8384 must stay off allowedTCPPorts; the GUI listens on loopback.";
+      }
+      {
+        assertion = !(lib.elem 22000 config.networking.firewall.allowedTCPPorts);
+        message = "Syncthing port 22000 must not be opened through allowedTCPPorts.";
+      }
+      {
+        assertion = !(lib.elem 22000 config.networking.firewall.allowedUDPPorts);
+        message = "Syncthing port 22000/udp must not be opened through allowedUDPPorts.";
+      }
+      {
+        assertion = !(lib.elem 21027 config.networking.firewall.allowedUDPPorts);
+        message = "Syncthing discovery port 21027/udp must not be opened through allowedUDPPorts.";
+      }
+    ];
+  };
+}

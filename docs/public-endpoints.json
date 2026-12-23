@@ -147,6 +147,20 @@
       "expected_status": 200,
       "require_hsts": true,
       "min_tls_version": "1.2"
+    },
+    {
+      "name": "derezzed",
+      "url": "https://derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
+      "name": "stickers",
+      "url": "https://stickers.derezzed.info/index.json",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
     }
   ]
 }

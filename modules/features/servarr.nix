@@ -6,6 +6,37 @@
 }:
 let
   cfg = config.servarr;
+  bindAddress = config.networking.servicesBindAddress;
+  jellyfinBindAddresses = lib.unique [
+    bindAddress
+    "127.0.0.1"
+  ];
+  jellyfinNetworkXml = "${config.services.jellyfin.configDir}/network.xml";
+  jellyfinBindScript = pkgs.writeText "jellyfin-bind-addresses.py" ''
+    import sys
+    import xml.etree.ElementTree as ET
+
+    path = sys.argv[1]
+    addresses = sys.argv[2:]
+
+    try:
+        tree = ET.parse(path)
+        root = tree.getroot()
+    except FileNotFoundError:
+        root = ET.Element("NetworkConfiguration")
+        tree = ET.ElementTree(root)
+
+    for child in list(root):
+        if child.tag == "LocalNetworkAddresses":
+            root.remove(child)
+
+    node = ET.SubElement(root, "LocalNetworkAddresses")
+    for address in addresses:
+        item = ET.SubElement(node, "string")
+        item.text = address
+
+    tree.write(path, encoding="utf-8", xml_declaration=True)
+  '';
 
   serviceDefs = {
     radarr = {
@@ -87,6 +118,8 @@ in
         openFirewall = false;
       };
 
+      # Shoko Server calls ListenAnyIP and has no bind-address setting.
+      # Port 8111 stays off proxyBackendPorts and allowedTCPPorts.
       shoko.enable = true;
 
       jellyfin = {
@@ -121,6 +154,17 @@ in
       }
       // lib.optionalAttrs (lib.hasAttr name dynamicServices) {
         SupplementaryGroups = [ "media" ];
+      }
+      # Seerr has no NixOS bind option; upstream listens on HOST.
+      // lib.optionalAttrs (name == "seerr") {
+        environment.HOST = bindAddress;
+      }
+      # Jellyfin has no NixOS bind option and ignores ASPNETCORE_URLS.
+      # LocalNetworkAddresses in network.xml is the documented bind list.
+      // lib.optionalAttrs (name == "jellyfin") {
+        preStart = ''
+          ${pkgs.python3}/bin/python3 ${jellyfinBindScript} ${lib.escapeShellArg jellyfinNetworkXml} ${lib.escapeShellArgs jellyfinBindAddresses}
+        '';
       }
       # Every other service here is already sandboxed by its nixpkgs module.
       # Lidarr's module only sets the user, so give it the same settings as

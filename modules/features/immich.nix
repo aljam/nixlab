@@ -23,6 +23,15 @@ in
       restartUnits = [ "immich-server.service" ];
     };
 
+    # ProtectSystem=strict from the shared baseline hides /mnt unless the
+    # media directory is listed. Machine learning writes CacheDirectory.
+    roles.security.systemdHardenedServices = [
+      "immich-server"
+      "immich-machine-learning"
+    ];
+
+    systemd.services.immich-server.serviceConfig.ReadWritePaths = [ mediaLocation ];
+
     services.immich = {
       enable = true;
       host = "127.0.0.1";

@@ -432,3 +432,87 @@ Findings before the patch:
   user with no permissions, and the passwordFile superuser stays
   `admin`. Set the Kanidm username as the Paperless superuser so
   `manage_superuser` grants `aljam` full access.
+
+## Security hardening review (2026-12-23)
+
+Scope: five approved items. PeerTube, Vaultwarden, Matrix, the sticker
+picker, encrypted sops files, and security CI jobs stay unchanged.
+
+### Urbit ship code in curl argv
+
+`modules/features/opencode-secret.nix` logs in with
+`--data-urlencode "password=$(< …/urbit_code)"`. Command substitution
+puts the ship code in curl's argv for the life of the process. curl
+`--data-urlencode password@-` reads the value from stdin. A bash
+`printf` builtin can feed stdin after `$(< file)` so trailing newlines
+stay stripped the same way as today, without putting the secret in any
+external process argv.
+
+### Explicit listen addresses
+
+HAProxy reaches r730xd backends on `networking.servicesBindAddress`
+(`networking.fleet.r730xd.ip`). Prometheus on r730xd scrapes
+`networking.fleet.<host>.ip:9100` on every host. Desktops `navi` and
+`oryx` do have `fleet.<host>.ip` (Tailscale). `servicesBindAddress`
+already resolves to that address, so Prometheus keeps working if
+node-exporter binds there. Desktop `lanIp` is the NAS subnet and is
+not the scrape target. Binding node-exporter only to loopback would
+break scrapes.
+
+- Seerr: the NixOS module has no host option. Upstream reads the
+  `HOST` environment variable. Set `HOST` to `servicesBindAddress`.
+- Jellyfin: the NixOS module has no bind option and ignores
+  `ASPNETCORE_URLS`. Bind addresses come from `network.xml`
+  `LocalNetworkAddresses`. A preStart can set that list to
+  `servicesBindAddress` and `127.0.0.1` without inventing a NixOS
+  option.
+- Shoko: the NixOS module has no bind option. Current Shoko Server
+  calls `ListenAnyIP(settings.Web.Port)`, and `WebSettings` only
+  exposes the port. Leave Shoko on the upstream all-interfaces bind
+  and keep port 8111 off the HAProxy allow-list and off
+  `allowedTCPPorts`.
+- node-exporter: `services.prometheus.exporters.node.listenAddress`
+  exists and defaults to `0.0.0.0`. Set it to `servicesBindAddress`
+  on real hosts. Also listen on `127.0.0.1` so local checks still
+  work. Tests that import `node-exporter.nix` without
+  `servicesBindAddress` keep the module default.
+
+### Loki
+
+Loki already listens on the r730xd LAN IP. The nftables rule allows
+only fleet `ip` and `lanIp` sources, not the whole LAN /24. Real
+cryptographic auth would need new secrets or a reverse proxy on
+every shipping host. `auth_enabled = true` only requires a matching
+`X-Scope-OrgID` tenant header. That is clean: set one tenant on
+Loki, Alloy (`tenant_id`), and the Grafana datasource header. It is
+not a substitute for authentication. Keep the existing bind and
+firewall, add the tenant header, and do not add sops secrets.
+
+### Public endpoint inventory
+
+`https://derezzed.info` returns 200 with HSTS. `https://stickers.derezzed.info/`
+returns nginx 403 because the vhost has no index document. Blackbox
+`http_2xx` accepts only status 200, so the stickers inventory URL
+must be a 200 path such as `/index.json`. Do not change the sticker
+picker.
+
+### Systemd hardening
+
+The shared baseline is `mkDefault`: `ProtectSystem=strict`,
+`ProtectHome`, `PrivateDevices`, `ProtectProc=invisible`,
+`ProcSubset=pid`, and related settings. It does not set
+`MemoryDenyWriteExecute` or `RestrictAddressFamilies`.
+
+- Paperless units already set most of that baseline. The Paperless
+  user home is `dataDir` (`/mnt/media/paperless`), so `ProtectHome`
+  is compatible. Add the four named units.
+- Immich units do not set `ProtectSystem`. With `strict`,
+  `immich-server` needs `ReadWritePaths` for `/mnt/media/immich`.
+  Machine learning uses `CacheDirectory`. Add both units.
+- SearXNG runs under uWSGI (`configureUwsgi = true`), so
+  `searx.service` does not exist. Adding `searx` would create an
+  empty hardened stub. The live unit is `uwsgi`, whose emperor and
+  vassal UIDs differ; `ProtectProc=invisible` is not a safe default
+  there without a runtime check. Leave SearXNG off the list.
+- Leave Syncthing off, as already decided: `ProtectHome` would hide
+  `/home/aljam` on desktops.

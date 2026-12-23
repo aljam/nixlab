@@ -1,10 +1,18 @@
 {
   config,
   lib,
+  options,
   ...
 }:
 let
   cfg = config.modules.features.node-exporter;
+  # Real hosts declare servicesBindAddress in modules/roles/common.nix.
+  # That address is fleet.<host>.ip: LAN on servers, Tailscale on navi/oryx.
+  # Prometheus scrapes that same address. Tests that import this module
+  # without the option keep the NixOS default listen address.
+  bindAddress =
+    if options.networking ? servicesBindAddress then config.networking.servicesBindAddress else null;
+  listenPort = 9100;
 in
 {
   options.modules.features.node-exporter.textfileDirectory = lib.mkOption {
@@ -20,7 +28,7 @@ in
   config = {
     services.prometheus.exporters.node = {
       enable = true;
-      port = 9100;
+      port = listenPort;
       enabledCollectors = lib.mkForce [
         "systemd"
         "cpu"
@@ -33,7 +41,15 @@ in
         "textfile"
       ];
       # Without a directory the textfile collector is enabled but reads nothing.
-      extraFlags = [ "--collector.textfile.directory=${cfg.textfileDirectory}" ];
+      extraFlags = [
+        "--collector.textfile.directory=${cfg.textfileDirectory}"
+      ]
+      ++ lib.optional (
+        bindAddress != null && bindAddress != "127.0.0.1"
+      ) "--web.listen-address=127.0.0.1:${toString listenPort}";
+    }
+    // lib.optionalAttrs (bindAddress != null) {
+      listenAddress = bindAddress;
     };
 
     # Owned here so that metric writers neither create the directory themselves

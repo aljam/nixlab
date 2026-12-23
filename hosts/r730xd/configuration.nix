@@ -70,6 +70,7 @@ in
     ../../modules/features/sso-forward-auth.nix
     ../../modules/features/searxng.nix
     ../../modules/features/immich.nix
+    ../../modules/features/paperless.nix
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
@@ -101,6 +102,7 @@ in
   modules.features.peertube.enable = true;
   modules.features.searxng.enable = true;
   modules.features.immich.enable = true;
+  modules.features.paperless.enable = true;
 
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {
@@ -172,6 +174,13 @@ in
       schedule = "*-*-* 03:00:00";
       randomizedDelay = "15m";
     };
+    # Documents, search index, SQLite data and Paperless's own exporter output.
+    jobs.paperless = {
+      repository = "/var/lib/restic-backup/repo";
+      paths = [ "/mnt/media/paperless" ];
+      schedule = "*-*-* 03:15:00";
+      randomizedDelay = "15m";
+    };
   };
 
   services.nixlab.loki = {
@@ -184,9 +193,10 @@ in
   # "Sign in with Kanidm" (Kanidm runs on r820, docs/runbooks/sso.md).
   services.nixlab.grafana.kanidmUrl = "https://auth.${config.networking.myDomain}";
 
-  # Kanidm sign-in in front of Homepage and the *arr apps, which have no OIDC
-  # (docs/runbooks/sso.md). Ports as in homepage.nix and servarr.nix. Seerr is
-  # left out: its users sign in with their Jellyfin accounts.
+  # Kanidm sign-in in front of Homepage, the *arr apps and Paperless, which have
+  # no Kanidm OIDC client in this flake (docs/runbooks/sso.md). Ports as in
+  # homepage.nix, servarr.nix and paperless.nix. Seerr is left out: its users
+  # sign in with their Jellyfin accounts.
   modules.features.sso-forward-auth = {
     enable = true;
     upstreams = {
@@ -198,6 +208,7 @@ in
       bazarr = 6767;
       autobrr = 7474;
       qb = 8080;
+      paperless = 28981;
     };
   };
 

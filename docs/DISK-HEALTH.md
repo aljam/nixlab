@@ -1,6 +1,6 @@
 # Disk health
 
-Hosts that enable `modules.features.disk-health` (`r730`, `r730xd`, `r820`) run a timer that writes `disk_health_*` metrics (SMART status, ZFS pool state and scrub errors) to the node exporter textfile directory. With `autoDiscover = true` it adds the devices found by `smartctl --scan-open`. The module defines the alerts `DiskSmartFailure`, `ZfsPoolDegraded` and `ZfsDataErrors`. `smartd` is also enabled. The Prometheus smartctl exporter is not enabled on any host, so the `SmartHealthFailed`, `DiskTemperature*` and sector alerts in `prometheus-rules.yml`, which query `smartctl_device_*` metrics, have no data.
+`server-core` enables `modules.features.disk-health` on `r730`, `r730xd`, and `r820` with `autoDiscover = true`. Those hosts run a timer that writes `disk_health_*` metrics (SMART status, ZFS pool state and scrub errors) to the node exporter textfile directory. Auto-discovery adds the devices found by `smartctl --scan-open`. The module defines the alerts `DiskSmartFailure`, `ZfsPoolDegraded` and `ZfsDataErrors`. Disk-health also enables `smartd` on servers; desktops enable `smartd` from `desktop-node`. The Prometheus smartctl exporter is not enabled on any host, so the `SmartHealthFailed`, `DiskTemperature*` and sector alerts in `prometheus-rules.yml`, which query `smartctl_device_*` metrics, have no data.
 
 ## Check a device
 

@@ -16,7 +16,6 @@
     ../../modules/features/kanidm.nix
     ../../modules/features/forgejo-runner.nix
     ../../modules/features/ups.nix
-    ../../modules/features/disk-health.nix
   ];
 
   environment.systemPackages = with pkgs; [
@@ -93,11 +92,6 @@
         CREATE EXTENSION IF NOT EXISTS unaccent;
       SQL
     '';
-  };
-
-  modules.features.disk-health = {
-    enable = true;
-    autoDiscover = true;
   };
 
   # Private git mirror of the GitHub repository at https://git.derezzed.info.

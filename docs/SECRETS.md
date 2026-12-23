@@ -93,7 +93,6 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | `ntfy-url` | `monitoring.yaml` | `alertmanager` | `ntfy-alert-relay.service` | r730xd |
 | `matrix-synapse-registration-shared-secret`, `matrix-synapse-db-config`, `matrix-recaptcha-site-key`, `matrix-recaptcha-secret-key` | `matrix.yaml` | `matrix-synapse` | `matrix-synapse.service` | r730xd |
 | `pfsense-root-ca-matrix` | `matrix.yaml` | `matrix-synapse` | `matrix-synapse.service` | r730xd |
-| `pfsense-root-ca-prometheus` | `matrix.yaml` | `prometheus` | `prometheus.service` | r730xd |
 | `livekit-jwt-env` | `matrix.yaml` | `root` (allowlisted) | `livekit.service`, `lk-jwt-service.service` | r730xd |
 | `livekit-as-token`, `livekit-hs-token` | `matrix.yaml` | `matrix-synapse` | `matrix-synapse.service`, `podman-lk-jwt-service.service` | r730xd |
 | `vaultwarden-admin-token` | `vaultwarden.yaml` | `vaultwarden` | `vaultwarden.service` | r730xd |

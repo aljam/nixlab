@@ -70,6 +70,13 @@
 
   modules.features.tailscale-health.enable = true;
 
+  # Servers get smartd from disk-health. Desktops import node-exporter without
+  # that module, so keep SMART daemon coverage here.
+  services.smartd = {
+    enable = true;
+    autodetect = true;
+  };
+
   modules.features.restic-backup.enable = true;
   modules.features.restic-backup.jobs.home-directories = {
     repository = "/var/lib/restic-backup/repo";

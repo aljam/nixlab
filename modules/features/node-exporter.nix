@@ -42,11 +42,6 @@ in
       "d ${cfg.textfileDirectory} 0750 node-exporter node-exporter - -"
     ];
 
-    services.smartd = {
-      enable = true;
-      autodetect = true;
-    };
-
     roles.security.systemdHardenedServices = [ "prometheus-node-exporter" ];
 
     # Keep host visibility for system, ZFS, filesystem, and hardware collectors.

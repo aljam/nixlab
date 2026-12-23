@@ -28,9 +28,8 @@
 
   services.desktopManager.plasma6.enable = lib.mkDefault true;
 
-  # KDE Connect (opens TCP/UDP 1714-1764) and the udisks2 backend that
-  # Dolphin/Solid use to mount disks from a Hyprland session.
-  programs.kdeconnect.enable = lib.mkDefault true;
+  # udisks2 backend that Dolphin/Solid use to mount disks from a Hyprland
+  # session. KDE Connect is enabled by the desktop role.
   services.udisks2.enable = lib.mkDefault true;
 
   security.pam.services.hyprlock = { };
@@ -80,7 +79,6 @@
   };
 
   environment.systemPackages = with pkgs; [
-    brightnessctl
     wl-clipboard
     grim
     slurp

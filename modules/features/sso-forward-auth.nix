@@ -90,6 +90,10 @@ in
     # The apps' own sign-in is off, so HAProxy must not reach them directly.
     networking.ssoProtectedPorts = lib.attrValues cfg.upstreams;
 
+    # HAProxy reaches the forward-auth nginx on this port (backend r730xd_sso).
+    # Radio visualizer shares the listener; this module owns the allow-list entry.
+    networking.proxyBackendPorts = [ port ];
+
     sops.secrets =
       mkSecrets
         {
@@ -256,12 +260,6 @@ in
     };
 
     assertions = [
-      # The nginx listener is shared with radio-visualizer.nix, which already
-      # puts the port in the HAProxy allowlist (duplicates are refused).
-      {
-        assertion = lib.elem port config.networking.proxyBackendPorts;
-        message = "sso-forward-auth needs port ${toString port} in networking.proxyBackendPorts.";
-      }
       {
         assertion = cfg.upstreams ? ${cfg.portal};
         message = "modules.features.sso-forward-auth.upstreams must include the portal (${cfg.portal}).";

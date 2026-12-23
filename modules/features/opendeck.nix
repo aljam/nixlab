@@ -16,9 +16,10 @@ let
   '';
 in
 {
-  options.features.streamdeck.enable = lib.mkEnableOption "Stream Deck support with OpenDeck";
+  options.modules.features.opendeck.enable =
+    lib.mkEnableOption "OpenDeck support for Stream Deck hardware";
 
-  config = lib.mkIf config.features.streamdeck.enable {
+  config = lib.mkIf config.modules.features.opendeck.enable {
     services.flatpak.packages = [
       {
         appId = "me.amankhanna.opendeck";

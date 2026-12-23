@@ -172,66 +172,65 @@ Fix: treat `pause`/`stop` as pause-if-playing, otherwise resume; keep `play`
 idempotent; debounce media-session actions together; mute the element during Android
 soft-pause and report `playbackState` from actual audible playback.
 
-## Approved security hardening (2026-12-23)
+## KISS/DRY cleanup review (2026-12-23)
 
-Scope: current `main` at `d507721e`. Findings below were recorded before any
-implementation edits. PeerTube, Vaultwarden, Matrix, the Matrix sticker picker,
-encrypted SOPS files, HAProxy backend ports, and security CI jobs are out of
-scope.
+Scope: approved audit items plus the OpenDeck clarification. Recyclarr and
+restic-replication stay out of this change. PeerTube, Vaultwarden, Matrix, and
+the sticker picker stay unchanged. Security CI jobs stay unchanged.
 
-### Verified findings and intended changes
+### OpenDeck versus Stream Deck
 
-1. `modules/features/immich.nix` still sets `settings.passwordLogin.enabled = true`
-   beside Kanidm OIDC on public `photos.*`. Disable local password login. Confirm
-   Immich mobile OIDC before merge; the first admin is already bootstrapped.
+`modules/features/streamdeck.nix` is the OpenDeck module: it installs the
+`me.amankhanna.opendeck` Flatpak and udev rules so the desktop session can
+reach Elgato Stream Deck USB/hidraw devices. There is no separate Elgato or
+`streamdeck-ui` package. The user runs OpenDeck, so the module stays and is
+renamed to `modules.features.opendeck` under the `modules.features.*`
+namespace. The udev rules stay, because OpenDeck still talks to that hardware.
 
-2. `modules/features/sso-forward-auth.nix` sets `cookie.domain = ".${myDomain}"`.
-   Live `Set-Cookie` for `_oauth2_proxy_csrf` is `Domain=derezzed.info; HttpOnly;
-   Secure`. Narrowing that domain to host-only cookies would break SSO across
-   `home.*`, `*arr`, Autobrr, and qBittorrent, because the Kanidm callback lives
-   only on the portal hostname. Keep the shared cookie domain. Radio does not use
-   cookies and already clears `Cookie` toward Icecast; drop cookies on the radio
-   vhost as well. Do not strip cookies on `search.*`: SearXNG stores preferences
-   in cookies.
+### Port 8090 ownership
 
-3. The `*arr` `/api` location currently turns `auth_request` off. Live
-   `https://sonarr.derezzed.info/api` returns 401 without Kanidm. Homepage in
-   this repository only links to the apps; it has no *arr widgets. Phone apps
-   still call the public `/api` with an API key. Keep that documented exception,
-   and tighten it so a request without `X-Api-Key` or `apikey` must pass Kanidm.
-   Browser UI calls keep working because the SSO cookie is present after login.
+`radio-visualizer.nix` currently puts `8090` in `networking.proxyBackendPorts`.
+`sso-forward-auth.nix` only asserts that the port is already listed, even
+though SSO nginx also listens on `8090` and HAProxy backend `r730xd_sso`
+targets that port. Duplicate allow-list entries are refused, so only one
+module can own the port. Move the allow-list entry to `sso-forward-auth`.
+Keep radio reachable from HAProxy (`192.168.1.1`) on `r730xd`, where both
+modules are enabled and share the nginx listener. If radio is enabled without
+SSO, radio still needs to open `8090` itself.
 
-4. `modules/features/radio-visualizer.html` loads Butterchurn 2.6.7 and
-   butterchurn-presets 2.4.7 from jsDelivr with no SRI. Vendor the pinned files
-   into the Nix store with `fetchurl` hashes and serve them from the radio
-   origin.
+### Shared disk-health defaults
 
-5. `docs/public-endpoints.json` omits public `photos.*`, `search.*`, `auth.*`,
-   and `git.*`. Live probes:
-   - `photos.derezzed.info` → 200
-   - `auth.derezzed.info` → 303 then 200 after the edge check follows redirects
-   - `git.derezzed.info` → 200
-   - `search.derezzed.info` → 200 for a browser or Blackbox User-Agent, 429 for
-     the default `curl` User-Agent used by `scripts/check-public-endpoints.sh`
-     because SearXNG limiter/botdetection is on. Inventory `search` as
-     `[200, 429]` so the edge check matches current behaviour. Do not change
-     the CI script.
+`r820`, `r730`, and `r730xd` each import `disk-health.nix` and set the same
+`enable = true; autoDiscover = true;` block. `server-core` is imported by
+those three hosts only, so the shared default belongs there. Host files keep
+any later override.
 
-6. `modules/features/llama-inference.nix` declares `llama_api_key` without
-   `mkSecret`. Switch it to `mkSecret`. Do not add a single
-   `sopsExpectedOwners.llama_api_key` entry: r730 owns the secret as the
-   inference user, while desktops own it as `aljam` through
-   `opencode-secret.nix`.
+### Duplicate smartd enablement
 
-7. `icecast_source_password` itself is already `mkSecret` mode `0400` owned by
-   `icecast`. The Liquidsoap template is `0440` `icecast:radio` because
-   Liquidsoap runs as a DynamicUser in group `radio` and authenticates to
-   Icecast as the source. Isolating that template to Icecast only would stop
-   streaming. Document that; do not change the mode.
+`node-exporter.nix` enables `smartd` with `autodetect = true` on every host.
+`disk-health.nix` enables `smartd` again on the servers. Disk-health should
+own SMART daemon setup on servers. Desktops import `node-exporter` through
+`desktop-node` and do not enable disk-health, so `desktop-node` must keep
+`smartd` or those hosts lose coverage.
 
-8. Immich, SearXNG, and nginx are not on `systemdHardenedServices`. nginx on
-   r730xd already has a conservative sandbox in `static-site.nix` that omits
-   `ProtectSystem`, `ProtectProc`, and `ProcSubset`. Immich needs
-   `/mnt/media/immich`, Unix sockets, and large uploads. SearXNG uses uWSGI and
-   a local Redis Unix socket. Do not add these units to the shared baseline
-   without a host test of one service at a time.
+### Unused Prometheus PostgreSQL CA
+
+Prometheus currently probes PostgreSQL with the plain `tcp_postgres` job.
+`modules.features.prometheus-server.postgresCaFile` is unset on `r730xd`.
+`pfsense-root-ca-prometheus` is declared and never read. The TLS job is also
+incomplete: commit `#721` changed its blackbox module from `tls_postgres` to
+`tcp_postgres`, and the host assignment was disabled in `#409` while the
+server certificate was still self-signed. Matrix now uses a CA-signed
+certificate, but this review cannot confirm the live certificate SAN, and
+wiring the probe would turn on `PostgreSQLTLSVerificationFailed` and expiry
+alerts. Drop the unused secret declaration. Leave `postgresCaFile` and the
+TLS alert rules in place for a later, verified enablement. There is no
+`sopsExpectedOwners` entry for the unused secret.
+
+### Duplicate kdeconnect and brightnessctl
+
+`modules/roles/desktop-node.nix` enables `programs.kdeconnect` and installs
+`brightnessctl`. `modules/features/hyprland.nix` repeats both.
+`users/aljam/modules/desktop/hyprland.nix` only binds brightness keys; it
+does not install the package. Keep the desktop role as the owner and drop
+the Hyprland module copies.

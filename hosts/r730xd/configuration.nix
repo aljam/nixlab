@@ -64,7 +64,6 @@ in
     ../../modules/features/drift-monitoring.nix
     ../../modules/features/loki.nix
     ../../modules/features/restic-backup.nix
-    ../../modules/features/disk-health.nix
     ../../modules/features/minecraft-fabric.nix
     ../../modules/features/urbit.nix
     ../../modules/features/ups.nix
@@ -242,10 +241,5 @@ in
         recursive = true;
       };
     };
-  };
-
-  modules.features.disk-health = {
-    enable = true;
-    autoDiscover = true;
   };
 }

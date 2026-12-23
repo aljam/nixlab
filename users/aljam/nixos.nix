@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  pkgs,
+  mkSecret,
+  ...
+}:
 
 {
   programs.fish.enable = true;
@@ -18,11 +23,11 @@
 
   # Exempt from a restart/reload consumer: the hashed password is consumed by
   # user-account setup rather than a long-running service.
-  sops.secrets.aljam_password = {
+  sops.secrets.aljam_password = mkSecret {
+    name = "aljam_password";
     sopsFile = ../../secrets/common.yaml;
     neededForUsers = true;
     owner = "aljam";
     group = "users";
-    mode = "0400";
   };
 }

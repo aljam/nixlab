@@ -1,5 +1,4 @@
 {
-  inputs,
   config,
   lib,
   osConfig,
@@ -8,7 +7,6 @@
 }:
 
 let
-  system = pkgs.stdenv.hostPlatform.system;
   hostName = osConfig.networking.hostName;
 
   wallpaper-cycle = pkgs.writeShellScriptBin "wallpaper-cycle" ''

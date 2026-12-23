@@ -70,7 +70,6 @@ in
       sopsFile = ../../../secrets/monitoring.yaml;
       owner = "grafana";
       group = "grafana";
-      mode = "0400";
       restartUnits = [ "grafana.service" ];
     };
 
@@ -79,7 +78,6 @@ in
       sopsFile = ../../../secrets/monitoring.yaml;
       owner = "grafana";
       group = "grafana";
-      mode = "0400";
       restartUnits = [ "grafana.service" ];
     };
 

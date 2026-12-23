@@ -1,5 +1,5 @@
 # Kanidm sign-in in front of web apps that cannot do OIDC themselves (the *arr
-# apps and Homepage), docs/runbooks/sso.md.
+# apps, Homepage and Paperless), docs/runbooks/sso.md.
 #
 # - pfSense HAProxy sends their hostnames to nginx on :8090 (backend
 #   r730xd_sso). nginx asks oauth2-proxy (auth_request) whether the browser
@@ -198,22 +198,41 @@ in
                   + lib.optionalString (name == "autobrr") ''
                     auth_request_set $preferred_username $upstream_http_x_auth_request_preferred_username;
                     proxy_set_header X-Forwarded-User $preferred_username;
+                  ''
+                  # Paperless HTTP remote-user login. Overwrite Remote-User so a
+                  # client cannot authenticate by sending the header itself.
+                  + lib.optionalString (name == "paperless") ''
+                    auth_request_set $preferred_username $upstream_http_x_auth_request_preferred_username;
+                    proxy_set_header Remote-User $preferred_username;
                   '';
               };
               # The module sends people to sign in with rd=$scheme://...; use https.
               "@redirectToAuth2ProxyLogin".return =
                 lib.mkForce "307 https://${portal}/oauth2/start?rd=https://$host$request_uri";
             }
-            // lib.optionalAttrs (name != cfg.portal && name != "qb" && name != "autobrr") {
+            //
+              lib.optionalAttrs (name != cfg.portal && name != "qb" && name != "autobrr" && name != "paperless")
+                {
+                  "/api" = {
+                    inherit proxyPass;
+                    extraConfig = ''
+                      auth_request /arr-api-auth;
+                    ''
+                    + httpsHeaders;
+                  };
+                  "= /arr-api-auth" = {
+                    extraConfig = arrApiAuth;
+                  };
+                }
+            // lib.optionalAttrs (name == "paperless") {
+              # Paperless does not use the *arr X-Api-Key header, so /api stays
+              # behind Kanidm. Always overwrite Remote-User.
               "/api" = {
                 inherit proxyPass;
-                extraConfig = ''
-                  auth_request /arr-api-auth;
-                ''
-                + httpsHeaders;
-              };
-              "= /arr-api-auth" = {
-                extraConfig = arrApiAuth;
+                extraConfig = httpsHeaders + ''
+                  auth_request_set $preferred_username $upstream_http_x_auth_request_preferred_username;
+                  proxy_set_header Remote-User $preferred_username;
+                '';
               };
             }
             // lib.optionalAttrs (name == "autobrr") {
@@ -254,6 +273,11 @@ in
             proxy_buffer_size 16k;
             proxy_buffers 8 16k;
             proxy_busy_buffers_size 32k;
+          ''
+          + lib.optionalString (name == "paperless") ''
+            client_max_body_size 500M;
+            proxy_read_timeout 600s;
+            proxy_send_timeout 600s;
           '';
         }
       ) cfg.upstreams;

@@ -180,6 +180,8 @@ in
     "immich-oidc-client-secret" = "immich";
     "kanidm-immich-client-secret" = "kanidm";
     "searxng-secret-key" = "searx";
+    "paperless-admin-password" = "paperless";
+    "paperless-secret-key" = "paperless";
     "icecast_source_password" = "icecast";
     "icecast_admin_password" = "icecast";
     "restic-backup-password" = "restic-backup";

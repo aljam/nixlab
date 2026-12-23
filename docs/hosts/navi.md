@@ -46,6 +46,7 @@ The desktops use the default iptables firewall. `networking.nftables` is not ena
 | 27015, 27036, 27037, 27040/tcp | Steam | `programs.steam.remotePlay`, `dedicatedServer` and `localNetworkGameTransfers` with `openFirewall = true` in `modules/features/gaming.nix` | Open on every interface that is not trusted. The matching Steam UDP ports are opened too |
 | 47984, 47989, 47990, 48010/tcp; 47998-48000, 48002, 48010/udp | Sunshine (Moonlight streaming) | `modules/features/gaming.nix`, source-restricted `extraCommands` | Only from `192.168.1.0/24` and `100.64.0.0/10` (`networking.sshAllowedSources`). First run: open `https://localhost:47990`, create the web UI username and password, then in Moonlight on the Steam Deck add the host, and enter the PIN Moonlight shows in the web UI under PIN |
 | 9100/tcp | node exporter | Not in `allowedTCPPorts` | Reachable over `tailscale0` because tailscaled installs its own accepting rule in its `ts-input` chain. Recorded in a comment in `modules/roles/desktop-node.nix` |
+| 22000/tcp+udp, 21027/udp | Syncthing | `modules/features/syncthing.nix`, source-restricted `extraCommands` | Only from `networking.sshAllowedSources`. GUI stays on `127.0.0.1:8384`. [`syncthing.md`](../syncthing.md) |
 
 Tailscale runs with `useRoutingFeatures = "both"` and `--accept-routes=true`. `both` lets the node act as a subnet router or exit node when advertised, and enables IP forwarding. This repository does not advertise routes. Whether routes are advertised from the Tailscale admin side is unknown. Open question. The monitoring path from the server subnet to the desktops is in [`monitoring-tailscale-nat.md`](../monitoring-tailscale-nat.md).
 
@@ -58,6 +59,7 @@ Tailscale runs with `useRoutingFeatures = "both"` and `--accept-routes=true`. `b
 | OpenCode | Configured by `users/aljam/modules/core/opencode.nix`. Reads API keys from `/run/secrets` at launch so they never enter the Nix store. Providers: Perplexity Agent API and two local providers, `inkling-local` (r730 port 8002) and `qwen-local` (r730 port 8003), which use plain HTTP to the r730 address ([r730](r730.md#network-exposure)). Only one model runs on r730 at a time, so pick the provider that matches the enabled model. Both have the response-header timeout disabled so long cold prompts are not cut off at 5 minutes |
 | Deploy key | `deploy-keychain.nix` starts `keychain` for `~/.ssh/nixlab_deploy` in interactive fish shells. It is used to reach the servers with `nix run .#deploy` |
 | Auto-upgrade | Daily from `github:Aljam/nixlab/main`, no reboot ([Updates](../UPDATES.md)) |
+| Syncthing | Runs as `aljam`. GUI at `http://127.0.0.1:8384`. [`syncthing.md`](../syncthing.md) |
 
 ## Secrets
 

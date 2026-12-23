@@ -152,6 +152,39 @@ Follow-up audit (2026-12-23):
   history before renaming either, restore the previous now-playing file if the
   second rename fails, and clean temporary files on every exit.
 
+## Paperless-ngx on r730xd (2026-12-23)
+
+Scope: add Paperless-ngx as an r730xd web service. Patterns taken from
+`immich.nix`, `searxng.nix`, `sso-forward-auth.nix`, `homepage.nix`,
+`restic-backup` jobs on `hosts/r730xd/configuration.nix`, and
+`docs/public-endpoints.json`. Only r730xd changes.
+
+Findings before the patch:
+
+- Immich and SearXNG are imported and enabled in `hosts/r730xd/configuration.nix`,
+  not in `media-node.nix`. Paperless should follow that placement.
+- Immich uses native Kanidm OIDC, which needs a client on r820. That would
+  change a second host. Paperless has no first-class Kanidm client in this
+  flake; `sso-forward-auth` plus `PAPERLESS_ENABLE_HTTP_REMOTE_USER` stays on
+  r730xd and matches the *arr apps.
+- Paperless must bind `127.0.0.1`. Port `28981` is unused on r730xd. The app
+  port stays out of `proxyBackendPorts`; HAProxy already reaches nginx on
+  `8090` (`r730xd_sso`). Putting `28981` on the allow-list would skip Kanidm.
+- HTTP remote-user auth trusts `Remote-User`. nginx must overwrite that header
+  from oauth2-proxy and must not pass a client-supplied copy. `/api` currently
+  treats *arr `X-Api-Key` as a Kanidm skip; Paperless does not use that header,
+  so Paperless `/api` stays behind Kanidm and still gets `Remote-User`.
+- Secrets belong in `secrets/media.yaml` (r730xd only): `paperless-admin-password`
+  as `passwordFile`, and `paperless-secret-key` through a sops template /
+  `environmentFile` so the key never enters the Nix store. Owners: `paperless`.
+- Store data under `/mnt/media/paperless` with `0700`, matching Immich's private
+  media directory rather than the shared `media` group trees.
+- Enable the built-in exporter so restic can back up a consistent export next
+  to the data directory, matching Immich's database dumps.
+- Public hostname: `paperless.derezzed.info` (service-name style, like
+  `photos` and `search`). Add a Homepage tile, the public-endpoint inventory
+  entry, and the pfSense HAProxy ACL that sends that name to `r730xd_sso`.
+
 ## Radio Beats playback review (2026-12-23)
 
 Scope: `modules/features/radio-visualizer.html` only. `radio.nix` and nginx are unchanged.
@@ -309,3 +342,45 @@ tools. Add `opentofu` and `terraform` to `developer-tools.nix` next to
 `nixpkgs.config.allowUnfree = true` in `modules/roles/common.nix` for every
 host, and `google-cloud-sdk` is already installed through that setting. No
 new `allowUnfreePredicate` is needed. `opentofu` and `swaks` are free.
+## Syncthing review (2026-12-23)
+
+Scope: add Syncthing on `navi`, `oryx`, and `r730xd`. PeerTube, Vaultwarden,
+Matrix, and the sticker picker stay unchanged. Security CI jobs stay unchanged.
+
+Findings that shape the patch:
+
+- Feature modules that are optional use `modules.features.<name>.enable` and
+  `lib.mkIf`. Importing without enabling must stay a no-op.
+- Desktops use the iptables firewall. `networking.firewall.extraInputRules` is
+  ignored there, and `tests/nftables-input-rules.nix` fails a desktop that sets
+  it. Source-restricted ports on desktops belong in `extraCommands`, matching
+  `ssh.nix` and Sunshine in `gaming.nix`. Servers use nftables `extraInputRules`.
+- SSH and Sunshine already allow only `networking.sshAllowedSources`
+  (`192.168.1.0/24` and `100.64.0.0/10`). Syncthing should reuse that list
+  instead of hard-coding addresses. `openDefaultPorts` would open 22000 and
+  21027 to every source, so it stays off.
+- The GUI default is already `127.0.0.1:8384`. Port 8384 must stay out of
+  `allowedTCPPorts` and `proxyBackendPorts`. Fleet SSH sets
+  `AllowTcpForwarding = false`, so a classic `ssh -L` tunnel to the `r730xd`
+  GUI does not work unless that policy changes. Pairing on the hub can use
+  `syncthing device-id` and `syncthing cli` over SSH. Kanidm forward-auth is
+  possible later; it needs a public hostname and HAProxy work outside this
+  repository, so this change keeps the GUI on loopback.
+- Tailscale runs only on the desktops. `r730xd` reaches the tailnet through
+  the pfSense subnet router. Global discovery, relays, and NAT-PMP stay off;
+  local discovery stays on. Device addresses then need to be static
+  (`tcp://…:22000`) over LAN or Tailscale.
+- Desktop `lanIp` values sit on `networking.subnets.nas`, which the docs
+  describe as isolated from `192.168.1.0/24`. The firewall rule follows the
+  SSH source list as requested. Direct desktop-to-desktop sync on the NAS
+  subnet is an open question; Tailscale is the documented path.
+- `overrideDevices` and `overrideFolders` default to true in NixOS and would
+  delete GUI-added peers on restart. Keep both false until device IDs are
+  recorded, and leave them as module options for later declarative pairing.
+- Desktop Syncthing as `aljam` with `dataDir = "/home/aljam"` is already
+  covered by the existing `/home` Restic job. `r730xd` should store hub data
+  under `/mnt/media/syncthing` (same dataset convention as Immich) and add
+  that path to `restic-backup`.
+- Do not add `syncthing.service` to `roles.security.systemdHardenedServices`.
+  The NixOS unit already sandboxes the daemon; the shared baseline sets
+  `ProtectHome`, which would hide `/home/aljam` on the desktops.

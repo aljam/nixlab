@@ -140,6 +140,13 @@
       "expected_status": 200,
       "require_hsts": true,
       "min_tls_version": "1.2"
+    },
+    {
+      "name": "paperless",
+      "url": "https://paperless.derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
     }
   ]
 }

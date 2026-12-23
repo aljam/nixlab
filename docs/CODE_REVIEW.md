@@ -152,6 +152,39 @@ Follow-up audit (2026-12-23):
   history before renaming either, restore the previous now-playing file if the
   second rename fails, and clean temporary files on every exit.
 
+## Paperless-ngx on r730xd (2026-12-23)
+
+Scope: add Paperless-ngx as an r730xd web service. Patterns taken from
+`immich.nix`, `searxng.nix`, `sso-forward-auth.nix`, `homepage.nix`,
+`restic-backup` jobs on `hosts/r730xd/configuration.nix`, and
+`docs/public-endpoints.json`. Only r730xd changes.
+
+Findings before the patch:
+
+- Immich and SearXNG are imported and enabled in `hosts/r730xd/configuration.nix`,
+  not in `media-node.nix`. Paperless should follow that placement.
+- Immich uses native Kanidm OIDC, which needs a client on r820. That would
+  change a second host. Paperless has no first-class Kanidm client in this
+  flake; `sso-forward-auth` plus `PAPERLESS_ENABLE_HTTP_REMOTE_USER` stays on
+  r730xd and matches the *arr apps.
+- Paperless must bind `127.0.0.1`. Port `28981` is unused on r730xd. The app
+  port stays out of `proxyBackendPorts`; HAProxy already reaches nginx on
+  `8090` (`r730xd_sso`). Putting `28981` on the allow-list would skip Kanidm.
+- HTTP remote-user auth trusts `Remote-User`. nginx must overwrite that header
+  from oauth2-proxy and must not pass a client-supplied copy. `/api` currently
+  treats *arr `X-Api-Key` as a Kanidm skip; Paperless does not use that header,
+  so Paperless `/api` stays behind Kanidm and still gets `Remote-User`.
+- Secrets belong in `secrets/media.yaml` (r730xd only): `paperless-admin-password`
+  as `passwordFile`, and `paperless-secret-key` through a sops template /
+  `environmentFile` so the key never enters the Nix store. Owners: `paperless`.
+- Store data under `/mnt/media/paperless` with `0700`, matching Immich's private
+  media directory rather than the shared `media` group trees.
+- Enable the built-in exporter so restic can back up a consistent export next
+  to the data directory, matching Immich's database dumps.
+- Public hostname: `paperless.derezzed.info` (service-name style, like
+  `photos` and `search`). Add a Homepage tile, the public-endpoint inventory
+  entry, and the pfSense HAProxy ACL that sends that name to `r730xd_sso`.
+
 ## Radio Beats playback review (2026-12-23)
 
 Scope: `modules/features/radio-visualizer.html` only. `radio.nix` and nginx are unchanged.

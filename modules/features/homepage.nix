@@ -336,6 +336,7 @@ in
             (mkLink "Urbit" "urbit" "Urbit" (ddgIcon "urbit.${domain}"))
             (mkLink "Forgejo" "git" "Private Git Mirror" "forgejo.png")
             (mkLink "SearXNG" "search" "Metasearch" "searxng.png")
+            (mkLink "Paperless" "paperless" "Document Archive" "paperless.png")
           ];
         }
 

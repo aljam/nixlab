@@ -174,5 +174,7 @@ in
     "ntfy-url" = "alertmanager";
     "pfsense-root-ca-matrix" = "matrix-synapse";
     "radarr_api_key" = "recyclarr";
+    # llama_api_key is omitted: r730 owns it as the inference user, while
+    # desktops own it as aljam through opencode-secret.nix.
   };
 }

@@ -97,7 +97,7 @@ Podman is enabled on servers with `dockerCompat = false` and the Docker socket d
 
 ## Public services
 
-Fifteen hostnames are served to the internet by HAProxy on pfSense. The inventory and its test input is `docs/public-endpoints.json`. It is the single source for the edge-security workflow and for the Prometheus `blackbox-public` job, so adding a public hostname is a one-file change.
+Nineteen hostnames are served to the internet by HAProxy on pfSense. The inventory and its test input is `docs/public-endpoints.json`. It is the single source for the edge-security workflow and for the Prometheus `blackbox-public` job, so adding a public hostname is a one-file change.
 
 | Name | URL | Backend host | Expected status in inventory | Authentication ([`AUTHENTICATION.md`](AUTHENTICATION.md)) |
 |---|---|---|---|---|
@@ -116,8 +116,12 @@ Fifteen hostnames are served to the internet by HAProxy on pfSense. The inventor
 | `matrix-rtc` | `https://rtc.derezzed.info` | r730xd | 200 | JWT |
 | `peertube` | `https://peertube.derezzed.info` | r730xd | 200 | Local accounts |
 | `radio` | `https://radio.derezzed.info` | r730xd | 200 or 302 | None |
+| `photos` | `https://photos.derezzed.info` | r730xd | 200 | Kanidm OIDC |
+| `search` | `https://search.derezzed.info` | r730xd | 200 or 429 | None; SearXNG limiter may answer curl with 429 |
+| `auth` | `https://auth.derezzed.info` | r820 | 200 | Kanidm accounts |
+| `git` | `https://git.derezzed.info` | r820 | 200 | Kanidm SSO; sign-in required to view |
 
-All fifteen entries require HSTS and a minimum TLS version of 1.2 in the edge-security workflow. The static site `derezzed.info` and `stickers.derezzed.info` are also served from `r730xd` but are not in this inventory. Open question: confirm whether they are public through HAProxy.
+All nineteen entries require HSTS and a minimum TLS version of 1.2 in the edge-security workflow. The static site `derezzed.info` and `stickers.derezzed.info` are also served from `r730xd` but are not in this inventory. Open question: confirm whether they are public through HAProxy.
 
 How the pieces fit:
 

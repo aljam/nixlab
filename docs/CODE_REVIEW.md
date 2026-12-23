@@ -171,3 +171,67 @@ playback state.
 Fix: treat `pause`/`stop` as pause-if-playing, otherwise resume; keep `play`
 idempotent; debounce media-session actions together; mute the element during Android
 soft-pause and report `playbackState` from actual audible playback.
+
+## Approved security hardening (2026-12-23)
+
+Scope: current `main` at `d507721e`. Findings below were recorded before any
+implementation edits. PeerTube, Vaultwarden, Matrix, the Matrix sticker picker,
+encrypted SOPS files, HAProxy backend ports, and security CI jobs are out of
+scope.
+
+### Verified findings and intended changes
+
+1. `modules/features/immich.nix` still sets `settings.passwordLogin.enabled = true`
+   beside Kanidm OIDC on public `photos.*`. Disable local password login. Confirm
+   Immich mobile OIDC before merge; the first admin is already bootstrapped.
+
+2. `modules/features/sso-forward-auth.nix` sets `cookie.domain = ".${myDomain}"`.
+   Live `Set-Cookie` for `_oauth2_proxy_csrf` is `Domain=derezzed.info; HttpOnly;
+   Secure`. Narrowing that domain to host-only cookies would break SSO across
+   `home.*`, `*arr`, Autobrr, and qBittorrent, because the Kanidm callback lives
+   only on the portal hostname. Keep the shared cookie domain. Radio does not use
+   cookies and already clears `Cookie` toward Icecast; drop cookies on the radio
+   vhost as well. Do not strip cookies on `search.*`: SearXNG stores preferences
+   in cookies.
+
+3. The `*arr` `/api` location currently turns `auth_request` off. Live
+   `https://sonarr.derezzed.info/api` returns 401 without Kanidm. Homepage in
+   this repository only links to the apps; it has no *arr widgets. Phone apps
+   still call the public `/api` with an API key. Keep that documented exception,
+   and tighten it so a request without `X-Api-Key` or `apikey` must pass Kanidm.
+   Browser UI calls keep working because the SSO cookie is present after login.
+
+4. `modules/features/radio-visualizer.html` loads Butterchurn 2.6.7 and
+   butterchurn-presets 2.4.7 from jsDelivr with no SRI. Vendor the pinned files
+   into the Nix store with `fetchurl` hashes and serve them from the radio
+   origin.
+
+5. `docs/public-endpoints.json` omits public `photos.*`, `search.*`, `auth.*`,
+   and `git.*`. Live probes:
+   - `photos.derezzed.info` → 200
+   - `auth.derezzed.info` → 303 then 200 after the edge check follows redirects
+   - `git.derezzed.info` → 200
+   - `search.derezzed.info` → 200 for a browser or Blackbox User-Agent, 429 for
+     the default `curl` User-Agent used by `scripts/check-public-endpoints.sh`
+     because SearXNG limiter/botdetection is on. Inventory `search` as
+     `[200, 429]` so the edge check matches current behaviour. Do not change
+     the CI script.
+
+6. `modules/features/llama-inference.nix` declares `llama_api_key` without
+   `mkSecret`. Switch it to `mkSecret`. Do not add a single
+   `sopsExpectedOwners.llama_api_key` entry: r730 owns the secret as the
+   inference user, while desktops own it as `aljam` through
+   `opencode-secret.nix`.
+
+7. `icecast_source_password` itself is already `mkSecret` mode `0400` owned by
+   `icecast`. The Liquidsoap template is `0440` `icecast:radio` because
+   Liquidsoap runs as a DynamicUser in group `radio` and authenticates to
+   Icecast as the source. Isolating that template to Icecast only would stop
+   streaming. Document that; do not change the mode.
+
+8. Immich, SearXNG, and nginx are not on `systemdHardenedServices`. nginx on
+   r730xd already has a conservative sandbox in `static-site.nix` that omits
+   `ProtectSystem`, `ProtectProc`, and `ProcSubset`. Immich needs
+   `/mnt/media/immich`, Unix sockets, and large uploads. SearXNG uses uWSGI and
+   a local Redis Unix socket. Do not add these units to the shared baseline
+   without a host test of one service at a time.

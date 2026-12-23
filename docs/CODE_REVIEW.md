@@ -433,6 +433,75 @@ Findings before the patch:
   `admin`. Set the Kanidm username as the Paperless superuser so
   `manage_superuser` grants `aljam` full access.
 
+## Flake-wide KISS/DRY/security review (2026-12-23)
+
+Scope: entire flake after `#1313`–`#1321`. PeerTube, Vaultwarden, Matrix,
+the sticker picker, Cloudflare proxying, SSH source ranges, encrypted
+SOPS files, and security CI jobs stay unchanged. Safe, behavior-preserving
+cleanups and unambiguous policy gaps go in the follow-up patch. Higher-risk
+items stay listed here for approval.
+
+### Already in good shape
+
+- `mkHost` plus `commonModules` already share SOPS, Home Manager, deploy
+  user, and nix-gc across every host.
+- The four llama.cpp inference wrappers already share `llama-inference.nix`.
+  Remaining duplication is the P40 CUDA 12.9 package override in
+  `inkling-inference.nix` and `nemochonk-inference.nix`.
+- Paperless, Immich, SearXNG, Syncthing GUI, Icecast, Autobrr, and the
+  SSO-protected *arr apps bind loopback. Vaultwarden, Grafana, Forgejo,
+  Kanidm, Matrix, and Prometheus bind `servicesBindAddress`.
+- Recyclarr, Paperless, Syncthing, and USBGuard declare SOPS owners, modes,
+  and restart units (USBGuard has no secrets). Paperless and Recyclarr
+  expected owners are already in `security-policy.nix`.
+- `docs/public-endpoints.json` includes Paperless. Stickers and the apex
+  static site remain documented as inventory open questions.
+
+### Safe simplifications applied after this review
+
+- Default Restic job `repository` to `/var/lib/restic-backup/repo` and drop
+  the repeated assignment on desktop, PostgreSQL, and r730xd jobs. r820
+  Forgejo and Kanidm jobs keep their dedicated repositories.
+- Move desktop-only Baloo, OpenDeck, and nix-alias-browser wiring out of
+  `flake.nix` `desktopModules` into `desktop-node.nix`. Drop the duplicate
+  Hyprland import (`desktop-node` already imports it). Keep flake-input
+  wiring (overlays, Plasma Manager, Flatpak, NUR, AppImage) in the flake.
+- Complete llama.cpp `Conflicts=` so Qwen, Inkling, and NemoChonk cannot
+  run together. Current enablement (NemoChonk only) is unchanged.
+- Map remaining known SOPS consumers in `sopsExpectedOwners`, including
+  `sonarr_api_key`.
+- Add loopback-only service ports that are not already in
+  `proxyBackendPorts` to `internalOnlyPorts`.
+- Drop unused module arguments.
+
+### Findings that need approval before changing
+
+1. Bind Jellyfin, Seerr, and Shoko to an explicit address. Servarr enables
+   them without a listen address, so they likely follow upstream defaults
+   on all interfaces. The HAProxy firewall still limits who can connect.
+2. LiveKit publishes `7881/tcp` and the UDP media range on all addresses
+   (`matrix-rtc.nix`). WebRTC needs those ports; restricting the bind is a
+   behavior change.
+3. Loki listens on the r730xd LAN address with `auth_enabled = false`.
+   Fleet sources are firewalled, but any allowed client can read or write
+   logs.
+4. `opencode-secret.nix` passes the Urbit ship code to curl through
+   command substitution, so the secret is briefly visible in argv.
+5. `docs/public-endpoints.json` still omits `stickers.derezzed.info` and
+   the apex static site. Adding them changes edge-security and Blackbox
+   probes.
+6. Every Restic repository is local to the host it protects.
+   `restic-replication.nix` is imported by no host. `r730` has no Restic
+   jobs, and `secrets/backups.yaml` is not approved for that host.
+7. Extract a shared P40 CUDA package helper for Inkling and NemoChonk.
+   The wrappers already share the service module.
+8. Option-gate imported-means-enabled modules (`grafana`, `matrix-synapse`,
+   `autobrr`, `prometheus-server`, and similar). That is a larger API
+   change.
+9. Add Paperless, Immich, SearXNG, and Syncthing to
+   `systemdHardenedServices` only after confirming the units still start.
+10. Node-exporter does not set an explicit listen address. Prometheus
+    scrape rules still restrict who can reach port 9100.
 ## Paperless superuser SPN (2026-12-23)
 
 Scope: `modules/features/paperless.nix` and `docs/runbooks/paperless.md`

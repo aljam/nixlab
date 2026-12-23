@@ -146,25 +146,21 @@ in
     enable = true;
 
     jobs.peertube-media = {
-      repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/peertube/storage" ];
       schedule = "*-*-* 02:00:00";
       randomizedDelay = "15m";
     };
     jobs.matrix-media = {
-      repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/matrix-synapse" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
     jobs.vaultwarden-data = {
-      repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/vaultwarden-data" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
     jobs.minecraft-data = {
-      repository = "/var/lib/restic-backup/repo";
       paths = [ "/var/lib/minecraft-data" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
@@ -172,7 +168,6 @@ in
     # Photos, profile images, library and Immich's own database dumps.
     # Thumbnails and transcoded videos are left out; Immich regenerates them.
     jobs.immich = {
-      repository = "/var/lib/restic-backup/repo";
       paths = [ "/mnt/media/immich" ];
       excludes = [
         "/mnt/media/immich/thumbs"
@@ -183,13 +178,11 @@ in
     };
     # Documents, search index, SQLite data and Paperless's own exporter output.
     jobs.paperless = {
-      repository = "/var/lib/restic-backup/repo";
       paths = [ "/mnt/media/paperless" ];
       schedule = "*-*-* 03:30:00";
       randomizedDelay = "15m";
     };
     jobs.syncthing = {
-      repository = "/var/lib/restic-backup/repo";
       paths = [ "/mnt/media/syncthing" ];
       schedule = "*-*-* 03:15:00";
       randomizedDelay = "15m";

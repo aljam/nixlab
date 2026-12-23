@@ -151,3 +151,23 @@ Follow-up audit (2026-12-23):
 - Keep the sequence high-water claim on failure. Stage now-playing and recent
   history before renaming either, restore the previous now-playing file if the
   second rename fails, and clean temporary files on every exit.
+
+## Radio Beats playback review (2026-12-23)
+
+Scope: `modules/features/radio-visualizer.html` only. `radio.nix` and nginx are unchanged.
+
+Beats Studio headphones deliver discrete Media Session `play` and `pause` actions, and
+sometimes `hangup` / `togglemicrophone`. After a pause they often send `pause` again to
+resume, because the controller still thinks playback is active. Chromium used to rewrite
+that redundant pause into play; current Chromium delivers it as `pause`. Making
+`pause`/`stop` idempotent therefore leaves the radio stuck paused on Android/Vanadium
+and desktop.
+
+Android soft-pause also keeps the `<audio>` element playing and unmuted, and reports
+Media Session `playbackState` as `playing`. The UA therefore treats the next headset
+press as `pause`, not `play`. Gain-node silence does not count as muted for guessed
+playback state.
+
+Fix: treat `pause`/`stop` as pause-if-playing, otherwise resume; keep `play`
+idempotent; debounce media-session actions together; mute the element during Android
+soft-pause and report `playbackState` from actual audible playback.

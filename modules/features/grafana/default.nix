@@ -157,6 +157,8 @@ in
             type = "loki";
             access = "proxy";
             url = config.services.nixlab.grafana.lokiUrl;
+            jsonData.httpHeaderName1 = "X-Scope-OrgID";
+            secureJsonData.httpHeaderValue1 = "nixlab";
             editable = false;
           }
         ];

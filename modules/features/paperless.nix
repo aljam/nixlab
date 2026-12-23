@@ -53,6 +53,15 @@ in
       '';
     };
 
+    # Upstream already sandboxes these units. The shared baseline adds
+    # ProtectHome; the paperless home is dataDir, not /home.
+    roles.security.systemdHardenedServices = [
+      "paperless-web"
+      "paperless-scheduler"
+      "paperless-consumer"
+      "paperless-task-queue"
+    ];
+
     services.paperless = {
       enable = true;
       address = "127.0.0.1";

@@ -63,6 +63,7 @@ sleep 10
 
 curl --fail-with-body --silent --show-error --get \
   --connect-timeout 5 --max-time 20 \
+  -H 'X-Scope-OrgID: nixlab' \
   'http://192.168.1.2:3100/loki/api/v1/query_range' \
   --data-urlencode "query={job=\"systemd-journal\"} |= \"$marker\"" \
   --data-urlencode 'since=5m' \

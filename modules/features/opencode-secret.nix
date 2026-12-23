@@ -57,9 +57,15 @@ in
         set -eu
         jar=$(mktemp)
         trap 'rm -f "$jar"' EXIT
-        ${lib.getExe pkgs.curl} -fsS -c "$jar" -o /dev/null \
+        # Keep the ship code out of curl argv. `$(< file)` strips trailing
+        # newlines the same way the previous command substitution did, and
+        # bash `printf` is a builtin so the value never appears in a child
+        # process command line. curl reads the form field from stdin.
+        code=$(< ${config.sops.secrets.urbit_code.path})
+        printf %s "$code" | ${lib.getExe pkgs.curl} -fsS -c "$jar" -o /dev/null \
           https://urbit.${config.networking.myDomain}/~/login -X POST \
-          --data-urlencode "password=$(< ${config.sops.secrets.urbit_code.path})"
+          --data-urlencode "password@-"
+        unset code
         cookie=$(${lib.getExe pkgs.gawk} '/urbauth/ {print $7}' "$jar")
         [ -n "$cookie" ]
         printf %s "$cookie" > /run/urbit-mcp/cookie.tmp

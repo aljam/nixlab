@@ -502,3 +502,24 @@ items stay listed here for approval.
    `systemdHardenedServices` only after confirming the units still start.
 10. Node-exporter does not set an explicit listen address. Prometheus
     scrape rules still restrict who can reach port 9100.
+## Paperless superuser SPN (2026-12-23)
+
+Scope: `modules/features/paperless.nix` and `docs/runbooks/paperless.md`
+on `r730xd`. After Kanidm sign-in, Paperless still treats the signed-in
+account as a regular user. Security CI jobs stay unchanged.
+
+Findings before the patch:
+
+- `sso-forward-auth.nix` copies oauth2-proxy
+  `X-Auth-Request-Preferred-Username` into `Remote-User`. Kanidm sends
+  that claim as an SPN (`aljam@auth.derezzed.info`), matching the
+  Grafana OIDC username already documented in `docs/runbooks/sso.md`.
+- `PAPERLESS_ADMIN_USER` is still `"aljam"`. Paperless
+  `manage_superuser` then promotes a different account from the one
+  `Remote-User` names, so the Kanidm session never receives superuser
+  rights.
+- Set `PAPERLESS_ADMIN_USER` to
+  `"aljam@auth.${config.networking.myDomain}"` so the passwordFile
+  admin matches the header. Update the module comment and the runbook
+  superuser name to the same SPN. Do not open ports, change secrets,
+  or touch other hosts.

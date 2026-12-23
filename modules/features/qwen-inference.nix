@@ -5,7 +5,10 @@ import ./llama-inference.nix {
   modelFile = "Qwen4-35B-A3B-OBLITERATED-Q4_K_M.gguf";
   port = 8003;
   tensorSplit = "1,1";
-  conflicts = [ "inkling-inference.service" ];
+  conflicts = [
+    "inkling-inference.service"
+    "nemochonk-inference.service"
+  ];
 
   # Qwen4 needs llama.cpp b12969 or newer. The nixpkgs package is newer than
   # that, but its CUDA toolchain target list does not include the P40's Pascal

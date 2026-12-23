@@ -34,7 +34,7 @@ No document in this repository should repeat an IP address. Addresses live in on
 | `networking.monitoringServer` | Host that runs Prometheus. Default `r730xd` |
 | `networking.servicesBindAddress` | Address that proxied services bind to. Defaults to the host's `fleet.<host>.ip` |
 | `networking.proxyBackendPorts` | TCP ports the HAProxy source address may reach. Feature modules append their own ports |
-| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199 |
+| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199, 2283, 8099, 8384, 28981 |
 
 Assertions in `networking-options.nix` enforce unique fleet addresses, addresses inside the allowed prefixes (`lan`, `nas`, `100.`), and that no internal-only port is proxied. To find an address, evaluate it rather than reading it from a document:
 

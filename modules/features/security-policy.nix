@@ -175,6 +175,7 @@ in
     "pfsense-root-ca-matrix" = "matrix-synapse";
     "pfsense-root-ca-prometheus" = "prometheus";
     "radarr_api_key" = "recyclarr";
+    "sonarr_api_key" = "recyclarr";
     # llama_api_key is omitted: r730 owns it as the inference user, while
     # desktops own it as aljam through opencode-secret.nix.
     "immich-oidc-client-secret" = "immich";
@@ -186,5 +187,15 @@ in
     "icecast_admin_password" = "icecast";
     "restic-backup-password" = "restic-backup";
     "aljam_password" = "aljam";
+    "peertube-db-password" = "peertube";
+    "matrix-synapse-registration-shared-secret" = "matrix-synapse";
+    "matrix-synapse-db-config" = "matrix-synapse";
+    "matrix-recaptcha-site-key" = "matrix-synapse";
+    "matrix-recaptcha-secret-key" = "matrix-synapse";
+    "livekit-as-token" = "matrix-synapse";
+    "livekit-hs-token" = "matrix-synapse";
+    "perplexity_api_key" = "aljam";
+    "github_mcp_token" = "aljam";
+    "urbit_code" = "aljam";
   };
 }

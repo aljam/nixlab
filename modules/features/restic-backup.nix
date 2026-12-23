@@ -18,7 +18,13 @@ let
     options = {
       repository = lib.mkOption {
         type = lib.types.str;
-        description = "Restic repository used by this backup job.";
+        default = "/var/lib/restic-backup/repo";
+        description = ''
+          Restic repository used by this backup job. The default is the
+          host-local repository created by this module. Override it when a
+          job needs a dedicated repository, as the r820 Forgejo and Kanidm
+          jobs do.
+        '';
       };
 
       paths = lib.mkOption {

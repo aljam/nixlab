@@ -28,6 +28,7 @@
   };
 
   servarr.enable = true;
+  modules.features.recyclarr.enable = true;
 
   users.groups.media = { };
 

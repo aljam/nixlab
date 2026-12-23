@@ -171,3 +171,40 @@ playback state.
 Fix: treat `pause`/`stop` as pause-if-playing, otherwise resume; keep `play`
 idempotent; debounce media-session actions together; mute the element during Android
 soft-pause and report `playbackState` from actual audible playback.
+
+## Recyclarr enablement review (2026-12-23)
+
+Scope: `modules/features/recyclarr.nix`, `modules/roles/media-node.nix`,
+`hosts/r730xd/configuration.nix`, `modules/features/homepage.nix`,
+`modules/features/security-policy.nix`, and the Sonarr/Radarr loopback bind in
+`modules/features/sso-forward-auth.nix`. Only `r730xd` imports `media-node`.
+
+Findings:
+
+- `recyclarr.nix` is imported by `media-node` and never enabled. The module
+  declares `radarr_api_key` and a hardening entry, and defines no service,
+  timer, or TRaSH Guides configuration ([KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete)).
+- Enabling the current stub would fail the `systemdHardenedServices` assertion,
+  because no `recyclarr.service` exists.
+- Historical revisions already used the nixpkgs `services.recyclarr` module,
+  loopback URLs, and SOPS API keys for both Radarr and Sonarr. Later cleanups
+  dropped the service body.
+- Sonarr and Radarr listen on `127.0.0.1:8989` and `127.0.0.1:7878` behind
+  Kanidm forward auth. Recyclarr should talk to those loopback URLs.
+- API keys must stay out of the Nix store: declare them with `mkSecret` from
+  `secrets/media.yaml`, owned by `recyclarr`, with `restartUnits` for
+  `recyclarr.service`. `security-policy.nix` already maps `radarr_api_key` to
+  `recyclarr`; `sonarr_api_key` needs the same mapping.
+- Recyclarr is a scheduled CLI job with no web UI. The Homepage tile currently
+  links to `https://recyclarr.<domain>`, which is not an SSO upstream and has
+  no listener.
+- The nixpkgs unit restricts address families to IPv4/IPv6. `r730xd` enables
+  systemd-resolved, so the unit also needs `AF_UNIX` for local DNS.
+- Recyclarr needs outbound HTTPS to fetch TRaSH Guides. It should start after
+  Sonarr, Radarr, and the network.
+
+Recommended change: finish the module with `services.recyclarr`, TRaSH
+guide-backed quality profiles, both API-key secrets, enable it on `media-node`,
+and remove the dead Homepage link. Do not add encrypted SOPS material in this
+change. Activation needs `radarr_api_key` and `sonarr_api_key` in
+`secrets/media.yaml`.

@@ -36,6 +36,7 @@
     ../../modules/features/peripherals.nix
     ../../modules/features/printing.nix
     ../../modules/features/secure-boot.nix
+    ../../modules/features/syncthing.nix
   ];
 
   boot.kernelPackages = pkgs.cachyosKernels."linuxPackages-cachyos-latest";
@@ -81,6 +82,16 @@
   modules.features.restic-backup.jobs.home-directories = {
     repository = "/var/lib/restic-backup/repo";
     paths = [ "/home" ];
+  };
+
+  # Runs as aljam so shared folders stay in the home directory. Pairing is
+  # done in the GUI; Nix does not overwrite devices or folders yet.
+  modules.features.syncthing = {
+    enable = true;
+    user = "aljam";
+    group = "users";
+    dataDir = "/home/aljam";
+    configDir = "/home/aljam/.config/syncthing";
   };
 
   programs.kdeconnect.enable = true;

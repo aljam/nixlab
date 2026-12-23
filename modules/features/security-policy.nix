@@ -174,5 +174,6 @@ in
     "ntfy-url" = "alertmanager";
     "pfsense-root-ca-matrix" = "matrix-synapse";
     "radarr_api_key" = "recyclarr";
+    "sonarr_api_key" = "recyclarr";
   };
 }

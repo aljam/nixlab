@@ -24,7 +24,7 @@ System76 laptop with NVIDIA Optimus. Portable workstation and gaming machine. It
 
 ## Composition
 
-Imports `hardware-configuration.nix`, `gaming.nix`, `modules/roles/desktop-node.nix`, `modules/hardware/system76-laptop.nix`, `power-profiles` and `users/aljam/modules/features/deploy-keychain.nix`. The flake adds `desktopModules` and `nixos-hardware.nixosModules.system76`.
+Imports `hardware-configuration.nix`, `gaming.nix`, `modules/roles/desktop-node.nix`, `modules/hardware/system76-laptop.nix`, `modules/features/usbguard.nix`, `power-profiles` and `users/aljam/modules/features/deploy-keychain.nix`. The flake adds `desktopModules` and `nixos-hardware.nixosModules.system76`. USBGuard usage is in [`USBGUARD.md`](../USBGUARD.md).
 
 Differences from `navi`:
 
@@ -35,6 +35,7 @@ Differences from `navi`:
 | CPU governor | `performance` | same |
 | Thermal | `thermald` forced on in `hosts/oryx/gaming.nix` | `lib.mkForce true` |
 | Shader cache | `__GL_SHADER_DISK_CACHE_SIZE` set to 10 GiB | `hosts/oryx/gaming.nix` |
+| USBGuard | Enabled. Devices present at boot are allowed; devices plugged in later are blocked until allowed | `modules/features/usbguard.nix` |
 | No AMD tuning, no `huggingface-cli` | | |
 
 ## Power and thermal management
@@ -78,6 +79,7 @@ journalctl -u nixos-upgrade.service --since -2d
 |---|---|---|
 | Black screen after an update | NVIDIA module and kernel mismatch | Boot the previous generation from the systemd-boot menu; `journalctl -b -1 -k | grep -i nvidia` |
 | External displays not working | PRIME sync mode and the HDMI/DP wiring | `nvidia-smi`; `xrandr` or `hyprctl monitors` |
+| USB stick or phone does nothing after plug-in | USBGuard blocked a device inserted after boot | `usbguard list-devices`; [`USBGUARD.md`](../USBGUARD.md) |
 | Fans or CPU speed behave unexpectedly | Two power managers | `powerprofilesctl`, `system76-power profile` |
 | Monitoring shows `oryx` down | Laptop asleep or off the Tailscale network | `tailscale status` |
 

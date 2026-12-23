@@ -268,6 +268,80 @@ TLS alert rules in place for a later, verified enablement. There is no
 does not install the package. Keep the desktop role as the owner and drop
 the Hyprland module copies.
 
+## Campus laptop tools and USBGuard review (2026-12-23)
+
+Scope: course-lab and CLI packages already declared in the flake, plus a
+USBGuard addition for `oryx`. PeerTube, Vaultwarden, Matrix, the sticker
+picker, and security CI jobs stay unchanged. YubiKey support is already
+present through `modules/features/yubikey.nix` on both desktops and is left
+alone.
+
+### Packages already installed
+
+`modules/roles/desktop-node.nix` imports `networking-tools.nix` on both
+`navi` and `oryx`. That module enables `programs.wireshark` with
+`pkgs.wireshark` and installs `nmap`, `tcpdump`, `tshark`, `mtr`, `iperf3`,
+`ipcalc`, `gns3-gui`, `gns3-server`, `ubridge`, `nftables`, `iproute2`, and
+`conntrack-tools`. Servers install `tcpdump` from `server-core.nix`. The
+recovery installer ISO also ships `mtr` and `tcpdump`.
+
+`developer-tools.nix` is enabled on both desktops and already installs
+`google-cloud-sdk` with `jq`, `yq`, `httpie`, `curl`, `lazygit`, `gh`,
+`delta`, `tree`, `procs`, `zip`, and `p7zip`.
+
+Course-lab virtualisation already on the desktops: Packet Tracer launcher,
+VirtualBox, and libvirt with the GUI. `swaks`, `opentofu`, and `terraform`
+are not declared anywhere in the repository.
+
+`openssl` is used as a build-time helper in Kanidm, PostgreSQL, and PeerTube
+units. It is not in `environment.systemPackages` or Home Manager packages, so
+the `openssl` CLI is not guaranteed on a login `PATH`. `yt-dlp` is not
+declared anywhere.
+
+### Packages to add
+
+Add `openssl` to `developer-tools.nix` so both desktops get the CLI next to
+the other developer tools, without a second copy in Home Manager. Add
+`yt-dlp` to `users/aljam/modules/desktop/apps.nix` next to `mpv`, because it
+is a media downloader rather than a developer or networking tool. Both
+desktop hosts share those modules, so `navi` receives the same two packages.
+
+### USBGuard on oryx
+
+`oryx` is the System76 laptop carried to campus. USBGuard is not configured
+yet. Add an option-gated `modules/features/usbguard.nix` and enable it only
+on `oryx`.
+
+Safe defaults for a laptop that must not lock itself out:
+
+- `presentDevicePolicy = "allow"` so internal hubs, webcam, Bluetooth, and
+  the built-in keyboard and trackpad stay authorised at daemon start.
+- `implicitPolicyTarget = "block"` so a newly plugged unknown device stays
+  blocked until it is allowed.
+- `IPCAllowedUsers = [ "root" "aljam" ]` so the desktop user can run the
+  `usbguard` CLI without extra group setup. `aljam` is already in `wheel`.
+- Leave `services.usbguard.rules` unset. Nix-managed `rules` are immutable,
+  which would stop `usbguard allow-device -p` from persisting a rule. Keep
+  example hub and YubiKey rules in comments and in the usage docs so the
+  operator can generate a baseline with `usbguard generate-policy`.
+- Skip `services.usbguard.dbus.enable` and `usbguard-notifier`. The CLI is
+  enough, and the D-Bus polkit rules only grant `IPCAllowedGroups`, which
+  this module does not need.
+
+Document list, allow, block, generate-policy, declarative rules, and reboot
+recovery in `docs/USBGUARD.md`.
+
+## swaks, OpenTofu, and Terraform follow-up (2026-12-23)
+
+The same desktop modules still lack `swaks`, `opentofu`, and `terraform`.
+Add `swaks` to `networking-tools.nix` with the other protocol and packet
+tools. Add `opentofu` and `terraform` to `developer-tools.nix` next to
+`google-cloud-sdk`.
+
+`terraform` is unfree in nixpkgs (BUSL-1.1). This flake already sets
+`nixpkgs.config.allowUnfree = true` in `modules/roles/common.nix` for every
+host, and `google-cloud-sdk` is already installed through that setting. No
+new `allowUnfreePredicate` is needed. `opentofu` and `swaks` are free.
 ## Syncthing review (2026-12-23)
 
 Scope: add Syncthing on `navi`, `oryx`, and `r730xd`. PeerTube, Vaultwarden,

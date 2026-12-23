@@ -12,7 +12,6 @@
     ../../modules/roles/server-core.nix
     ../../modules/roles/storage-node.nix
     ../../modules/features/nvidia-headless.nix
-    ../../modules/features/disk-health.nix
     ../../modules/features/huggingface-cli.nix
     ../../modules/features/gpu-fan-control.nix
     ../../modules/features/inkling-inference.nix
@@ -46,11 +45,6 @@
         recursive = true;
       };
     };
-  };
-
-  modules.features.disk-health = {
-    enable = true;
-    autoDiscover = true;
   };
 
   modules.features.huggingfaceCli.enable = true;

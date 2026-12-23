@@ -17,6 +17,7 @@ in
   imports = [
     ../features/host-baseline.nix
     ../features/node-exporter.nix
+    ../features/disk-health.nix
     ../features/reverse-proxy-backends.nix
   ];
 
@@ -34,6 +35,12 @@ in
   # Publish host security-baseline metrics through node-exporter's textfile
   # collector; Prometheus only scrapes servers, so desktops do not need it.
   modules.features.host-baseline.enable = true;
+
+  # SMART and ZFS health metrics. Hosts can override devices or discovery.
+  modules.features.disk-health = {
+    enable = true;
+    autoDiscover = true;
+  };
 
   networking.interfaces.eno1.ipv4.addresses = [
     {

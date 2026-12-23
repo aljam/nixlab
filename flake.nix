@@ -200,12 +200,12 @@
 
       desktopModules = [
         ./modules/features/baloo-portal-compat.nix
-        ./modules/features/streamdeck.nix
+        ./modules/features/opendeck.nix
         ./modules/features/hyprland.nix
         ./modules/features/nix-alias-browser.nix
 
         {
-          features.streamdeck.enable = true;
+          modules.features.opendeck.enable = true;
           modules.features.nixAliasBrowser.enable = true;
 
           modules.features.nix-gc = {

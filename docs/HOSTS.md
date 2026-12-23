@@ -71,7 +71,7 @@ Defined in `modules/roles/server-core.nix` (`r820`, `r730`, `r730xd`).
 | Addressing | Static IPv4 on `eno1` (`/24`) from `networking.fleet.<host>.ip`; default gateway and DNS server are the proxy host (`networking.fleet.proxy.ip`); NetworkManager off; IPv6 off |
 | Firewall | `networking.nftables.enable = true`. Rules are added to the `input-allow` chain of `inet nixos-fw` through `networking.firewall.extraInputRules` |
 | Reverse-proxy rules | `reverse-proxy-backends.nix` accepts the proxy address on each `networking.proxyBackendPorts` and the monitoring server on the node exporter (9100) and smartctl exporter ports |
-| Metrics | `node-exporter.nix`: textfile collector at `/var/lib/node-exporter/textfile`, `smartd` |
+| Metrics | `node-exporter.nix`: textfile collector at `/var/lib/node-exporter/textfile`. `disk-health.nix`: SMART and ZFS metrics, and `smartd` |
 | Containers | Podman, without Docker compatibility and without the Docker socket |
 | Virtualisation | `libvirt.nix`: `libvirtd` with swtpm is enabled whenever the module is imported, and `aljam` joins the `libvirtd` group. On servers only `r820` imports it; the desktops import it through `desktop-node` |
 | Hardware | `dell-poweredge.nix`: `dell-fans` service driving fan speed over IPMI |
@@ -89,7 +89,7 @@ Defined in `modules/roles/desktop-node.nix` plus `desktopModules` in `flake.nix`
 | Network | NetworkManager; Tailscale with `useRoutingFeatures = "both"` and `--accept-routes=true`; `kdeconnect` |
 | Storage | CIFS mount of the NAS share at `/mnt/share` (`nas-mount.nix`, credentials from the `nas-credentials` secret, `noperm`) |
 | Backups | Restic job `home-directories` for `/home` to a local repository on the same machine; `backup-assurance` metrics |
-| Monitoring | Node exporter scraped over Tailscale; `tailscale-health` |
+| Monitoring | Node exporter scraped over Tailscale; `tailscale-health`; `smartd` |
 | Hardware keys | `yubikey.nix` |
 | Firmware and controls | `services.fwupd` (LVFS firmware updates), `brightnessctl`, `playerctl` |
 | Other | VirtualBox, Packet Tracer, Gen1Recomp, Pokémon XD PC port, OpenCode secret (`opencode-secret.nix`), libvirt GUI, developer tools |

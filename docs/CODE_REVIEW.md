@@ -171,3 +171,66 @@ playback state.
 Fix: treat `pause`/`stop` as pause-if-playing, otherwise resume; keep `play`
 idempotent; debounce media-session actions together; mute the element during Android
 soft-pause and report `playbackState` from actual audible playback.
+
+## KISS/DRY cleanup review (2026-12-23)
+
+Scope: approved audit items plus the OpenDeck clarification. Recyclarr and
+restic-replication stay out of this change. PeerTube, Vaultwarden, Matrix, and
+the sticker picker stay unchanged. Security CI jobs stay unchanged.
+
+### OpenDeck versus Stream Deck
+
+`modules/features/streamdeck.nix` is the OpenDeck module: it installs the
+`me.amankhanna.opendeck` Flatpak and udev rules so the desktop session can
+reach Elgato Stream Deck USB/hidraw devices. There is no separate Elgato or
+`streamdeck-ui` package. The user runs OpenDeck, so the module stays and is
+renamed to `modules.features.opendeck` under the `modules.features.*`
+namespace. The udev rules stay, because OpenDeck still talks to that hardware.
+
+### Port 8090 ownership
+
+`radio-visualizer.nix` currently puts `8090` in `networking.proxyBackendPorts`.
+`sso-forward-auth.nix` only asserts that the port is already listed, even
+though SSO nginx also listens on `8090` and HAProxy backend `r730xd_sso`
+targets that port. Duplicate allow-list entries are refused, so only one
+module can own the port. Move the allow-list entry to `sso-forward-auth`.
+Keep radio reachable from HAProxy (`192.168.1.1`) on `r730xd`, where both
+modules are enabled and share the nginx listener. If radio is enabled without
+SSO, radio still needs to open `8090` itself.
+
+### Shared disk-health defaults
+
+`r820`, `r730`, and `r730xd` each import `disk-health.nix` and set the same
+`enable = true; autoDiscover = true;` block. `server-core` is imported by
+those three hosts only, so the shared default belongs there. Host files keep
+any later override.
+
+### Duplicate smartd enablement
+
+`node-exporter.nix` enables `smartd` with `autodetect = true` on every host.
+`disk-health.nix` enables `smartd` again on the servers. Disk-health should
+own SMART daemon setup on servers. Desktops import `node-exporter` through
+`desktop-node` and do not enable disk-health, so `desktop-node` must keep
+`smartd` or those hosts lose coverage.
+
+### Unused Prometheus PostgreSQL CA
+
+Prometheus currently probes PostgreSQL with the plain `tcp_postgres` job.
+`modules.features.prometheus-server.postgresCaFile` is unset on `r730xd`.
+`pfsense-root-ca-prometheus` is declared and never read. The TLS job is also
+incomplete: commit `#721` changed its blackbox module from `tls_postgres` to
+`tcp_postgres`, and the host assignment was disabled in `#409` while the
+server certificate was still self-signed. Matrix now uses a CA-signed
+certificate, but this review cannot confirm the live certificate SAN, and
+wiring the probe would turn on `PostgreSQLTLSVerificationFailed` and expiry
+alerts. Drop the unused secret declaration. Leave `postgresCaFile` and the
+TLS alert rules in place for a later, verified enablement. There is no
+`sopsExpectedOwners` entry for the unused secret.
+
+### Duplicate kdeconnect and brightnessctl
+
+`modules/roles/desktop-node.nix` enables `programs.kdeconnect` and installs
+`brightnessctl`. `modules/features/hyprland.nix` repeats both.
+`users/aljam/modules/desktop/hyprland.nix` only binds brightness keys; it
+does not install the package. Keep the desktop role as the owner and drop
+the Hyprland module copies.

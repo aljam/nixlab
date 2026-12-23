@@ -31,7 +31,7 @@ Three patterns coexist. Check which one a module uses before assuming that impor
 
 | Pattern | Meaning | Examples |
 |---|---|---|
-| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-fabric`, `recyclarr`, `power-profiles`, `backup-assurance`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
+| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-fabric`, `recyclarr`, `power-profiles`, `backup-assurance`, `opendeck`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
 | Imported means enabled | No enable option. Importing the file turns the service on | `grafana`, `matrix-synapse`, `matrix-rtc`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `sanoid`, `zfs-base`, `nvidia-headless`, `ssh`, `audit-logging`, `automatic-updates`, `boot`, `nix-cache`, `sops`, `security-policy`, `systemd-hardening`, `node-exporter`, `reverse-proxy-backends` |
 | Mixed | Always applies a baseline and gates extras behind options | `libvirt`: `virtualisation.libvirtd` with swtpm is always on; `gui.enable`, `remoteManagement.enable` and `adminUsers` are optional |
 
@@ -74,13 +74,13 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 | `deploy-user.nix` | Added in `flake.nix` | Dedicated `deploy` user and the forced-command `deploy-rebuild` path | Options under `roles.security.deployUser`; see [Deployment](DEPLOYMENT.md) |
 | `networking-options.nix` | Imported means enabled | Fleet address model, domains, ports (see [helpers](#shared-arguments-and-helpers)) | |
 | `log-agent.nix` | Option-gated (`services.nixlab.logShipping`) | Grafana Alloy ships the systemd journal to Loki | Default URL is loopback. The common role enables it with `mkDefault` and points it at the monitoring server |
-| `pfsense-root-ca.nix` | Imported by `matrix-synapse.nix` | Declares secrets `pfsense-root-ca-matrix` (owner `matrix-synapse`) and `pfsense-root-ca-prometheus` (owner `prometheus`) from `secrets/matrix.yaml` | The same CA file serves both secrets |
+| `pfsense-root-ca.nix` | Imported by `matrix-synapse.nix` | Declares secret `pfsense-root-ca-matrix` (owner `matrix-synapse`) from `secrets/matrix.yaml` | Matrix Synapse uses the CA to verify PostgreSQL TLS |
 
 ### Server roles and features
 
 | Module | Kind | What it does | Hosts |
 |---|---|---|---|
-| `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, reverse-proxy-backends; static address on `eno1`, nftables, Podman | all three servers |
+| `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, disk-health (enabled, `autoDiscover = true`), reverse-proxy-backends; static address on `eno1`, nftables, Podman | all three servers |
 | `roles/storage-node.nix` | Role | Imports `sanoid` and `zfs-base` | r730, r730xd |
 | `roles/media-node.nix` | Role | Imports the media and observability stack (see [Hosts](HOSTS.md#shared-stack-on-every-server)). | r730xd |
 | `node-exporter.nix` | Imported means enabled | Node exporter with a textfile directory at `/var/lib/node-exporter/textfile`, bound to the host address | all hosts |
@@ -128,7 +128,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 | Module | Provides |
 |---|---|
 | `audio`, `bluetooth`, `graphics`, `hyprland`, `fonts`, `desktop-portals`, `flatpak` | Desktop session: PipeWire, Bluetooth, Plasma and Hyprland with SDDM, portals, Flatpak |
-| `gaming`, `gaming-performance`, `emulation`, `recomps`, `packet-tracer`, `virtualbox`, `streamdeck` | Steam, GameMode, gamescope, kernel sysctl tuning; emulators; Gen1Recomp and the Pokémon XD PC port (pinned release downloads with desktop entries; bring your own ROM or disc image); Packet Tracer; VirtualBox; Stream Deck. `hyprland` and `streamdeck` are added through `desktopModules` in `flake.nix` |
+| `gaming`, `gaming-performance`, `emulation`, `recomps`, `packet-tracer`, `virtualbox`, `opendeck` | Steam, GameMode, gamescope, kernel sysctl tuning; emulators; Gen1Recomp and the Pokémon XD PC port (pinned release downloads with desktop entries; bring your own ROM or disc image); Packet Tracer; VirtualBox; OpenDeck for Stream Deck hardware. `hyprland` and `opendeck` are added through `desktopModules` in `flake.nix` |
 | `secure-boot.nix` | Option `modules.features.secureBoot.enable` replaces GRUB with Lanzaboote (signed unified kernel images, keys in `/var/lib/sbctl`) and adds `sbctl`. On for both desktops. Procedure and recovery: [`runbooks/secure-boot.md`](runbooks/secure-boot.md) |
 | `power-profiles.nix` | Option `modules.features.power-profiles.enable` turns on `power-profiles-daemon` and its desktop integration; asserts that TLP is off |
 | `developer-tools`, `networking-tools`, `yubikey`, `opencode-secret` | Dev tools, network tools, YubiKey tooling, OpenCode secrets ([navi](hosts/navi.md#secrets)) |
@@ -143,7 +143,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 | `prometheus-server.nix`, `prometheus-alerts.nix`, `prometheus/` | r730xd | Prometheus, Alertmanager, blackbox probes, 52 alert rules in 9 files under `modules/features/prometheus/rules/` |
 | `loki.nix` | r730xd (`services.nixlab.loki`) | Loki log aggregation |
 | `drift-monitoring.nix` | r730xd | Revision, critical-unit, listening-socket and nftables drift metrics |
-| `disk-health.nix` | r730, r730xd | SMART and ZFS metrics for node-exporter |
+| `disk-health.nix` | r730, r730xd, r820 (via `server-core`) | SMART and ZFS metrics for node-exporter; owns `smartd` on servers |
 | `nix-gc/` | Added in `flake.nix` | Scheduled Nix GC with metrics |
 | `host-baseline.nix` | Option-gated, enabled by `server-core` | Local audit metrics: failed units, journal size, root filesystem use, audit-log freshness, SSH hardening, privileged and identity audit events, written as a `.prom` file by a root oneshot every 15 minutes. Repaired by merged [#927](https://github.com/aljam/nixlab/pull/927), enabled on servers by merged [#928](https://github.com/aljam/nixlab/pull/928), threshold aligned by merged [#939](https://github.com/aljam/nixlab/pull/939), tested by the `host-baseline` check added by merged [#940](https://github.com/aljam/nixlab/pull/940) |
 | `alert-test.nix` | Test-only | The `nixlab-alert-test` command used only by `tests/alert-delivery.nix`; no host installs it |

@@ -114,7 +114,7 @@ Relationships:
 2. `hosts/<host>/configuration.nix`.
 3. `users/aljam/nixos.nix`.
 4. `system.configurationRevision = self.rev or self.dirtyRev or ""`.
-5. `extraModules`: for `navi` and `oryx` the `desktopModules` list (Plasma Manager, AppImage, overlays for `nix-cachyos-kernel` and `artcraft`, nix-flatpak, NUR, `baloo-portal-compat`, `streamdeck`, `hyprland`, and nix-gc retention raised to 8 generations and 30 days); `nixos-hardware.system76` for `oryx`; disko for `r730` and `r730xd`.
+5. `extraModules`: for `navi` and `oryx` the `desktopModules` list (Plasma Manager, AppImage, overlays for `nix-cachyos-kernel` and `artcraft`, nix-flatpak, NUR, `baloo-portal-compat`, `opendeck`, `hyprland`, and nix-gc retention raised to 8 generations and 30 days); `nixos-hardware.system76` for `oryx`; disko for `r730` and `r730xd`.
 
 `modules/roles/common.nix` then imports `boot`, `log-agent`, `networking-options`, `nix-cache`, `sops`, `ssh`, `security-policy`, `systemd-hardening`, `audit-logging` and `automatic-updates`, so those apply to every host. Details: [Flake](FLAKE.md) and [Modules](MODULES.md).
 

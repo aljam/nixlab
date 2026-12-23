@@ -86,7 +86,12 @@ in
   config = lib.mkIf cfg.enable {
     # The pfSense HAProxy gateway terminates public TLS and forwards to this
     # LAN-only backend. Do not enable direct HTTP/HTTPS ingress here.
-    networking.proxyBackendPorts = [ 8090 ];
+    # Port 8090 is shared with sso-forward-auth, which owns the allow-list
+    # entry when that module is enabled. Duplicates in proxyBackendPorts are
+    # refused, so this module opens the port only when SSO is off.
+    networking.proxyBackendPorts = lib.mkIf (
+      !(lib.attrByPath [ "modules" "features" "sso-forward-auth" "enable" ] false config)
+    ) [ 8090 ];
 
     services.nginx = {
       enable = true;

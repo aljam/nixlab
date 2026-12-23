@@ -175,6 +175,8 @@ in
     "pfsense-root-ca-matrix" = "matrix-synapse";
     "pfsense-root-ca-prometheus" = "prometheus";
     "radarr_api_key" = "recyclarr";
+    # llama_api_key is omitted: r730 owns it as the inference user, while
+    # desktops own it as aljam through opencode-secret.nix.
     "immich-oidc-client-secret" = "immich";
     "kanidm-immich-client-secret" = "kanidm";
     "searxng-secret-key" = "searx";

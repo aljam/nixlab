@@ -8,7 +8,22 @@ let
   cfg = config.modules.features.radio-visualizer;
   radioStations = config.modules.features.radio.stations;
   visualizerHtml = builtins.readFile ./radio-visualizer.html;
-  visualizerRoot = pkgs.writeTextDir "index.html" visualizerHtml;
+  # Pin the same Butterchurn builds the page used from jsDelivr, and serve them
+  # from this origin so the radio page never loads unverified third-party JS.
+  butterchurnJs = pkgs.fetchurl {
+    url = "https://cdn.jsdelivr.net/npm/butterchurn@2.6.7/lib/butterchurn.min.js";
+    hash = "sha256-TmdCG8GNSPrEpv9OaeJ3j3cHN/vdTjI0ONoVQIW0gY0=";
+  };
+  butterchurnPresetsJs = pkgs.fetchurl {
+    url = "https://cdn.jsdelivr.net/npm/butterchurn-presets@2.4.7/lib/butterchurnPresets.min.js";
+    hash = "sha256-E2x0aDau9t/4ofapPt5Ix7vk2ifS9E3mtZ68Vv/vyhA=";
+  };
+  visualizerRoot = pkgs.runCommand "radio-visualizer" { } ''
+    mkdir -p $out
+    cp ${pkgs.writeText "index.html" visualizerHtml} $out/index.html
+    cp ${butterchurnJs} $out/butterchurn.min.js
+    cp ${butterchurnPresetsJs} $out/butterchurnPresets.min.js
+  '';
 
   # The visualizer fetches this list to populate its station dropdown.
   stationsJson = pkgs.writeText "stations.json" (
@@ -108,6 +123,13 @@ in
             port = 8090;
           }
         ];
+        # Radio never reads cookies. The oauth2-proxy cookie is scoped to
+        # .derezzed.info so one Kanidm sign-in covers the protected apps;
+        # Icecast already drops Cookie on stream proxying because its request
+        # buffer is 4 KiB.
+        extraConfig = ''
+          proxy_set_header Cookie "";
+        '';
 
         locations = {
           "= /" = {
@@ -117,6 +139,20 @@ in
 
           "= /index.html" = {
             root = visualizerRoot;
+          };
+
+          "= /butterchurn.min.js" = {
+            root = visualizerRoot;
+            extraConfig = ''
+              default_type application/javascript;
+            '';
+          };
+
+          "= /butterchurnPresets.min.js" = {
+            root = visualizerRoot;
+            extraConfig = ''
+              default_type application/javascript;
+            '';
           };
 
           "= /stations.json" = {

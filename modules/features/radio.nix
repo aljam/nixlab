@@ -352,6 +352,11 @@ in
     sops.templates.liquidsoap-radio = {
       # The rendered path is stable, so without this a changed script never
       # restarts the running Liquidsoap.
+      #
+      # Mode 0440 and group radio are required: Liquidsoap runs as a
+      # DynamicUser in that group and authenticates to Icecast as the source.
+      # The source-password secret itself stays owner-only (icecast, 0400).
+      # Tightening this template to Icecast alone would stop streaming.
       restartUnits = [ "liquidsoap-radio.service" ];
       content = ''
         # Tags can contain NUL or other control bytes, which process env vars

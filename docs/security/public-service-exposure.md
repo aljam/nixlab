@@ -19,6 +19,10 @@ This document records the intended public exposure for services reachable throug
 | `rtc.derezzed.info` | Matrix RTC | `proxy` | JWT-protected Real-Time Communication service. | Keep public only while JWT validation and RTC access controls remain enforced. |
 | `peertube.derezzed.info` | PeerTube | `proxy` | Application authentication. | Keep public only while signups remain disabled and administrative access remains protected. |
 | `radio.derezzed.info` | Radio | `proxy` | Public streaming endpoint; administrative interface must remain internal. | Keep public only while the administrative interface remains internal. |
+| `photos.derezzed.info` | Immich | `proxy` | Kanidm OIDC. | Keep public only while Kanidm remains the interactive login. |
+| `search.derezzed.info` | SearXNG | `proxy` | Public metasearch; limiter may answer curl with 429. | Keep public only while the limiter and loopback bind remain in place. |
+| `auth.derezzed.info` | Kanidm | `proxy` | Kanidm accounts. | Keep public only while admin accounts remain protected. |
+| `git.derezzed.info` | Forgejo | `proxy` | Kanidm SSO; sign-in required to view. | Keep public only while registration stays off. |
 
 ## Rules
 

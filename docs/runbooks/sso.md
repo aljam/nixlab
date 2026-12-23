@@ -67,7 +67,7 @@ git add secrets/kanidm.yaml secrets/monitoring.yaml
 
 Forgejo needs nothing in pfSense. Homepage and the *arr apps need one backend and six ACL changes ([below](#homepage-and-the-arr-apps-forward-auth)); Jellyfin needs the frame exception in [HAProxy lessons](#haproxy-lessons-pfsense).
 
-Kanidm checks that the browser is on its origin, so it must be reached as `https://auth.derezzed.info`, not by IP. Do not add it to `docs/public-endpoints.json` until it is live, or the edge-security job fails.
+Kanidm checks that the browser is on its origin, so it must be reached as `https://auth.derezzed.info`, not by IP. It is listed in `docs/public-endpoints.json`; the edge check follows redirects and expects the Kanidm login page (`200`).
 
 ## Deploy
 
@@ -191,7 +191,7 @@ None of them speak OIDC, so nginx on r730xd sits in front of them with `auth_req
 
 - Hostnames: `home`, `sonarr`, `radarr`, `prowlarr`, `lidarr`, `bazarr`, `autobrr`, `qb` `.derezzed.info`, all on nginx `192.168.1.2:8090`. That listener already exists for the radio visualizer, which stays the default for any other hostname, so the port is already in `proxyBackendPorts`.
 - Sign-in goes through `https://home.derezzed.info/oauth2/…`: the Kanidm client `oauth2_proxy` has one redirect URL, `https://home.derezzed.info/oauth2/callback`, and the `_oauth2_proxy` cookie is set for `.derezzed.info`, so one sign-in covers all eight. oauth2-proxy only lets in members of `arr_users` (`arr_users@auth.derezzed.info` in the groups claim) and uses PKCE.
-- Sonarr, Radarr, Prowlarr and Lidarr run with `settings.auth.method = "External"` (`SONARR__AUTH__METHOD=External` and friends, which wins over `config.xml`), and Bazarr with `settings.auth.type = null` (`DYNACONF_AUTH__TYPE`), each only when its hostname is in `upstreams`. So after the Kanidm login the app opens directly. Homepage's own password gate (`HOMEPAGE_AUTH_*`) is off too, because Homepage is the portal and sits fully behind the Kanidm check, `/api` included. Its secrets are removed from the repository. Anyone who reaches an app on its own port directly skips every login. `/api` on the apps is not behind Kanidm, because it needs the app's API key anyway and phone apps and Homepage widgets cannot do a browser login. Homepage's `/api` stays behind it.
+- Sonarr, Radarr, Prowlarr and Lidarr run with `settings.auth.method = "External"` (`SONARR__AUTH__METHOD=External` and friends, which wins over `config.xml`), and Bazarr with `settings.auth.type = null` (`DYNACONF_AUTH__TYPE`), each only when its hostname is in `upstreams`. So after the Kanidm login the app opens directly. Homepage's own password gate (`HOMEPAGE_AUTH_*`) is off too, because Homepage is the portal and sits fully behind the Kanidm check, `/api` included. Its secrets are removed from the repository. Anyone who reaches an app on its own port directly skips every login. `/api` on the apps accepts `X-Api-Key` or `apikey` without a browser login, because phone apps cannot follow Kanidm. A request with no API key still has to pass the Kanidm check. Homepage's `/api` stays behind it.
 - The direct ports (8082, 8989, …) stay in `proxyBackendPorts`, so rollback is only a pfSense change. They are reachable only from HAProxy.
 - Not covered: Seerr (below). Adding another app is one line in `upstreams` in `hosts/r730xd/configuration.nix` plus the pfSense ACL change.
 

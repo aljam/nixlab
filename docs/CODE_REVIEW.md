@@ -172,71 +172,66 @@ Fix: treat `pause`/`stop` as pause-if-playing, otherwise resume; keep `play`
 idempotent; debounce media-session actions together; mute the element during Android
 soft-pause and report `playbackState` from actual audible playback.
 
-## Fleet simplification, KISS, DRY, and security audit (2026-12-23)
+## Approved security hardening (2026-12-23)
 
-Scope: current `main` at `d507721e`, with extra attention to Immich, SearXNG,
-Waybar, Hyprland, radio, restic backups, nginx/SSO, and shared helpers. Secrets,
-`.sops.yaml`, PeerTube, Vaultwarden, Matrix, and the Matrix sticker picker were
-left unread or unchanged. SMART monitoring and offsite backups were out of
-scope. Findings below were recorded before any implementation edits.
+Scope: current `main` at `d507721e`. Findings below were recorded before any
+implementation edits. PeerTube, Vaultwarden, Matrix, the Matrix sticker picker,
+encrypted SOPS files, HAProxy backend ports, and security CI jobs are out of
+scope.
 
-### Strengths
+### Verified findings and intended changes
 
-- SOPS secrets go through `mkSecret` / `mkSecrets`, which force owner-only mode
-  `0400`. Radio, Grafana, Forgejo, and SearXNG keep secret values out of argv.
-- HAProxy (`192.168.1.1`) remains the only LAN source allowed to reach backend
-  ports. `ssoProtectedPorts` keeps the *arr / Homepage / Autobrr / qBittorrent
-  ports off that allowlist so traffic has to pass nginx on `8090`.
-- Immich and SearXNG bind to loopback and reuse the existing nginx `:80`
-  backend. Icecast stays on `127.0.0.1:8000`. oauth2-proxy trusts only
-  `127.0.0.1`.
-- Loki's firewall now allows fleet addresses rather than the whole LAN `/24`.
-- Shared helpers (`mkSecret`, `media-storage.nix`, `llama-inference.nix`,
-  `reverse-proxy-backends.nix`, systemd hardening) already cover the common
-  cases. Immich and SearXNG nginx vhosts live on one host, so a new shared
-  nginx abstraction is not justified.
+1. `modules/features/immich.nix` still sets `settings.passwordLogin.enabled = true`
+   beside Kanidm OIDC on public `photos.*`. Disable local password login. Confirm
+   Immich mobile OIDC before merge; the first admin is already bootstrapped.
 
-### Safe cleanup selected for this change
+2. `modules/features/sso-forward-auth.nix` sets `cookie.domain = ".${myDomain}"`.
+   Live `Set-Cookie` for `_oauth2_proxy_csrf` is `Domain=derezzed.info; HttpOnly;
+   Secure`. Narrowing that domain to host-only cookies would break SSO across
+   `home.*`, `*arr`, Autobrr, and qBittorrent, because the Kanidm callback lives
+   only on the portal hostname. Keep the shared cookie domain. Radio does not use
+   cookies and already clears `Cookie` toward Icecast; drop cookies on the radio
+   vhost as well. Do not strip cookies on `search.*`: SearXNG stores preferences
+   in cookies.
 
-These items do not change host behaviour, HAProxy reachability, secrets, or
-security CI:
+3. The `*arr` `/api` location currently turns `auth_request` off. Live
+   `https://sonarr.derezzed.info/api` returns 401 without Kanidm. Homepage in
+   this repository only links to the apps; it has no *arr widgets. Phone apps
+   still call the public `/api` with an API key. Keep that documented exception,
+   and tighten it so a request without `X-Api-Key` or `apikey` must pass Kanidm.
+   Browser UI calls keep working because the SSO cookie is present after login.
 
-- `flake.nix` imported `modules/features/hyprland.nix` while
-  `modules/roles/desktop-node.nix` already imports the same module.
-- `modules/roles/media-node.nix` declared `users.groups.media` even though
-  `media-storage.nix` (imported by Servarr and radio) already does.
-- Unused module arguments and a dead `system` binding in recently touched
-  Hyprland / media / Grafana helper files.
-- Grafana repeated `mode = "0400"` even though `mkSecret` already forces it.
-- `aljam_password` was declared without `mkSecret`.
-- Root-secret allowlist entries for Icecast passwords that are either unused
-  (`icecast_relay_password`) or owned by `icecast`, not root.
-- `sopsExpectedOwners` omitted several in-scope secrets whose owners are
-  already correct (Immich, SearXNG, Icecast, restic, Prometheus pfSense CA,
-  `aljam_password`).
+4. `modules/features/radio-visualizer.html` loads Butterchurn 2.6.7 and
+   butterchurn-presets 2.4.7 from jsDelivr with no SRI. Vendor the pinned files
+   into the Nix store with `fetchurl` hashes and serve them from the radio
+   origin.
 
-### Remaining security findings (need approval)
+5. `docs/public-endpoints.json` omits public `photos.*`, `search.*`, `auth.*`,
+   and `git.*`. Live probes:
+   - `photos.derezzed.info` → 200
+   - `auth.derezzed.info` → 303 then 200 after the edge check follows redirects
+   - `git.derezzed.info` → 200
+   - `search.derezzed.info` → 200 for a browser or Blackbox User-Agent, 429 for
+     the default `curl` User-Agent used by `scripts/check-public-endpoints.sh`
+     because SearXNG limiter/botdetection is on. Inventory `search` as
+     `[200, 429]` so the edge check matches current behaviour. Do not change
+     the CI script.
 
-| Severity | Location | Risk | Recommended fix |
-|---|---|---|---|
-| Medium | `modules/features/sso-forward-auth.nix` `/api` with `auth_request off` | Stolen *arr API keys work without Kanidm | Keep as documented widget/mobile exception, or put `/api` behind SSO and give clients another path |
-| Medium | `modules/features/immich.nix` `passwordLogin.enabled = true` | Public `photos.*` still accepts local passwords beside Kanidm OIDC | After bootstrap, disable password login if mobile OIDC is confirmed |
-| Medium | `modules/features/sso-forward-auth.nix` `cookie.domain = ".${myDomain}"` | SSO cookies are sent to public siblings such as `radio.*` and `search.*` | Narrow the cookie domain or strip cookies on public static vhosts |
-| Medium | `modules/features/radio-visualizer.html` jsDelivr scripts without SRI | CDN compromise runs in the radio origin | Vendor Butterchurn into the Nix store, or pin with SRI and CSP |
-| Medium | `docs/public-endpoints.json` | `photos.*`, `search.*`, `auth.*`, and `git.*` are public but not in the edge inventory | Add them with the correct expected status codes |
-| Low | Immich / SearXNG / nginx units | Not on `systemdHardenedServices` | Add one service at a time after a host test |
-| Low | `modules/features/llama-inference.nix` `llama_api_key` | Secret declared without `mkSecret` | Switch the declaration to `mkSecret` |
-| Low | `modules/features/radio.nix` liquidsoap template `0440` | Liquidsoap can read the Icecast source password | Accept, or isolate the source password to Icecast only |
+6. `modules/features/llama-inference.nix` declares `llama_api_key` without
+   `mkSecret`. Switch it to `mkSecret`. Do not add a single
+   `sopsExpectedOwners.llama_api_key` entry: r730 owns the secret as the
+   inference user, while desktops own it as `aljam` through
+   `opencode-secret.nix`.
 
-### Remaining KISS / DRY proposals (need approval)
+7. `icecast_source_password` itself is already `mkSecret` mode `0400` owned by
+   `icecast`. The Liquidsoap template is `0440` `icecast:radio` because
+   Liquidsoap runs as a DynamicUser in group `radio` and authenticates to
+   Icecast as the source. Isolating that template to Icecast only would stop
+   streaming. Document that; do not change the mode.
 
-| Location | Impact | Proposal |
-|---|---|---|
-| `modules/features/recyclarr.nix`, `media-node.nix`, Homepage Recyclarr tile | Dead import, incomplete module, Homepage link to a service that is not running | Finish Recyclarr or remove the import, policy entries, and Homepage tile |
-| `modules/features/restic-replication.nix` | Orphan module; offsite replication is deferred | Leave in place until an offsite target exists |
-| `sso-forward-auth.nix` port `8090` allowlist owned by radio-visualizer | Disabling the visualizer would fail the SSO assertion | Let SSO own `networking.proxyBackendPorts = [ 8090 ]` after confirming HAProxy still reaches `be_sso` |
-| Identical `disk-health` blocks on `r820`, `r730`, `r730xd` | Three-host repetition | Enable disk-health from `server-core` only if every future server should get it |
-| `node-exporter.nix` and `disk-health.nix` both enable smartd | Duplicate SMART enablement | Keep smartd in disk-health; confirm desktops still get the coverage they need |
-| `prometheus-server.postgresCaFile` never set | `pfsense-root-ca-prometheus` is decrypted but unused | Wire the CA and `tls_postgres` probe, or stop declaring the unused secret |
-| Duplicate `programs.kdeconnect` / `brightnessctl` on desktops | Harmless overlap between `hyprland.nix` and `desktop-node.nix` | Keep one owner if a later desktop-only cleanup is approved |
-| `features.streamdeck.enable` | Option namespace differs from `modules.features.*` | Rename with an alias if a desktop cleanup is approved |
+8. Immich, SearXNG, and nginx are not on `systemdHardenedServices`. nginx on
+   r730xd already has a conservative sandbox in `static-site.nix` that omits
+   `ProtectSystem`, `ProtectProc`, and `ProcSubset`. Immich needs
+   `/mnt/media/immich`, Unix sockets, and large uploads. SearXNG uses uWSGI and
+   a local Redis Unix socket. Do not add these units to the shared baseline
+   without a host test of one service at a time.

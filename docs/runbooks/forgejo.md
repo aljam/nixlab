@@ -3,7 +3,7 @@
 Forgejo holds an automatic pull mirror of `aljam/nixlab` (every branch and tag), so the flake and its history survive a GitHub outage or account lockout. It is a backup, not a place to work: pushes to the mirror are rejected by Forgejo, and the next sync would overwrite them anyway.
 
 - Host: `r820`, `modules/features/forgejo.nix`, enabled in `hosts/r820/configuration.nix`.
-- URL: `https://git.derezzed.info`. It is private: registration is off, sign-in is required to view anything, and there is no SSH server (git over HTTPS only). Do not add it to `docs/public-endpoints.json`.
+- URL: `https://git.derezzed.info`. It is private: registration is off, sign-in is required to view anything, and there is no SSH server (git over HTTPS only). It is listed in `docs/public-endpoints.json` because the hostname is publicly reachable; the edge check expects `200`.
 - Backend: `r820` fleet address, port 3000, reachable only from the pfSense HAProxy address (`networking.proxyBackendPorts`).
 - Database: SQLite in `/var/lib/forgejo`.
 - Expected memory: about 150 to 250 MB resident while idle. A sync that fetches a lot briefly adds a git process of a few hundred MB.

@@ -11,9 +11,10 @@
 #   Kanidm is the only login on the public hostnames. Anyone who reaches the
 #   apps' ports directly on the LAN skips every login. Homepage's password
 #   gate is turned off in homepage.nix while it is behind forward auth.
-# - /api stays open on the apps (not on the portal), because it needs the
-#   app's API key anyway and phone apps and Homepage widgets cannot follow a
-#   browser login.
+# - /api on the apps (not on the portal) accepts the app API key without a
+#   browser login, because phone apps cannot follow Kanidm. A request with no
+#   API key still has to pass the Kanidm check. Homepage in this repository
+#   only links to the apps; it does not call their APIs.
 {
   config,
   lib,
@@ -45,6 +46,24 @@ let
     "/oauth2/"
     "= /oauth2/auth"
   ];
+
+  # Phone apps send the *arr API key. Everyone else still needs Kanidm.
+  # nginx header variables are case-insensitive, so this matches X-Api-Key
+  # and Bazarr's X-API-KEY.
+  arrApiAuth = ''
+    internal;
+    if ($http_x_api_key != "") {
+      return 204;
+    }
+    if ($arg_apikey != "") {
+      return 204;
+    }
+    proxy_pass http://127.0.0.1:4180/oauth2/auth?allowed_groups=arr_users%40${kanidm};
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header X-Scheme https;
+    proxy_set_header X-Forwarded-Proto https;
+  '';
 
 in
 {
@@ -184,7 +203,13 @@ in
             // lib.optionalAttrs (name != cfg.portal && name != "qb" && name != "autobrr") {
               "/api" = {
                 inherit proxyPass;
-                extraConfig = "auth_request off;\n" + httpsHeaders;
+                extraConfig = ''
+                  auth_request /arr-api-auth;
+                ''
+                + httpsHeaders;
+              };
+              "= /arr-api-auth" = {
+                extraConfig = arrApiAuth;
               };
             }
             // lib.optionalAttrs (name == "autobrr") {

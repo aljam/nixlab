@@ -224,17 +224,6 @@ in
                     extraConfig = arrApiAuth;
                   };
                 }
-            // lib.optionalAttrs (name == "paperless") {
-              # Paperless does not use the *arr X-Api-Key header, so /api stays
-              # behind Kanidm. Always overwrite Remote-User.
-              "/api" = {
-                inherit proxyPass;
-                extraConfig = httpsHeaders + ''
-                  auth_request_set $preferred_username $upstream_http_x_auth_request_preferred_username;
-                  proxy_set_header Remote-User $preferred_username;
-                '';
-              };
-            }
             // lib.optionalAttrs (name == "autobrr") {
               # autobrr's own API lives under /api and needs the username too, so unlike the
               # other apps /api stays behind Kanidm. Requests with an autobrr API key skip

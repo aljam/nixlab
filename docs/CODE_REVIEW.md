@@ -475,7 +475,12 @@ Gate these imported-means-enabled modules with
 - `grafana` (keep `services.nixlab.grafana.*` datasource options)
 - `autobrr`
 - `prometheus-server` (add `enable` beside the existing options;
-  `tests/monitoring-coverage.nix` already reads this flag)
+  `tests/monitoring-coverage.nix` already reads this flag). That check
+  was previously vacuous because the option did not exist. With
+  `enable = true` on r730xd it now runs. Drop the
+  `CriticalServiceFailed` / `criticalUnits` requirement: KG-20 already
+  records that r730xd leaves `drift-monitoring.criticalUnits` empty,
+  and filling that list would change host behaviour.
 - `prometheus-alerts`
 - `node-exporter` (add `enable` beside `textfileDirectory`;
   `tests/backup-assurance.nix` and `restic-replication.nix` already

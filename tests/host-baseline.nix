@@ -13,6 +13,7 @@
       ];
 
       modules.features.host-baseline.enable = true;
+      modules.features.node-exporter.enable = true;
 
       services.openssh = {
         enable = true;

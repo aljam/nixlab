@@ -9,6 +9,8 @@ let
 in
 {
   options.modules.features.libvirt = {
+    enable = lib.mkEnableOption "libvirt virtualization";
+
     gui.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -28,46 +30,48 @@ in
     };
   };
 
-  config = lib.mkMerge [
-    {
-      virtualisation.libvirtd = {
-        enable = true;
-        qemu.swtpm.enable = true;
-        qemu.package = pkgs.qemu_kvm;
-        allowedBridges = [ "virbr0" ];
-      };
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        virtualisation.libvirtd = {
+          enable = true;
+          qemu.swtpm.enable = true;
+          qemu.package = pkgs.qemu_kvm;
+          allowedBridges = [ "virbr0" ];
+        };
 
-      assertions = [
-        {
-          assertion = !cfg.remoteManagement.enable || config.services.openssh.enable;
-          message = "Libvirt remote management requires OpenSSH.";
-        }
+        assertions = [
+          {
+            assertion = !cfg.remoteManagement.enable || config.services.openssh.enable;
+            message = "Libvirt remote management requires OpenSSH.";
+          }
 
-        {
-          assertion = !cfg.remoteManagement.enable || cfg.adminUsers != [ ];
-          message = "Libvirt remote management requires at least one authorized administrator.";
-        }
-      ];
-    }
+          {
+            assertion = !cfg.remoteManagement.enable || cfg.adminUsers != [ ];
+            message = "Libvirt remote management requires at least one authorized administrator.";
+          }
+        ];
+      }
 
-    (lib.mkIf cfg.gui.enable {
-      programs.virt-manager.enable = true;
-    })
+      (lib.mkIf cfg.gui.enable {
+        programs.virt-manager.enable = true;
+      })
 
-    (lib.mkIf cfg.remoteManagement.enable {
-      # libvirt is managed over SSH; no additional listening service is required.
-      services.openssh.enable = true;
-    })
+      (lib.mkIf cfg.remoteManagement.enable {
+        # libvirt is managed over SSH; no additional listening service is required.
+        services.openssh.enable = true;
+      })
 
-    (lib.mkIf (cfg.adminUsers != [ ]) {
-      users.users = lib.listToAttrs (
-        map (name: {
-          name = name;
-          value = {
-            extraGroups = [ "libvirtd" ];
-          };
-        }) cfg.adminUsers
-      );
-    })
-  ];
+      (lib.mkIf (cfg.adminUsers != [ ]) {
+        users.users = lib.listToAttrs (
+          map (name: {
+            name = name;
+            value = {
+              extraGroups = [ "libvirtd" ];
+            };
+          }) cfg.adminUsers
+        );
+      })
+    ]
+  );
 }

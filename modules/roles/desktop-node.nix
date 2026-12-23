@@ -70,6 +70,8 @@
   };
 
   modules.features.tailscale-health.enable = true;
+  modules.features.node-exporter.enable = true;
+  modules.features.libvirt.enable = true;
 
   # Servers get smartd from disk-health. Desktops import node-exporter without
   # that module, so keep SMART daemon coverage here.

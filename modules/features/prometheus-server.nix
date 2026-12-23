@@ -135,6 +135,8 @@ let
 in
 {
   options.modules.features.prometheus-server = {
+    enable = lib.mkEnableOption "Prometheus server, Alertmanager scrape target, and Blackbox exporter";
+
     postgresCaFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
@@ -154,7 +156,7 @@ in
     };
   };
 
-  config = {
+  config = lib.mkIf cfg.enable {
     # Prometheus, Alertmanager, and the Blackbox exporter are internal-only.
     # Grafana is the internet-facing monitoring surface.
     assertions = [

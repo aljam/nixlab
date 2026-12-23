@@ -1,8 +1,8 @@
-# Shared llama-server service for r730's two Tesla P40s. qwen-inference.nix and
-# inkling-inference.nix each call this with what differs (model, port, package,
-# extra flags) and get their own modules.features.<name>Inference options and
-# <name>-inference.service. Only one of them can run at a time: both need
-# both GPUs.
+# Shared llama-server service for r730's two Tesla P40s. qwen-inference.nix,
+# inkling-inference.nix, and nemochonk-inference.nix each call this with what
+# differs (model, port, package, extra flags) and get their own
+# modules.features.<name>Inference options and <name>-inference.service.
+# Only one of them can run at a time: each needs both GPUs.
 #
 #   name, label   option and unit prefix ("qwen" -> qwenInference,
 #                 qwen-inference.service) and the name used in descriptions

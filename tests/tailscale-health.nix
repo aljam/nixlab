@@ -12,6 +12,7 @@
 
       services.tailscale.enable = true;
       modules.features.tailscale-health.enable = true;
+      modules.features.node-exporter.enable = true;
     };
 
   testScript = ''

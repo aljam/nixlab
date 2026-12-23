@@ -17,6 +17,8 @@
   ];
 
   modules.features.homepage.enable = true;
+  modules.features.grafana.enable = true;
+  modules.features.autobrr.enable = true;
 
   # Media user. The `media` group comes from media-storage.nix, imported by
   # Servarr and radio.

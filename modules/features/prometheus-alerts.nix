@@ -125,113 +125,118 @@ let
   };
 in
 {
-  # Alertmanager uses a dynamic user by default, which is unavailable while
-  # SOPS installs secrets during activation. Use a stable service identity so
-  # the relay can own and read its secret.
-  users.groups.alertmanager = { };
+  options.modules.features.prometheus-alerts.enable =
+    lib.mkEnableOption "Prometheus Alertmanager and ntfy alert relay";
 
-  users.users.alertmanager = {
-    isSystemUser = true;
-    group = "alertmanager";
-  };
+  config = lib.mkIf config.modules.features.prometheus-alerts.enable {
+    # Alertmanager uses a dynamic user by default, which is unavailable while
+    # SOPS installs secrets during activation. Use a stable service identity so
+    # the relay can own and read its secret.
+    users.groups.alertmanager = { };
 
-  # The ntfy URL, including its private topic and access token if used, is
-  # supplied at runtime from SOPS.
-  sops.secrets.ntfy-url = mkSecret {
-    name = "ntfy-url";
-    sopsFile = ../../secrets/monitoring.yaml;
-    owner = "alertmanager";
-    group = "alertmanager";
-    restartUnits = [ "ntfy-alert-relay.service" ];
-  };
+    users.users.alertmanager = {
+      isSystemUser = true;
+      group = "alertmanager";
+    };
 
-  services.prometheus.alertmanager = {
-    enable = true;
-    listenAddress = "127.0.0.1";
-    # A single instance has no peers. Without this flag Alertmanager also
-    # opens its gossip listener on 0.0.0.0:9094 (TCP and UDP).
-    extraFlags = [ "--cluster.listen-address=" ];
+    # The ntfy URL, including its private topic and access token if used, is
+    # supplied at runtime from SOPS.
+    sops.secrets.ntfy-url = mkSecret {
+      name = "ntfy-url";
+      sopsFile = ../../secrets/monitoring.yaml;
+      owner = "alertmanager";
+      group = "alertmanager";
+      restartUnits = [ "ntfy-alert-relay.service" ];
+    };
 
-    configuration = {
-      route = {
-        receiver = "ntfy-default";
-        group_by = [
-          "alertname"
-          "host"
+    services.prometheus.alertmanager = {
+      enable = true;
+      listenAddress = "127.0.0.1";
+      # A single instance has no peers. Without this flag Alertmanager also
+      # opens its gossip listener on 0.0.0.0:9094 (TCP and UDP).
+      extraFlags = [ "--cluster.listen-address=" ];
+
+      configuration = {
+        route = {
+          receiver = "ntfy-default";
+          group_by = [
+            "alertname"
+            "host"
+          ];
+          group_wait = "30s";
+          group_interval = "5m";
+          repeat_interval = "24h";
+
+          routes = map mkSeverityRoute [
+            "critical"
+            "warning"
+            "info"
+          ];
+        };
+
+        inhibit_rules = [
+          {
+            source_matchers = [ "severity=\"critical\"" ];
+            target_matchers = [ "severity=\"warning\"" ];
+            equal = [
+              "alertname"
+              "host"
+            ];
+          }
         ];
-        group_wait = "30s";
-        group_interval = "5m";
-        repeat_interval = "24h";
 
-        routes = map mkSeverityRoute [
+        receivers = [
+          {
+            name = "ntfy-default";
+            webhook_configs = [
+              {
+                url = "http://127.0.0.1:${toString relayPort}/alerts";
+                send_resolved = true;
+              }
+            ];
+          }
+        ]
+        ++ map mkSeverityReceiver [
           "critical"
           "warning"
           "info"
         ];
       };
-
-      inhibit_rules = [
-        {
-          source_matchers = [ "severity=\"critical\"" ];
-          target_matchers = [ "severity=\"warning\"" ];
-          equal = [
-            "alertname"
-            "host"
-          ];
-        }
-      ];
-
-      receivers = [
-        {
-          name = "ntfy-default";
-          webhook_configs = [
-            {
-              url = "http://127.0.0.1:${toString relayPort}/alerts";
-              send_resolved = true;
-            }
-          ];
-        }
-      ]
-      ++ map mkSeverityReceiver [
-        "critical"
-        "warning"
-        "info"
-      ];
     };
+
+    roles.security.systemdHardenedServices = [ "ntfy-alert-relay" ];
+
+    systemd.services.ntfy-alert-relay = {
+      description = "Alertmanager to ntfy notification relay";
+      after = [ "network.target" ];
+      wantedBy = [ "multi-user.target" ];
+
+      environment = {
+        NTFY_URL_FILE = config.sops.secrets.ntfy-url.path;
+      };
+
+      serviceConfig = {
+        ExecStart = "${ntfyAlertRelay} ${toString relayPort}";
+        User = "alertmanager";
+        Group = "alertmanager";
+        Restart = "on-failure";
+        RestartSec = "5s";
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+        ];
+      };
+    };
+
+    assertions = [
+      {
+        assertion = !(lib.elem 9093 config.networking.proxyBackendPorts);
+        message = "Alertmanager must not be exposed through the HAProxy backend allowlist.";
+      }
+      {
+        assertion = !(lib.elem relayPort config.networking.proxyBackendPorts);
+        message = "The ntfy alert relay must not be exposed through the HAProxy backend allowlist.";
+      }
+    ];
   };
-
-  roles.security.systemdHardenedServices = [ "ntfy-alert-relay" ];
-
-  systemd.services.ntfy-alert-relay = {
-    description = "Alertmanager to ntfy notification relay";
-    after = [ "network.target" ];
-    wantedBy = [ "multi-user.target" ];
-
-    environment = {
-      NTFY_URL_FILE = config.sops.secrets.ntfy-url.path;
-    };
-
-    serviceConfig = {
-      ExecStart = "${ntfyAlertRelay} ${toString relayPort}";
-      User = "alertmanager";
-      Group = "alertmanager";
-      Restart = "on-failure";
-      RestartSec = "5s";
-      RestrictAddressFamilies = [
-        "AF_INET"
-        "AF_INET6"
-      ];
-    };
-  };
-
-  assertions = [
-    {
-      assertion = !(lib.elem 9093 config.networking.proxyBackendPorts);
-      message = "Alertmanager must not be exposed through the HAProxy backend allowlist.";
-    }
-    {
-      assertion = !(lib.elem relayPort config.networking.proxyBackendPorts);
-      message = "The ntfy alert relay must not be exposed through the HAProxy backend allowlist.";
-    }
-  ];
 }

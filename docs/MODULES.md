@@ -31,9 +31,9 @@ Three patterns coexist. Check which one a module uses before assuming that impor
 
 | Pattern | Meaning | Examples |
 |---|---|---|
-| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-fabric`, `recyclarr`, `power-profiles`, `backup-assurance`, `opendeck`, `syncthing`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
-| Imported means enabled | No enable option. Importing the file turns the service on | `grafana`, `matrix-synapse`, `matrix-rtc`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `sanoid`, `zfs-base`, `nvidia-headless`, `ssh`, `audit-logging`, `automatic-updates`, `boot`, `nix-cache`, `sops`, `security-policy`, `systemd-hardening`, `node-exporter`, `reverse-proxy-backends` |
-| Mixed | Always applies a baseline and gates extras behind options | `libvirt`: `virtualisation.libvirtd` with swtpm is always on; `gui.enable`, `remoteManagement.enable` and `adminUsers` are optional |
+| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-fabric`, `recyclarr`, `power-profiles`, `backup-assurance`, `opendeck`, `syncthing`, `grafana`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `node-exporter`, `reverse-proxy-backends`, `zfs-base`, `nvidia-headless`, `urbit`, `libvirt`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
+| Imported means enabled | No enable option. Importing the file turns the service on | `matrix-synapse`, `matrix-rtc`, `ssh`, `audit-logging`, `automatic-updates`, `boot`, `nix-cache`, `sops`, `security-policy`, `systemd-hardening`, and desktop-session modules imported by `desktop-node` |
+| Mixed | Always applies a baseline and gates extras behind options | `reliability`: oomd and zram are always on; `hardwareWatchdog` is optional |
 
 Where gated modules are enabled: `roles/media-node.nix` sets `modules.features.homepage.enable` and `servarr.enable`; `roles/server-core.nix` sets the libvirt remote-management options; `roles/common.nix` enables log shipping with `mkDefault`; hosts enable the rest. Importing a gated module without enabling it is a silent no-op, which is how `recyclarr` ended up imported and disabled ([KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete)).
 
@@ -83,15 +83,17 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 | `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, disk-health (enabled, `autoDiscover = true`), reverse-proxy-backends; static address on `eno1`, nftables, Podman | all three servers |
 | `roles/storage-node.nix` | Role | Imports `sanoid` and `zfs-base` | r730, r730xd |
 | `roles/media-node.nix` | Role | Imports the media and observability stack (see [Hosts](HOSTS.md#shared-stack-on-every-server)). | r730xd |
-| `node-exporter.nix` | Imported means enabled | Node exporter with a textfile directory at `/var/lib/node-exporter/textfile`, bound to the host address | all hosts |
-| `reverse-proxy-backends.nix` | Imported means enabled | Generates nftables `extraInputRules`: one rule per `proxyBackendPorts` entry from the proxy address, plus Prometheus scrape rules for node exporter and smartctl exporter | servers only. Merged [#931](https://github.com/aljam/nixlab/pull/931) removed the inert desktop import (desktops use iptables) |
-| `libvirt.nix` | Mixed | libvirtd with swtpm, `qemu_kvm`, bridge `virbr0` allowed | `r820` and the desktops. Desktops enable the GUI |
-| `sanoid.nix`, `zfs-base.nix` | Imported means enabled | Snapshots and scrub. See [Storage and backup](#storage-and-backup) | r730, r730xd |
-| `nvidia-headless.nix` | Imported means enabled | Proprietary `legacy_580` driver, no X, persistence daemon, `nouveau` blacklisted | r730, r730xd |
+| `node-exporter.nix` | Option-gated | Node exporter with a textfile directory at `/var/lib/node-exporter/textfile`, bound to the host address | all hosts |
+| `reverse-proxy-backends.nix` | Option-gated | Generates nftables `extraInputRules`: one rule per `proxyBackendPorts` entry from the proxy address, plus Prometheus scrape rules for node exporter and smartctl exporter | servers only. Merged [#931](https://github.com/aljam/nixlab/pull/931) removed the inert desktop import (desktops use iptables) |
+| `libvirt.nix` | Option-gated | libvirtd with swtpm, `qemu_kvm`, bridge `virbr0` allowed; `gui.enable`, `remoteManagement.enable` and `adminUsers` are optional | `r820` and the desktops. Desktops enable the GUI |
+| `sanoid.nix` | Option-gated | Snapshots. See [Storage and backup](#storage-and-backup) | r730, r730xd |
+| `zfs-base.nix` | Option-gated | ZFS scrub and root-import defaults | r730, r730xd |
+| `nvidia-headless.nix` | Option-gated | Proprietary `legacy_580` driver, no X, persistence daemon, `nouveau` blacklisted | r730, r730xd |
 | `gpu-fan-control.nix` | Option-gated | GPU-temperature-driven IPMI fan control | r730 ([conflict](hosts/r730.md#hardware-control)) |
 | `inkling-inference.nix` | Option-gated | llama.cpp server for Inkling, built on `llama-inference.nix` | r730, disabled (kept for rollback) ([details](hosts/r730.md#inkling-inference)) |
 | `qwen-inference.nix` | Option-gated | llama.cpp server for Qwen4 on port 8003, built on `llama-inference.nix` | r730, enabled |
-| `llama-inference.nix` | Helper | Shared llama.cpp service module imported by the Qwen4 and Inkling modules; not imported by a host directly | r730 (through the two modules above) |
+| `llama-inference.nix` | Helper | Shared llama.cpp service module imported by the Qwen4, Inkling, and NemoChonk modules; not imported by a host directly | r730 (through those modules) |
+| `p40-llama-cpp.nix` | Helper | Shared P40 CUDA 12.9 `llama-cpp` package override used by Inkling and NemoChonk | r730 (through those modules) |
 | `postgres.nix` | Option-gated | PostgreSQL with TLS and generated `pg_hba` | r820 ([details](hosts/r820.md#postgresql)) |
 | `reliability.nix` | Imported by `common`; watchdog option set by `dell-poweredge` | systemd-oomd on all slices, zram swap, OOM protection for critical services, BMC hardware watchdog on the servers. [`runbooks/reliability.md`](runbooks/reliability.md) | oomd and zram on all hosts; watchdog on r820, r730, r730xd |
 | `huggingface-cli.nix` | Option-gated | Installs `huggingface-hub` | r730, navi |
@@ -104,7 +106,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | Module | Provides |
 |---|---|
 | `servarr.nix` | Sonarr, Radarr, Prowlarr, Lidarr, Bazarr, Seerr, Jellyfin, qBittorrent, Shoko; imports `media-storage.nix` |
-| `autobrr.nix` | Autobrr bound to `servicesBindAddress` (asserted not `0.0.0.0`) |
+| `autobrr.nix` | Option-gated Autobrr bound to loopback (asserted not `0.0.0.0`) |
 | `recyclarr.nix` | Imported by `media-node` but disabled: nothing sets `modules.features.recyclarr.enable`. The module body only declares the `radarr_api_key` secret and lists `recyclarr` in `roles.security.systemdHardenedServices`. It defines no service, timer or configuration file, so enabling it would add a hardened but empty unit stub and still not run Recyclarr ([KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete)) |
 | `homepage.nix` | Homepage dashboard |
 | `vaultwarden.nix` | Vaultwarden on `servicesBindAddress`, port 8222 |
@@ -119,7 +121,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `static-site.nix` | Static content for `derezzed.info` |
 | `minecraft-fabric.nix` | Fabric server (option-gated). Imported by r730xd. [`minecraft-fabric.md`](minecraft-fabric.md) |
 | `syncthing.nix` | Option-gated Syncthing. GUI on loopback; sync ports restricted to `networking.sshAllowedSources`. Enabled on `r730xd` as the hub. [`syncthing.md`](syncthing.md) |
-| `grafana/` | Grafana with provisioned dashboards and alerting |
+| `grafana/` | Option-gated Grafana with provisioned dashboards and alerting |
 | `media-storage.nix` | Declares the `media` group only. Imported by `servarr.nix` and `radio.nix` |
 
 ### Desktop features (navi, oryx)
@@ -206,12 +208,12 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | `modules.features.backup-assurance.backupMaxAge`, `verifyMaxAge`, `restoreTestMaxAge` | 93600, 691200, 3024000 seconds |
 | `modules.features.host-baseline.journalUsageLimitBytes`, `filesystemUsageThresholdPercent` | 2 GiB (the journald `SystemMaxUse` cap), 85 |
 | `networking.monitoringServer` | `r730xd` |
-| `modules.features.prometheus-server.postgresCaFile`, `enablePublicEndpointProbes`, `haproxyScrapeTarget` | `null`, `true`, `null` |
-| `modules.features.node-exporter.textfileDirectory` | `/var/lib/node-exporter/textfile` |
+| `modules.features.prometheus-server.enable`, `postgresCaFile`, `enablePublicEndpointProbes`, `haproxyScrapeTarget` | `false`, `null`, `true`, `null` |
+| `modules.features.node-exporter.enable`, `textfileDirectory` | `false`, `/var/lib/node-exporter/textfile` |
 | `modules.features.gpuFanControl.interval`, `minDuty` | 10 seconds, 30 percent |
 | `modules.features.radio.musicDir`, `crossfadeDuration` | `/mnt/media/music`, 3.0 seconds |
 | `modules.features.minecraft-fabric.port`, `openFirewall`, `minimumMemory`, `maximumMemory` | 25565, `false`, `2048M`, `6144M` |
-| `modules.features.libvirt.gui.enable`, `remoteManagement.enable`, `adminUsers` | `false`, `false`, `[ ]` |
+| `modules.features.libvirt.enable`, `gui.enable`, `remoteManagement.enable`, `adminUsers` | `false`, `false`, `false`, `[ ]` |
 
 ## Storage and backup
 

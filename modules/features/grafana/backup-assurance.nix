@@ -1,4 +1,9 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   dashboard = pkgs.writeTextDir "backup-assurance.json" (
@@ -6,13 +11,15 @@ let
   );
 in
 {
-  services.grafana.provision.dashboards.settings.providers = [
-    {
-      name = "NixLab backup assurance";
-      options = {
-        path = dashboard;
-        foldersFromFilesStructure = false;
-      };
-    }
-  ];
+  config = lib.mkIf config.modules.features.grafana.enable {
+    services.grafana.provision.dashboards.settings.providers = [
+      {
+        name = "NixLab backup assurance";
+        options = {
+          path = dashboard;
+          foldersFromFilesStructure = false;
+        };
+      }
+    ];
+  };
 }

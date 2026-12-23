@@ -432,3 +432,64 @@ Findings before the patch:
   user with no permissions, and the passwordFile superuser stays
   `admin`. Set the Kanidm username as the Paperless superuser so
   `manage_superuser` grants `aljam` full access.
+
+## P40 llama.cpp helper and feature enable gates (2026-12-23)
+
+Scope: extract the duplicated P40 CUDA 12.9 `llama-cpp` override, and
+option-gate remaining imported-means-enabled feature modules. PeerTube,
+Vaultwarden, Matrix, the sticker picker, encrypted SOPS files, and
+security CI jobs stay unchanged. Host behaviour stays the same by setting
+`enable = true` wherever those modules are imported today.
+
+### Shared P40 CUDA 12.9 package
+
+`inkling-inference.nix` and `nemochonk-inference.nix` repeat the same
+override: `inputs.llama-cpp` CUDA package, `cudaPackages_12_9`, empty
+web UI, `cuda_nvml_dev`, and `-DCMAKE_CUDA_ARCHITECTURES=61`. The only
+package difference is the empty-web UI derivation name
+(`inkling-cpp-empty-webui` vs `nemochonk-cpp-empty-webui`). Put the
+override in `modules/features/p40-llama-cpp.nix` and keep that name as a
+parameter so the resulting packages stay identical. `qwen-inference.nix`
+uses nixpkgs `llama-cpp` with a smaller override and stays separate.
+
+### Enable-gate audit
+
+Already gated, including `log-agent.nix` (`services.nixlab.logShipping`)
+and `loki.nix` (`services.nixlab.loki`). Leave those namespaces: hosts
+and tests already set them.
+
+Leave core and role baseline unconditional: `sops.nix`, `ssh.nix`,
+`networking-options.nix`, `security-policy.nix`, `host-baseline.nix`,
+`boot.nix`, `nix-cache.nix`, `audit-logging.nix`,
+`automatic-updates.nix`, `systemd-hardening.nix`, `reliability.nix`.
+Leave desktop-session modules imported by `desktop-node` (`audio`,
+`bluetooth`, `graphics`, `hyprland`, `fonts`, `desktop-portals`,
+`flatpak`, `gaming`, `emulation`, `nas-mount`, `networking-tools`,
+`baloo-portal-compat`) as desktop-role baseline. Leave
+`pfsense-root-ca.nix` with Matrix, and `media-storage.nix` as a group
+declaration.
+
+Gate these imported-means-enabled modules with
+`modules.features.<name>.enable` and `lib.mkIf`:
+
+- `grafana` (keep `services.nixlab.grafana.*` datasource options)
+- `autobrr`
+- `prometheus-server` (add `enable` beside the existing options;
+  `tests/monitoring-coverage.nix` already reads this flag)
+- `prometheus-alerts`
+- `node-exporter` (add `enable` beside `textfileDirectory`;
+  `tests/backup-assurance.nix` and `restic-replication.nix` already
+  read this flag)
+- `urbit`
+- `nvidia-headless`
+- `zfs-base`
+- `reverse-proxy-backends`
+- `libvirt` (add a top-level `enable`; keep `gui` and
+  `remoteManagement`)
+
+Set `enable = true` on current importers: `media-node` (grafana,
+autobrr), `server-core` (node-exporter, reverse-proxy-backends),
+`desktop-node` (node-exporter, libvirt), `storage-node` (zfs-base),
+`r730`/`r730xd` (nvidia-headless), `r730xd` (prometheus-server,
+prometheus-alerts, urbit), `r820` (libvirt), and every NixOS test that
+imports those modules and expects the service to run.

@@ -1,6 +1,8 @@
 { config, lib, ... }:
 
 let
+  cfg = config.modules.features.reverse-proxy-backends;
+
   # Ports behind Kanidm forward auth are only reachable through its nginx.
   backendPorts = lib.subtractLists config.networking.ssoProtectedPorts config.networking.proxyBackendPorts;
 
@@ -26,13 +28,18 @@ let
   '';
 in
 {
-  networking.firewall.extraInputRules = lib.concatStrings [
-    haproxyRule
-    prometheusRule
-    smartctlRule
-    nutRule
-  ];
+  options.modules.features.reverse-proxy-backends.enable =
+    lib.mkEnableOption "HAProxy backend and Prometheus scrape firewall rules";
 
-  # The allowlist itself (forbidden ports, duplicates, bind address) is
-  # validated in ./security-policy.nix.
+  config = lib.mkIf cfg.enable {
+    networking.firewall.extraInputRules = lib.concatStrings [
+      haproxyRule
+      prometheusRule
+      smartctlRule
+      nutRule
+    ];
+
+    # The allowlist itself (forbidden ports, duplicates, bind address) is
+    # validated in ./security-policy.nix.
+  };
 }

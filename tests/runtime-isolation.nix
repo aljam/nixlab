@@ -63,6 +63,8 @@ let
             ../modules/features/reverse-proxy-backends.nix
           ];
 
+          modules.features.reverse-proxy-backends.enable = true;
+
           networking.firewall.enable = true;
           networking.nftables.enable = true;
           networking.interfaces.eth1.ipv4.addresses = [ (staticAddress adminIps.backend) ];
@@ -163,10 +165,15 @@ let
               r820.ip = monitoringIps.unused;
             };
 
+            modules.features.node-exporter.enable = true;
+
             # The isolated VM has no DNS or Internet access, so public HTTPS
             # Blackbox probes cannot succeed. Keep the test focused on local
             # Prometheus, exporter, and firewall behavior.
-            modules.features.prometheus-server.enablePublicEndpointProbes = lib.mkForce false;
+            modules.features.prometheus-server = {
+              enable = true;
+              enablePublicEndpointProbes = lib.mkForce false;
+            };
 
             networking.firewall.extraInputRules = ''
               ip saddr ${monitoringIps.exporter} tcp dport 9100 accept
@@ -179,6 +186,8 @@ let
             ../modules/features/systemd-hardening.nix
             ../modules/features/node-exporter.nix
           ];
+
+          modules.features.node-exporter.enable = true;
 
           networking.firewall.enable = true;
           networking.nftables.enable = true;

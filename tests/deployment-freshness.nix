@@ -10,6 +10,8 @@
         ../modules/features/node-exporter.nix
       ];
 
+      modules.features.node-exporter.enable = true;
+
       modules.features.drift-monitoring = {
         enable = true;
         expectedRevision = "expected-revision";

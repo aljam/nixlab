@@ -8,6 +8,7 @@
 }:
 
 let
+  cfg = config.modules.features.grafana;
   grafanaPort = config.services.grafana.settings.server.http_port or 3000;
   grafanaExposed = lib.elem grafanaPort config.networking.proxyBackendPorts;
   grafanaAnonymous = config.services.grafana.settings."auth.anonymous".enabled or false;
@@ -40,6 +41,8 @@ in
 {
   imports = [ ./backup-assurance.nix ];
 
+  options.modules.features.grafana.enable = lib.mkEnableOption "Grafana dashboards and alerting";
+
   options.services.nixlab.grafana.lokiUrl = lib.mkOption {
     type = lib.types.nullOr lib.types.str;
     default = null;
@@ -56,7 +59,7 @@ in
     '';
   };
 
-  config = {
+  config = lib.mkIf cfg.enable {
     sops.secrets."grafana-oidc-client-secret" = lib.mkIf (kanidmUrl != null) (mkSecret {
       name = "grafana-oidc-client-secret";
       sopsFile = ssoSecretsFile;

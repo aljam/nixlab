@@ -17,7 +17,10 @@
         r730xd.ip = "127.0.0.1";
         r820.ip = "127.0.0.1";
       };
-      modules.features.prometheus-server.enablePublicEndpointProbes = false;
+      modules.features.prometheus-server = {
+        enable = true;
+        enablePublicEndpointProbes = false;
+      };
     };
   };
 

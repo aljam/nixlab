@@ -15,17 +15,21 @@ let
   listenPort = 9100;
 in
 {
-  options.modules.features.node-exporter.textfileDirectory = lib.mkOption {
-    type = lib.types.path;
-    default = "/var/lib/node-exporter/textfile";
-    readOnly = true;
-    description = ''
-      Directory read by node_exporter's textfile collector. Units that publish
-      their own metrics write `*.prom` files here.
-    '';
+  options.modules.features.node-exporter = {
+    enable = lib.mkEnableOption "Prometheus node exporter";
+
+    textfileDirectory = lib.mkOption {
+      type = lib.types.path;
+      default = "/var/lib/node-exporter/textfile";
+      readOnly = true;
+      description = ''
+        Directory read by node_exporter's textfile collector. Units that publish
+        their own metrics write `*.prom` files here.
+      '';
+    };
   };
 
-  config = {
+  config = lib.mkIf cfg.enable {
     services.prometheus.exporters.node = {
       enable = true;
       port = listenPort;

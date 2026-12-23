@@ -47,6 +47,7 @@
     };
   };
 
+  modules.features.nvidia-headless.enable = true;
   modules.features.huggingfaceCli.enable = true;
 
   modules.features.gpuFanControl.enable = true;

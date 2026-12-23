@@ -32,6 +32,9 @@ in
   # server-vs-gaming exclusivity assertion in modules/features/security-policy.nix.
   roles.server.enable = true;
 
+  modules.features.node-exporter.enable = true;
+  modules.features.reverse-proxy-backends.enable = true;
+
   # Publish host security-baseline metrics through node-exporter's textfile
   # collector; Prometheus only scrapes servers, so desktops do not need it.
   modules.features.host-baseline.enable = true;

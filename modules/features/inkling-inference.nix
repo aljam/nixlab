@@ -17,34 +17,13 @@ import ./llama-inference.nix {
 
   # Inkling 2 Mini uses the `inkling2_loop` architecture, which requires
   # llama.cpp b12600 or newer. Pin the upstream flake to a compatible release.
-  # The upstream default CUDA 13 toolchain no longer supports the P40's Pascal
-  # compute capability 6.1, so use CUDA 12.9.
-  #
-  # The upstream package always builds its bundled web UI, even when
-  # `useWebUi` is disabled. Its PWA asset generator attempts to copy a
-  # read-only Nix store asset into the build tree and fails in the sandbox.
-  # Replace it with an empty output and remove the copy step; the Inkling
-  # service needs only the headless llama-server endpoint.
+  # Shared P40 CUDA 12.9 build: modules/features/p40-llama-cpp.nix.
   package =
     { inputs, pkgs, ... }:
-    (inputs.llama-cpp.packages.x86_64-linux.cuda.override {
-      cudaPackages = pkgs.cudaPackages_12_9;
-    }).overrideAttrs
-      (old: {
-        webui = pkgs.runCommand "inkling-cpp-empty-webui" { } "mkdir -p $out";
-        postPatch = "";
-
-        # llama.cpp's CUDA backend includes NVML directly. Add the CUDA 12.9 NVML
-        # development headers so `ggml-cuda.cu` can find `nvml.h`.
-        buildInputs = (old.buildInputs or [ ]) ++ [
-          pkgs.cudaPackages_12_9.cuda_nvml_dev
-        ];
-
-        # Target the dual Tesla P40 GPUs (Pascal, compute capability 6.1).
-        cmakeFlags = (old.cmakeFlags or [ ]) ++ [
-          "-DCMAKE_CUDA_ARCHITECTURES=61"
-        ];
-      });
+    import ./p40-llama-cpp.nix {
+      inherit inputs pkgs;
+      name = "inkling";
+    };
 
   # Inkling 2 Mini is a mixture-of-experts model: the routed experts hold
   # about 94% of the weights. Layers 0 to 5 run once per token. Layers 6 to

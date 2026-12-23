@@ -18,6 +18,8 @@
       lazygit
       gh
       google-cloud-sdk
+      opentofu
+      terraform
       openssl
       delta
 

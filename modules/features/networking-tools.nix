@@ -12,6 +12,7 @@
     tcpdump
     tshark
     mtr
+    swaks
     iperf3
     ipcalc
     gns3-gui

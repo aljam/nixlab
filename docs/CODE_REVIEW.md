@@ -297,3 +297,15 @@ Safe defaults for a laptop that must not lock itself out:
 
 Document list, allow, block, generate-policy, declarative rules, and reboot
 recovery in `docs/USBGUARD.md`.
+
+## swaks, OpenTofu, and Terraform follow-up (2026-12-23)
+
+The same desktop modules still lack `swaks`, `opentofu`, and `terraform`.
+Add `swaks` to `networking-tools.nix` with the other protocol and packet
+tools. Add `opentofu` and `terraform` to `developer-tools.nix` next to
+`google-cloud-sdk`.
+
+`terraform` is unfree in nixpkgs (BUSL-1.1). This flake already sets
+`nixpkgs.config.allowUnfree = true` in `modules/roles/common.nix` for every
+host, and `google-cloud-sdk` is already installed through that setting. No
+new `allowUnfreePredicate` is needed. `opentofu` and `swaks` are free.

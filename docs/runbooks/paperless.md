@@ -1,6 +1,6 @@
 # Paperless-ngx
 
-Paperless-ngx on `r730xd` stores documents under `/mnt/media/paperless`. The public hostname is `https://paperless.derezzed.info`. Kanidm sign-in is the oauth2-proxy gate in `modules/features/sso-forward-auth.nix` (`arr_users`), not a Paperless OIDC client. nginx passes the Kanidm username as `Remote-User`. Paperless listens on `127.0.0.1:28981` only.
+Paperless-ngx on `r730xd` stores documents under `/mnt/media/paperless`. The public hostname is `https://paperless.derezzed.info`. Kanidm sign-in is the oauth2-proxy gate in `modules/features/sso-forward-auth.nix` (`arr_users`), not a Paperless OIDC client. nginx passes the Kanidm SPN as `Remote-User` (`aljam@auth.derezzed.info`). Paperless listens on `127.0.0.1:28981` only.
 
 Do not add port `28981` to `networking.proxyBackendPorts`. HAProxy must send `paperless.derezzed.info` to the existing `r730xd_sso` backend (`192.168.1.2:8090`). Direct access to `28981` would skip Kanidm.
 
@@ -19,9 +19,9 @@ sops secrets/media.yaml   # add paperless-admin-password and paperless-secret-ke
 git add secrets/media.yaml
 ```
 
-Nix reads `paperless-admin-password` as `services.paperless.passwordFile` for superuser `aljam` (`PAPERLESS_ADMIN_USER`) and writes `paperless-secret-key` into a sops template used as `environmentFile`. Neither value belongs in the Nix store or in this repository in plaintext.
+Nix reads `paperless-admin-password` as `services.paperless.passwordFile` for superuser `aljam@auth.derezzed.info` (`PAPERLESS_ADMIN_USER`) and writes `paperless-secret-key` into a sops template used as `environmentFile`. Neither value belongs in the Nix store or in this repository in plaintext.
 
-Save the admin password in Vaultwarden. After Kanidm sign-in, Paperless maps `Remote-User` to that same `aljam` superuser. The password remains the break-glass login if you ever reach the loopback port on the host.
+Save the admin password in Vaultwarden. After Kanidm sign-in, Paperless maps `Remote-User` to that same `aljam@auth.derezzed.info` superuser. The password remains the break-glass login if you ever reach the loopback port on the host.
 
 ## pfSense HAProxy (not managed here)
 

@@ -2,8 +2,9 @@
 #
 # Kanidm has no Paperless OIDC client in this flake, and adding one would
 # change r820. The public hostname sits behind sso-forward-auth.nix, which
-# passes the Kanidm username as Remote-User. Paperless listens on loopback
-# only, so that header cannot arrive from HAProxy or the LAN.
+# passes the Kanidm SPN (aljam@auth.<domain>) as Remote-User. Paperless
+# listens on loopback only, so that header cannot arrive from HAProxy or
+# the LAN.
 {
   config,
   lib,
@@ -81,8 +82,8 @@ in
         # sso-forward-auth.nix overwrites Remote-User from oauth2-proxy.
         PAPERLESS_ENABLE_HTTP_REMOTE_USER = true;
         PAPERLESS_ENABLE_HTTP_REMOTE_USER_API = true;
-        # Kanidm username; manage_superuser makes this the passwordFile admin.
-        PAPERLESS_ADMIN_USER = "aljam";
+        # Kanidm SPN from Remote-User; manage_superuser makes this the passwordFile admin.
+        PAPERLESS_ADMIN_USER = "aljam@auth.${config.networking.myDomain}";
       };
     };
 

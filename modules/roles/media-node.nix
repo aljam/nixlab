@@ -29,6 +29,7 @@
   };
 
   servarr.enable = true;
+  modules.features.recyclarr.enable = true;
 
   systemd.tmpfiles.rules = [
     # setgid so new files inherit `media`

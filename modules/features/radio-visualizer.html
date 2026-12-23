@@ -493,9 +493,16 @@
     // Media event timestamps share performance.now()'s time origin in current
     // browsers. This rejects events queued before the latest src/play transition.
     let transitionStartedAt = 0;
+    // Equal timestamps are ambiguous with reduced-precision event clocks. Allow
+    // that fallback only for a new, healthy playback transition; stop, pause,
+    // soft pause, and reconnect invalidation keep queued events out.
+    let acceptEqualAudioEvents = false;
     // A separate request counter invalidates an older play() promise even when
     // two resume attempts reuse the same audio element and connection.
     let playbackRequest = 0;
+    // A play() can resolve before the AudioContext becomes audible. Remember the
+    // exact request so a later context statechange can finish only that request.
+    let contextTransitionPending = null;
     let connectedStation = "";
     let buffering = false;
     // connect() owns src/play transitions. Element events from that transition
@@ -693,25 +700,68 @@
       setMediaPlaybackState(active ? "playing" : "paused");
     }
 
-    function finishPlaybackTransition() {
+    function markContextTransitionPending() {
+      contextTransitionPending = { connectionId, playbackRequest };
+    }
+
+    function clearContextTransitionPending() {
+      contextTransitionPending = null;
+    }
+
+    // Complete a deferred transition only for the same healthy request. The
+    // hasPlayed fallback also repairs status after an externally suspended
+    // context resumes, without disturbing a buffering or soft-paused stream.
+    function recoverContextTransition() {
+      if (audioContext?.state !== "running" || connecting || buffering ||
+          audio.paused || audio.ended || audio.error || connectedStation !== currentStation ||
+          (!wantPlaying && !softPaused)) return;
+      const pending = contextTransitionPending;
+      if (pending) {
+        if (pending.connectionId !== connectionId || pending.playbackRequest !== playbackRequest) return;
+      } else if (!hasPlayed || !wantPlaying || softPaused ||
+                 status.textContent !== "Interrupted; press play to resume") {
+        return;
+      }
+      // A pending play/context transition has just started playback. An
+      // externally suspended context may already have been advancing; repairing
+      // its UI must not make a stalled stream look fresh.
+      finishPlaybackTransition(Boolean(pending));
+    }
+
+    function finishPlaybackTransition(recordProgress = true) {
       connecting = false;
       buffering = false;
-      // A resolved play() promise does not make a suspended AudioContext audible.
-      // Leave an actionable state while the bounded context recovery runs; a
-      // replacement context is allowed only one automatic rebuild.
-      if (audioContext && audioContext.state !== "running") {
+      const healthy = !audio.paused && !audio.ended && !audio.error;
+      if (!healthy) {
+        clearContextTransitionPending();
         if (wantPlaying || softPaused) status.textContent = "Interrupted; press play to resume";
         updatePlayButton();
         return;
       }
+      // A resolved play() promise does not make a suspended AudioContext audible.
+      // Leave an actionable state while the bounded context recovery runs; a
+      // replacement context is allowed only one automatic rebuild.
+      if (audioContext && audioContext.state !== "running") {
+        if (wantPlaying || softPaused) {
+          markContextTransitionPending();
+          status.textContent = "Interrupted; press play to resume";
+        }
+        updatePlayButton();
+        return;
+      }
+      clearContextTransitionPending();
+      acceptEqualAudioEvents = true;
       // play() resolving means playback has started even if the queued playing
       // event was already dispatched. Record that progress for soft-pause health.
-      lastTime = audio.currentTime;
-      lastProgressAt = performance.now();
+      // Context-only recovery must preserve the existing progress timestamp.
+      if (recordProgress) {
+        lastTime = audio.currentTime;
+        lastProgressAt = performance.now();
+      }
       hasPlayed = true;
       retryMs = RETRY_MS;
-      if (wantPlaying) status.textContent = "Playing";
-      if (reconnectMuted) {
+      if (wantPlaying && !softPaused) status.textContent = "Playing";
+      if (reconnectMuted && !softPaused) {
         reconnectMuted = false;
         if (gainNode) gainNode.gain.value = 1;
       }
@@ -735,7 +785,11 @@
       if (!audioContext) setupGraph();
       cancelContextRecovery();
       const context = audioContext;
-      if (context.state === "running") return;
+      if (context.state === "running") {
+        recoverContextTransition();
+        updatePlayButton();
+        return;
+      }
 
       const recovery = contextRecoveryId;
       const id = connectionId;
@@ -749,6 +803,7 @@
         if (context !== audioContext || id !== connectionId ||
             (!wantPlaying && !softPaused)) return;
         if (context.state === "running") {
+          recoverContextTransition();
           updatePlayButton();
           return;
         }
@@ -834,6 +889,8 @@
     function connect(allowContextRebuild = true) {
       if (!wantPlaying && !softPaused) return;
 
+      acceptEqualAudioEvents = true;
+      clearContextTransitionPending();
       clearPlayTimeout();
       transitionStartedAt = performance.now();
       connectionId += 1;
@@ -858,12 +915,16 @@
       playAudio(
         () => finishPlaybackTransition(),
         (error) => {
+          clearContextTransitionPending();
           connecting = false;
           buffering = false;
           if (error?.name === "AbortError" || (error?.name === "NotAllowedError" && softPaused)) {
             // A muted reconnect may be aborted by the src change or refused
             // without a new gesture. Retry it without changing the paused intent.
             if (softPaused) return scheduleReconnect();
+            // An event-first pause can precede this rejection. Do not let the
+            // old context recovery rebuild a graph for an interrupted request.
+            if (error?.name === "AbortError") cancelContextRecovery();
             if (wantPlaying && audio.paused) {
               status.textContent = "Interrupted; press play to resume";
             }
@@ -898,8 +959,10 @@
     }
 
     function scheduleReconnect() {
+      acceptEqualAudioEvents = false;
       // Invalidate the failed connection's play promise before scheduling its
       // replacement, so a late rejection cannot clear the new buffering state.
+      clearContextTransitionPending();
       clearPlayTimeout();
       cancelContextRecovery();
       transitionStartedAt = performance.now();
@@ -968,6 +1031,13 @@
         status.textContent = "Stalled; reconnecting";
         connect();
       }
+
+      // A context can become running without a usable statechange callback.
+      // Progress polling is a final guarded repair path for the same healthy
+      // request; finishPlaybackTransition(false) does not refresh the stall clock.
+      if (status.textContent === "Interrupted; press play to resume") {
+        recoverContextTransition();
+      }
     }
 
     let resuming = false;
@@ -977,6 +1047,8 @@
     // fresh element and graph and reconnect (see rebuildGraph).
     async function attemptResume() {
       if (!wantPlaying || !audio.paused || resuming || connecting) return;
+      acceptEqualAudioEvents = true;
+      clearContextTransitionPending();
       const request = connectionId;
       const requestPlayback = playbackRequest;
       resuming = true;
@@ -1021,9 +1093,11 @@
           },
           (error) => {
             if (request !== connectionId) return;
+            clearContextTransitionPending();
             connecting = false;
             buffering = false;
             if (error?.name === "AbortError") {
+              cancelContextRecovery();
               if (wantPlaying && audio.paused) {
                 status.textContent = "Interrupted; press play to resume";
               }
@@ -1070,9 +1144,10 @@
       // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
       // to running, the interruption is over: replay the paused element then.
       context.addEventListener("statechange", () => {
-        if (context === audioContext && context.state === "running" && wantPlaying && audio.paused) {
-          attemptResume();
-        }
+        if (context !== audioContext || context.state !== "running") return;
+        recoverContextTransition();
+        updatePlayButton();
+        if (wantPlaying && audio.paused) attemptResume();
       });
 
       // A CDN or WebGL failure must not take the audio element offline.
@@ -1121,6 +1196,8 @@
     function rebuildGraph() {
       const old = audio;
       const volume = old.volume;
+      acceptEqualAudioEvents = false;
+      clearContextTransitionPending();
       clearPlayTimeout();
       cancelContextRecovery();
       connectionId += 1;
@@ -1330,6 +1407,7 @@
 
     async function start() {
       wantPlaying = true;
+      acceptEqualAudioEvents = true;
       retryMs = RETRY_MS;
       transitionStartedAt = performance.now();
       const request = ++connectionId;
@@ -1371,6 +1449,8 @@
     // browser-initiated media play/pause.
     function stop() {
       wantPlaying = false;
+      acceptEqualAudioEvents = false;
+      clearContextTransitionPending();
       clearPlayTimeout();
       cancelContextRecovery();
       // Invalidate queued element events as well as play() promises. On Android
@@ -1422,11 +1502,28 @@
         lastProgressAt > 0 && !buffering && !connecting && !audio.paused &&
         !audio.ended && !audio.error && performance.now() - lastProgressAt <= STALL_MS;
       softPaused = false;
-      reconnectMuted = !canResume;
-      // Do not briefly unmute a stale or buffering element while its replacement
-      // is connecting. finishPlaybackTransition() unmutes a healthy replacement.
-      if (gainNode) gainNode.gain.value = canResume ? 1 : 0;
+      const contextRunning = !audioContext || audioContext.state === "running";
+      reconnectMuted = !canResume || !contextRunning;
+      // Do not briefly unmute a stale, buffering, or silent element while its
+      // replacement or AudioContext is recovering. The healthy-playback path
+      // unmutes only after the context is running.
+      if (gainNode) gainNode.gain.value = canResume && contextRunning ? 1 : 0;
       return canResume;
+    }
+
+    // A healthy soft-pause resume is already playing muted. Finish the normal
+    // transition when audible so hasPlayed, progress, and the UI stay in sync;
+    // otherwise defer it until context recovery and keep the element muted.
+    function completeSoftPauseResume() {
+      if (audioContext && audioContext.state !== "running") {
+        reconnectMuted = true;
+        if (gainNode) gainNode.gain.value = 0;
+        markContextTransitionPending();
+        status.textContent = "Interrupted; press play to resume";
+        updatePlayButton();
+        return;
+      }
+      finishPlaybackTransition();
     }
 
     // Toggle actions (the in-page button and devices that report a call/microphone
@@ -1449,14 +1546,24 @@
         (buffering || (!audio.paused && !audio.ended && !audio.error));
       const wasSoftPaused = softPaused;
       wantPlaying = true;
+      acceptEqualAudioEvents = true;
       retryMs = RETRY_MS;
       if (!audioContext) setupGraph();
       resumeContext();
-      if (active) return;
+      if (active) {
+        // A duplicate Play still owns recovery when the current element is
+        // healthy but silent. Do not restart it or clear a real buffering state.
+        if (audioContext?.state !== "running" && !buffering &&
+            !audio.paused && !audio.ended && !audio.error) {
+          markContextTransitionPending();
+          status.textContent = "Interrupted; press play to resume";
+          updatePlayButton();
+        }
+        return;
+      }
 
       if (leaveSoftPause()) {
-        status.textContent = "Playing";
-        updatePlayButton();
+        completeSoftPauseResume();
         return;
       }
 
@@ -1473,9 +1580,16 @@
             finishPlaybackTransition();
           },
           (error) => {
+            clearContextTransitionPending();
             connecting = false;
             buffering = false;
-            if (error?.name === "AbortError" || !wantPlaying) {
+            if (error?.name === "AbortError") {
+              // The element may have paused first while this request was still
+              // connecting. That event is suppressed by connecting, so the
+              // rejection must cancel the old context recovery itself.
+              cancelContextRecovery();
+              updatePlayButton();
+            } else if (!wantPlaying) {
               updatePlayButton();
             } else if (error?.name === "NotAllowedError") {
               status.textContent = "Interrupted; press play to resume";
@@ -1533,15 +1647,21 @@
       scanbeam.classList.toggle("hidden", hidden);
     });
 
-    function isCurrentAudioEvent(element, event) {
+    function isCurrentAudioEvent(element, event, allowEqual = false) {
       if (element !== audio) return false;
       const timestamp = event.timeStamp;
       // Missing clocks are handled by each handler's media-state guards. When a
-      // clock is available, only a strictly newer event belongs to this transition;
-      // equal timestamps can be events queued before stop() or a soft pause.
+      // clock is available, reject older events. Equal-cutoff events are accepted
+      // only for a healthy, explicitly requested, non-soft-paused element; this
+      // preserves reduced-precision events without reviving queued stop/pause events.
       if (timestamp == null) return true;
-      return typeof timestamp === "number" && Number.isFinite(timestamp) &&
-        timestamp > transitionStartedAt;
+      if (typeof timestamp !== "number" || !Number.isFinite(timestamp) ||
+          timestamp < transitionStartedAt) return false;
+      if (timestamp === transitionStartedAt) {
+        return allowEqual && acceptEqualAudioEvents && wantPlaying && !softPaused &&
+          !audio.paused && !audio.ended && !audio.error;
+      }
+      return true;
     }
 
     // Terminal events need a real ordering token when the browser provides one.
@@ -1562,10 +1682,11 @@
         // A queued event from an older src must not finish a newer connection.
         // While connecting, the current play() promise performs the transition;
         // this also prevents stale events from changing progress or status.
-        if (!isCurrentAudioEvent(element, event) || connecting ||
+        if (!isCurrentAudioEvent(element, event, true) || connecting ||
             (!wantPlaying && !softPaused) || audio.paused || audio.ended || audio.error) return;
         // Without a timestamp, a queued playing event cannot be ordered against
         // stop(). Progress polling can handle a real soft-paused stream instead.
+        if (event.timeStamp == null && !acceptEqualAudioEvents && !softPaused) return;
         if (softPaused && event.timeStamp == null) return;
         finishPlaybackTransition();
       });
@@ -1573,13 +1694,14 @@
       // The OS started the element directly (not through our handlers) while the
       // listener had paused: follow it, but do not replay a stale or wrong station.
       element.addEventListener("play", (event) => {
-        if (!isCurrentAudioEvent(element, event) || connecting || wantPlaying) return;
+        if (!isCurrentAudioEvent(element, event, true) || connecting || wantPlaying) return;
         // With no timestamp there is no way to order a queued element play
         // against stop(). A paused element or Android soft pause may therefore
         // be an old event; an explicit Media Session play remains available.
         if (event.timeStamp == null && (softPaused || audio.paused)) return;
         const wasSoftPaused = softPaused;
         wantPlaying = true;
+        acceptEqualAudioEvents = true;
         retryMs = RETRY_MS;
 
         if (wasSoftPaused) {
@@ -1591,6 +1713,8 @@
             connect();
             return;
           }
+          completeSoftPauseResume();
+          return;
         } else {
           const stale = connectedStation !== currentStation || !audio.src ||
             audio.error || audio.ended || performance.now() - pausedAt > STALE_MS;
@@ -1607,10 +1731,11 @@
       });
 
       element.addEventListener("waiting", (event) => {
-        if (!isCurrentAudioEvent(element, event) || connecting || audio.paused ||
+        if (!isCurrentAudioEvent(element, event, true) || connecting || audio.paused ||
             (!wantPlaying && !softPaused)) return;
         // A queued waiting event cannot be ordered against Android's soft pause.
         // Progress polling can handle a real buffering state instead.
+        if (event.timeStamp == null && !acceptEqualAudioEvents && !softPaused) return;
         if (softPaused && event.timeStamp == null) return;
         buffering = true;
         status.textContent = "Buffering";
@@ -1631,11 +1756,13 @@
         // pending play/resume and move the cutoff past this event so queued
         // terminal events cannot undo it. Missing or invalid event clocks must
         // not turn the cutoff into NaN.
+        acceptEqualAudioEvents = false;
         const now = performance.now();
         const timestamp = event.timeStamp;
         transitionStartedAt = typeof timestamp === "number" && Number.isFinite(timestamp)
           ? Math.max(now, timestamp)
           : now;
+        clearContextTransitionPending();
         connectionId += 1;
         playbackRequest += 1;
         clearPlayTimeout();

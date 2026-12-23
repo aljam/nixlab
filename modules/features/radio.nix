@@ -148,6 +148,25 @@ let
     sequence_file="/run/radio/.published-sequence-''${station}"
     cover_dir="/run/radio/covers"
     legacy_cover_file="$cover_dir/current-''${station}.jpg"
+    now_file="/run/radio/now-playing-''${station}.json"
+    recent_file="/run/radio/recent-''${station}.json"
+    cover_tmp=""
+    now_tmp=""
+    recent_tmp=""
+    now_backup=""
+    recent_backup=""
+    now_had=0
+    recent_had=0
+
+    cleanup() {
+      local file
+      for file in "$cover_tmp" "$now_tmp" "$recent_tmp" "$now_backup" "$recent_backup"; do
+        if [[ -n "$file" ]]; then
+          ${pkgs.coreutils}/bin/rm -f -- "$file" || true
+        fi
+      done
+    }
+    trap cleanup EXIT
 
     # Liquidsoap's asynchronous metadata jobs can overlap and acquire this lock
     # out of order. Serialize the transaction and claim the sequence before any
@@ -209,12 +228,15 @@ let
     cover_name="cover-''${station}-''${cover_rev}.jpg"
     cover_file="$cover_dir/$cover_name"
     ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
-    ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
+    ${pkgs.coreutils}/bin/mv -T -- "$cover_tmp" "$cover_file"
     ${pkgs.coreutils}/bin/ln -sfn -- "$cover_name" "$legacy_cover_file"
 
     artwork="https://${icecastHostname}/covers/$cover_name"
 
-    tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
+    # Prepare both generations before exposing either one. A failed jq or
+    # chmod therefore leaves the previously published pair untouched.
+    now_tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
+    recent_tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
 
     ${pkgs.jq}/bin/jq -n \
       --arg artist "''${RADIO_ARTIST:-}" \
@@ -222,18 +244,46 @@ let
       --arg album "''${RADIO_ALBUM:-}" \
       --arg dj "''${RADIO_DJ:-}" \
       --arg artwork "$artwork" \
-      '{artist: $artist, title: $title, album: $album, dj: $dj, artwork: $artwork}' > "$tmp"
+      '{artist: $artist, title: $title, album: $album, dj: $dj, artwork: $artwork}' > "$now_tmp"
 
-    ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
-    ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/now-playing-''${station}.json"
+    old=$(${pkgs.coreutils}/bin/cat "$recent_file" 2>/dev/null || echo '[]')
 
-    old=$(${pkgs.coreutils}/bin/cat "/run/radio/recent-''${station}.json" 2>/dev/null || echo '[]')
-    tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
+    printf '%s' "$old" | ${pkgs.jq}/bin/jq --arg artist "''${RADIO_ARTIST:-}" --arg title "''${RADIO_TITLE:-}" '[{artist: $artist, title: $title}] as $new | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$recent_tmp"
 
-    printf '%s' "$old" | ${pkgs.jq}/bin/jq --arg artist "''${RADIO_ARTIST:-}" --arg title "''${RADIO_TITLE:-}" '[{artist: $artist, title: $title}] as $new | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$tmp"
+    ${pkgs.coreutils}/bin/chmod 0644 "$now_tmp" "$recent_tmp"
 
-    ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
-    ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/recent-''${station}.json"
+    # Keep exact backups until both renames succeed. The lock prevents another
+    # publisher from changing these files during the transaction.
+    if [[ -e "$now_file" || -L "$now_file" ]]; then
+      now_had=1
+      now_backup=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing-backup.XXXXXX)
+      ${pkgs.coreutils}/bin/cp -p -- "$now_file" "$now_backup"
+    fi
+    if [[ -e "$recent_file" || -L "$recent_file" ]]; then
+      recent_had=1
+      recent_backup=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent-backup.XXXXXX)
+      ${pkgs.coreutils}/bin/cp -p -- "$recent_file" "$recent_backup"
+    fi
+
+    if ! ${pkgs.coreutils}/bin/mv -T -- "$now_tmp" "$now_file"; then
+      exit 1
+    fi
+    if ! ${pkgs.coreutils}/bin/mv -T -- "$recent_tmp" "$recent_file"; then
+      # The first rename succeeded but the pair is not complete. Restore the
+      # old now-playing file (or remove a newly created one) before exiting.
+      if [[ "$now_had" -eq 1 ]]; then
+        ${pkgs.coreutils}/bin/mv -T -- "$now_backup" "$now_file" || true
+      else
+        ${pkgs.coreutils}/bin/rm -f -- "$now_file" || true
+      fi
+      exit 1
+    fi
+
+    # The backups are no longer needed after the pair is committed. The EXIT
+    # trap also removes them on every earlier failure path.
+    ${pkgs.coreutils}/bin/rm -f -- "$now_backup" "$recent_backup" || true
+    now_backup=""
+    recent_backup=""
   '';
 in
 {

@@ -136,3 +136,18 @@ Final audit findings (2026-12-22), addressed in the final patch:
   reporting active playback even though the stream was silent.
 - Liquidsoap's `process.run` reports ordinary nonzero exits as a result rather
   than throwing, so the publisher callback must inspect its status and code.
+
+Follow-up audit (2026-12-23):
+
+- A context that becomes running after `play()` resolves must finish the current
+  transition, including status, notification state, and any reconnect mute. A
+  healthy Android soft-pause resume must wait for a running context before
+  unmuting or reporting `Playing`.
+- Equal-cutoff non-terminal events need a narrow media-state fallback: valid
+  current events must not be discarded, while queued events after stop, pause,
+  or Android soft pause must remain ignored.
+- An event-first pause followed by `AbortError` must cancel context recovery;
+  the soft-pause retry path remains unchanged.
+- Keep the sequence high-water claim on failure. Stage now-playing and recent
+  history before renaming either, restore the previous now-playing file if the
+  second rename fails, and clean temporary files on every exit.

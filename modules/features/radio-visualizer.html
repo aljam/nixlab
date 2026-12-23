@@ -534,8 +534,10 @@
     // Android: Chromium drops the media session, and with it the headphone buttons,
     // when the audio element is paused, and Beats send discrete PLAY/PAUSE keys that
     // only reach an active session. So on Android "pause" keeps the element playing
-    // and silences it with a gain node, and the next press un-silences it at the live
-    // edge. After SOFT_PAUSE_MAX_MS it really pauses to stop using data.
+    // and silences it, and the next press un-silences it at the live edge. After
+    // SOFT_PAUSE_MAX_MS it really pauses to stop using data. Mute the element as well
+    // as the gain node: guessed playback state ignores a still-playing unmuted element,
+    // so the next headset press would otherwise arrive as pause instead of play.
     const SOFT_PAUSE = /Android/i.test(navigator.userAgent);
     const SOFT_PAUSE_MAX_MS = 10 * 60 * 1000;
     let softPaused = false;
@@ -688,16 +690,10 @@
       const playing = isActuallyPlaying();
       playButton.classList.toggle("playing", playing);
       playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
-
-      // Android can drop the notification when playbackState becomes paused.
-      // Keep it active while loading or while Android's muted soft-pause keeps
-      // the element alive; a real interruption still reports paused. As above,
-      // an unpaused element is not active through a suspended context.
-      const contextRunning = audioContext?.state === "running";
-      const audible = !audio.paused && !audio.ended && !audio.error;
-      const active = (wantPlaying || softPaused) &&
-        (buffering || (audible && (softPaused || contextRunning)));
-      setMediaPlaybackState(active ? "playing" : "paused");
+      // Drive the notification from audible playback, including buffering, so a
+      // paused or Android soft-paused session asks the headset for play rather
+      // than another pause. Soft-pause keeps the element alive separately.
+      setMediaPlaybackState(playing ? "playing" : "paused");
     }
 
     function markContextTransitionPending() {
@@ -763,6 +759,7 @@
       if (wantPlaying && !softPaused) status.textContent = "Playing";
       if (reconnectMuted && !softPaused) {
         reconnectMuted = false;
+        audio.muted = false;
         if (gainNode) gainNode.gain.value = 1;
       }
       updatePlayButton();
@@ -899,6 +896,7 @@
       // A reconnect started from Android soft pause stays muted until the new
       // connection is healthy. A normal start/resume explicitly unmutes it here.
       if (gainNode) gainNode.gain.value = (softPaused || reconnectMuted) ? 0 : 1;
+      audio.muted = Boolean(softPaused || reconnectMuted);
       connecting = true;
       clearTimeout(reconnectTimer);
       lastTime = 0;
@@ -947,6 +945,7 @@
           softPaused = false;
           clearTimeout(softPauseTimer);
           if (gainNode) gainNode.gain.value = 1;
+          audio.muted = false;
           updatePlayButton();
           status.textContent = "Click play to start";
         },
@@ -1138,6 +1137,7 @@
       sourceNode.connect(analyser);
       gainNode = context.createGain();
       gainNode.gain.value = (softPaused || reconnectMuted) ? 0 : 1;
+      audio.muted = Boolean(softPaused || reconnectMuted);
       analyser.connect(gainNode);
       gainNode.connect(context.destination);
 
@@ -1221,6 +1221,7 @@
       fresh.crossOrigin = "anonymous";
       fresh.preload = "auto";
       fresh.volume = volume;
+      fresh.muted = old.muted;
 
       audio = fresh;
       old.replaceWith(fresh);
@@ -1465,6 +1466,7 @@
 
       if (SOFT_PAUSE && gainNode && !audio.paused && !audio.error) {
         gainNode.gain.value = 0;
+        audio.muted = true;
         if (!softPaused) {
           softPaused = true;
           clearTimeout(softPauseTimer);
@@ -1475,6 +1477,7 @@
             softPaused = false;
             buffering = false;
             gainNode.gain.value = 1;
+            audio.muted = false;
             audio.pause();
             updatePlayButton();
           }, SOFT_PAUSE_MAX_MS);
@@ -1485,6 +1488,7 @@
         hasPlayed = false;
         buffering = false;
         if (gainNode) gainNode.gain.value = 1;
+        audio.muted = false;
         audio.pause();
       }
 
@@ -1507,7 +1511,9 @@
       // Do not briefly unmute a stale, buffering, or silent element while its
       // replacement or AudioContext is recovering. The healthy-playback path
       // unmutes only after the context is running.
-      if (gainNode) gainNode.gain.value = canResume && contextRunning ? 1 : 0;
+      const silent = !(canResume && contextRunning);
+      audio.muted = silent;
+      if (gainNode) gainNode.gain.value = silent ? 0 : 1;
       return canResume;
     }
 
@@ -1517,6 +1523,7 @@
     function completeSoftPauseResume() {
       if (audioContext && audioContext.state !== "running") {
         reconnectMuted = true;
+        audio.muted = true;
         if (gainNode) gainNode.gain.value = 0;
         markContextTransitionPending();
         status.textContent = "Interrupted; press play to resume";
@@ -1528,10 +1535,13 @@
 
     // Toggle actions (the in-page button and devices that report a call/microphone
     // key) flip playback. Presses closer than 300 ms apart are one press reported
-    // twice (e.g. a Media Session action plus a native event). Standard play/pause
-    // actions below are explicit and idempotent instead of toggles.
+    // twice (e.g. a Media Session action plus a native event). Play stays
+    // idempotent. Pause/stop resume when already paused: Beats and other Bluetooth
+    // controllers often send pause again to resume, and Chromium no longer
+    // rewrites that redundant pause into play.
     const TOGGLE_DEBOUNCE_MS = 300;
     let lastToggleAt = -Infinity;
+    let lastMediaActionAt = -Infinity;
 
     // Resume from a button press. play() must be called before any await, or Android
     // Chrome no longer counts it as a user gesture and refuses to play.
@@ -1719,6 +1729,7 @@
           const stale = connectedStation !== currentStation || !audio.src ||
             audio.error || audio.ended || performance.now() - pausedAt > STALE_MS;
           reconnectMuted = false;
+          audio.muted = false;
           if (gainNode) gainNode.gain.value = 1;
           if (stale) {
             buffering = true;
@@ -1776,6 +1787,7 @@
           softPaused = false;
           clearTimeout(softPauseTimer);
           if (gainNode) gainNode.gain.value = 1;
+          audio.muted = false;
         }
 
         if (!wantPlaying) {
@@ -1851,17 +1863,29 @@
         } catch {}
       };
 
-      // Standard actions are explicit and idempotent: a duplicate pause must
-      // not resume the radio, and a duplicate play must not restart it.
-      register("play", resumePlayback);
+      const runMediaAction = (action) => {
+        const now = performance.now();
+        if (now - lastMediaActionAt < TOGGLE_DEBOUNCE_MS) return;
+        lastMediaActionAt = now;
+        action();
+      };
+
+      // Play is explicit and idempotent. Pause/stop pause while audible, and
+      // resume when already paused, because Beats often send pause to resume.
+      register("play", () => runMediaAction(() => {
+        if (!isActuallyPlaying()) resumePlayback();
+      }));
       for (const action of ["pause", "stop"]) {
-        register(action, stop);
+        register(action, () => runMediaAction(() => {
+          if (isActuallyPlaying()) stop();
+          else resumePlayback();
+        }));
       }
       // Some Beats/Android keyboards report a toggle as a microphone or hangup
       // action rather than the standard play/pause pair. Keep that compatibility,
-      // with the same short debounce as the in-page toggle button.
+      // with the same short debounce as the other media-session actions.
       for (const action of ["hangup", "togglemicrophone"]) {
-        register(action, togglePlayback);
+        register(action, () => runMediaAction(togglePlayback));
       }
       register("nexttrack", () => stepStation(1));
       register("previoustrack", () => stepStation(-1));

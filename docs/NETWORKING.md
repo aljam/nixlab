@@ -144,6 +144,7 @@ These ports are reachable by sources other than the proxy or a single named peer
 | Port | Host | Service | Reachable from | Why it exists | Assessment |
 |---|---|---|---|---|---|
 | 22/tcp | all servers, desktops | SSH | `192.168.1.0/24` and `100.64.0.0/10` (desktops: also `tailscale0`) | Management | Key-only, `PermitRootLogin = "no"`, `AllowGroups` limited, fail2ban, source-restricted firewall rule. See [Risk register](#risk-register) |
+| 22000/tcp+udp, 21027/udp | `navi`, `oryx`, `r730xd` | Syncthing | `networking.sshAllowedSources` | File sync | GUI stays on loopback. [`syncthing.md`](syncthing.md) |
 | 6881/tcp, 6881/udp | `r730xd` | qBittorrent | Any source | Peer connectivity for torrents | Intentional. Asserted in `servarr.nix`. Whether pfSense forwards this port from WAN is not in the repository |
 | 50100-50200/udp | `r730xd` | LiveKit media | Any source | WebRTC media | Needed for calls. `use_external_ip = true` |
 | 7881/tcp | `r730xd` | LiveKit ICE/TCP | Published by Podman on all addresses; no NixOS rule | WebRTC TCP fallback | Open question: see [Container ports](#container-ports) |

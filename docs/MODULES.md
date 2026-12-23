@@ -31,7 +31,7 @@ Three patterns coexist. Check which one a module uses before assuming that impor
 
 | Pattern | Meaning | Examples |
 |---|---|---|
-| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-fabric`, `recyclarr`, `power-profiles`, `backup-assurance`, `opendeck`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
+| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-fabric`, `recyclarr`, `power-profiles`, `backup-assurance`, `opendeck`, `syncthing`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
 | Imported means enabled | No enable option. Importing the file turns the service on | `grafana`, `matrix-synapse`, `matrix-rtc`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `sanoid`, `zfs-base`, `nvidia-headless`, `ssh`, `audit-logging`, `automatic-updates`, `boot`, `nix-cache`, `sops`, `security-policy`, `systemd-hardening`, `node-exporter`, `reverse-proxy-backends` |
 | Mixed | Always applies a baseline and gates extras behind options | `libvirt`: `virtualisation.libvirtd` with swtpm is always on; `gui.enable`, `remoteManagement.enable` and `adminUsers` are optional |
 
@@ -118,6 +118,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `radio.nix`, `radio-visualizer.nix` | Icecast and Liquidsoap; visualizer page. See [`radio/`](radio/) |
 | `static-site.nix` | Static content for `derezzed.info` |
 | `minecraft-fabric.nix` | Fabric server (option-gated). Imported by r730xd. [`minecraft-fabric.md`](minecraft-fabric.md) |
+| `syncthing.nix` | Option-gated Syncthing. GUI on loopback; sync ports restricted to `networking.sshAllowedSources`. Enabled on `r730xd` as the hub. [`syncthing.md`](syncthing.md) |
 | `grafana/` | Grafana with provisioned dashboards and alerting |
 | `media-storage.nix` | Declares the `media` group only. Imported by `servarr.nix` and `radio.nix` |
 
@@ -135,6 +136,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 | `nas-mount.nix` | `/mnt/share` CIFS mount with the `nas-credentials` secret |
 | `baloo-portal-compat.nix` | Desktop entry compatibility for Baloo. Added through `desktopModules` |
 | `backup-assurance.nix`, `tailscale-health.nix`, `restic-backup.nix` | Enabled on desktops; see [Observability](#observability-modules) and [Storage and backup](#storage-and-backup) |
+| `syncthing.nix` | Enabled on desktops as `aljam`. [`syncthing.md`](syncthing.md) |
 
 ### Monitoring and other features
 
@@ -216,7 +218,7 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 |---|---|---|---|
 | Local snapshots | `sanoid.nix` | ZFS datasets `mediapool/media` and `mediapool/root`, every 15 minutes: 24 hourly, 7 daily, 4 weekly, 3 monthly | r730, r730xd (see [r730](hosts/r730.md#storage) for the dataset mismatch) |
 | Scrub | `zfs-base.nix` | Sunday 02:00 | r730, r730xd |
-| File backups | `restic-backup.nix` | Per job paths | r730xd (four jobs), r820 (PostgreSQL), navi and oryx (`home-directories`) |
+| File backups | `restic-backup.nix` | Per job paths | r730xd (PeerTube, Matrix, Vaultwarden, Minecraft, Immich, Syncthing), r820 (PostgreSQL), navi and oryx (`home-directories`) |
 | Backup assurance | `backup-assurance.nix` | Metrics for backup, verification and restore-test age | Enabled on navi and oryx in `hosts/<host>/gaming.nix`. The Restic alerts on r730xd come from the Prometheus rules, not from this module |
 | Off-host replication | `restic-replication.nix` | Would copy repositories off-host | Not enabled anywhere. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired its scripts and timer delays (defaults `15m` and `30m` instead of the invalid `*min`) and kept it disabled |
 | Disk health | `disk-health.nix` | SMART and ZFS pool state | r730, r730xd, r820. SMART devices are auto-discovered (`autoDiscover = true`) |

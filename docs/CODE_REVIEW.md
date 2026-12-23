@@ -267,3 +267,46 @@ TLS alert rules in place for a later, verified enablement. There is no
 `users/aljam/modules/desktop/hyprland.nix` only binds brightness keys; it
 does not install the package. Keep the desktop role as the owner and drop
 the Hyprland module copies.
+
+## Syncthing review (2026-12-23)
+
+Scope: add Syncthing on `navi`, `oryx`, and `r730xd`. PeerTube, Vaultwarden,
+Matrix, and the sticker picker stay unchanged. Security CI jobs stay unchanged.
+
+Findings that shape the patch:
+
+- Feature modules that are optional use `modules.features.<name>.enable` and
+  `lib.mkIf`. Importing without enabling must stay a no-op.
+- Desktops use the iptables firewall. `networking.firewall.extraInputRules` is
+  ignored there, and `tests/nftables-input-rules.nix` fails a desktop that sets
+  it. Source-restricted ports on desktops belong in `extraCommands`, matching
+  `ssh.nix` and Sunshine in `gaming.nix`. Servers use nftables `extraInputRules`.
+- SSH and Sunshine already allow only `networking.sshAllowedSources`
+  (`192.168.1.0/24` and `100.64.0.0/10`). Syncthing should reuse that list
+  instead of hard-coding addresses. `openDefaultPorts` would open 22000 and
+  21027 to every source, so it stays off.
+- The GUI default is already `127.0.0.1:8384`. Port 8384 must stay out of
+  `allowedTCPPorts` and `proxyBackendPorts`. Fleet SSH sets
+  `AllowTcpForwarding = false`, so a classic `ssh -L` tunnel to the `r730xd`
+  GUI does not work unless that policy changes. Pairing on the hub can use
+  `syncthing device-id` and `syncthing cli` over SSH. Kanidm forward-auth is
+  possible later; it needs a public hostname and HAProxy work outside this
+  repository, so this change keeps the GUI on loopback.
+- Tailscale runs only on the desktops. `r730xd` reaches the tailnet through
+  the pfSense subnet router. Global discovery, relays, and NAT-PMP stay off;
+  local discovery stays on. Device addresses then need to be static
+  (`tcp://…:22000`) over LAN or Tailscale.
+- Desktop `lanIp` values sit on `networking.subnets.nas`, which the docs
+  describe as isolated from `192.168.1.0/24`. The firewall rule follows the
+  SSH source list as requested. Direct desktop-to-desktop sync on the NAS
+  subnet is an open question; Tailscale is the documented path.
+- `overrideDevices` and `overrideFolders` default to true in NixOS and would
+  delete GUI-added peers on restart. Keep both false until device IDs are
+  recorded, and leave them as module options for later declarative pairing.
+- Desktop Syncthing as `aljam` with `dataDir = "/home/aljam"` is already
+  covered by the existing `/home` Restic job. `r730xd` should store hub data
+  under `/mnt/media/syncthing` (same dataset convention as Immich) and add
+  that path to `restic-backup`.
+- Do not add `syncthing.service` to `roles.security.systemdHardenedServices`.
+  The NixOS unit already sandboxes the daemon; the shared baseline sets
+  `ProtectHome`, which would hide `/home/aljam` on the desktops.

@@ -34,6 +34,8 @@ Key fact: every Restic repository is on the host it protects. Nothing is copied 
 | `r730xd` | `matrix-media` | `/var/lib/matrix-synapse` | 02:30, up to 15 minutes late | |
 | `r730xd` | `vaultwarden-data` | `/var/lib/vaultwarden` | 02:30, up to 15 minutes late | Password vault data |
 | `r730xd` | `minecraft-data` | `/var/lib/minecraft` | 02:30, up to 15 minutes late | |
+| `r730xd` | `immich` | `/mnt/media/immich` | 03:00, up to 15 minutes late | Thumbnails and encoded video excluded |
+| `r730xd` | `syncthing` | `/mnt/media/syncthing` | 03:15, up to 15 minutes late | Hub folder data and Syncthing keys |
 | `r820` | `postgresql` | `pg_dump --format=custom` of every database in `ensureDatabases`, written to `/var/lib/restic-backup/postgresql/<db>.dump`, then backed up | 03:30 daily (module default), up to 15 minutes late | Includes the Matrix and PeerTube databases ([`hosts/r820.md`](hosts/r820.md#backups)) |
 | `r820` | `forgejo` | `/var/lib/forgejo/dump`, a nightly `forgejo dump` (01:30) of the GitHub mirror's database and repositories, kept three days on disk | 02:15 daily, up to 10 minutes late | Own repository `/var/lib/restic-backup/forgejo-repo` ([runbook](runbooks/forgejo.md)) |
 | `r820` | `kanidm` | `/var/lib/kanidm/backups`, Kanidm's own online backup (06:00 UTC, seven kept) | 02:45 daily, up to 10 minutes late | Own repository `/var/lib/restic-backup/kanidm-repo` ([runbook](runbooks/sso.md)) |

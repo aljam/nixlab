@@ -71,6 +71,7 @@ in
     ../../modules/features/searxng.nix
     ../../modules/features/immich.nix
     ../../modules/features/paperless.nix
+    ../../modules/features/syncthing.nix
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
@@ -103,6 +104,12 @@ in
   modules.features.searxng.enable = true;
   modules.features.immich.enable = true;
   modules.features.paperless.enable = true;
+
+  # Always-on sync hub. Data lives on mediapool/media next to Immich.
+  modules.features.syncthing = {
+    enable = true;
+    dataDir = "/mnt/media/syncthing";
+  };
 
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {
     "/_matrix/media/r0/download/stickers.derezzed.info/" = {
@@ -178,6 +185,9 @@ in
     jobs.paperless = {
       repository = "/var/lib/restic-backup/repo";
       paths = [ "/mnt/media/paperless" ];
+    jobs.syncthing = {
+      repository = "/var/lib/restic-backup/repo";
+      paths = [ "/mnt/media/syncthing" ];
       schedule = "*-*-* 03:15:00";
       randomizedDelay = "15m";
     };

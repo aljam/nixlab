@@ -42,9 +42,9 @@ in
         mobileOverrideEnabled = true;
         mobileRedirectUri = "https://photos.${config.networking.myDomain}/api/oauth/mobile-redirect";
       };
-      # Password login stays on (the default) so the first admin can sign in
-      # and link the account to Kanidm.
-      settings.passwordLogin.enabled = true;
+      # Kanidm OIDC is the public login. Password login stays off now that the
+      # first admin is bootstrapped. Confirm Immich mobile OIDC before merge.
+      settings.passwordLogin.enabled = false;
       # Built-in daily database dumps (Immich defaults: 02:00, keep 14) land in
       # ${mediaLocation}/backups, so restic backs up a consistent dump.
       settings.backup.database = {

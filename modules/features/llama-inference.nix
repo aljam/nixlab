@@ -36,6 +36,7 @@
   config,
   lib,
   pkgs,
+  mkSecret,
   ...
 }@args:
 
@@ -193,14 +194,15 @@ in
 
     users.groups.${user} = { };
 
-    sops.secrets.llama_api_key = lib.mkIf (cfg.apiKeyFile != null) {
+    sops.secrets.llama_api_key = lib.mkIf (cfg.apiKeyFile != null) (mkSecret {
+      name = "llama_api_key";
       sopsFile = ../../secrets/common.yaml;
       format = "yaml";
       path = cfg.apiKeyFile;
       owner = user;
       group = user;
       restartUnits = [ "${unit}.service" ];
-    };
+    });
 
     roles.security.systemdHardenedServices = [ unit ];
 

@@ -50,9 +50,6 @@
     roles.security.sopsAllowedRootSecrets = [
       "nas-credentials"
       "livekit-jwt-env"
-      "icecast_admin_password"
-      "icecast_relay_password"
-      "icecast_source_password"
     ];
 
     # `aljam_password` configures the interactive user account through

@@ -64,7 +64,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | Rank | ID | Gap | Impact | Likelihood | Effort | Pending PR |
 |---|---|---|---|---|---|---|
 | 27 | [KG-11](#kg-11-restartunits-names-that-may-not-match-actual-units) | `restartUnits` names may not match real units | Low | Unverified | S | none |
-| 28 | [KG-35](#kg-35-allow-listed-root-secrets-without-declarations) | Allow-listed root secrets without declarations | Low | Certain | S | none open. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed the mail entries |
+| 28 | [KG-35](#kg-35-allow-listed-root-secrets-without-declarations) | Resolved: unused Icecast root-secret allow-list entries were removed | Low | Certain | S | none |
 | 29 | [KG-21](#kg-21-private-addresses-in-documentation) | Private addresses in documentation | Low | Certain | S | none |
 | 30 | [KG-39](#kg-39-hyprland-idle-lock-is-not-enabled) | Resolved: `hypridle` and `hyprlock` are enabled in the desktop Hyprland module | Low | Certain | S | none |
 | 31 | [KG-13](#kg-13-sops-policy-is-defined-in-three-places) | SOPS policy lives in three places | Low | Certain | M | none |
@@ -307,9 +307,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-35 Allow-listed root secrets without declarations
 
-- Evidence: `roles.security.sopsAllowedRootSecrets` in `modules/roles/common.nix` includes `icecast_relay_password`, which no module declares; `icecast_admin_password` and `icecast_source_password`, which `radio.nix` declares with the non-root owner `icecast` ([Root-owned secrets](SECRETS.md#root-owned-secrets)). Merged [#933](https://github.com/aljam/nixlab/pull/933) already removed the mail entries `smtp_relay_password` and `mail_password_aljam` together with the unused `mail-node.nix`.
-- Impact: an allow-list entry for a secret that does not exist is a latent permission for a future root-owned secret.
-- Recommendation: remove allow-list entries with no declaration.
+- Status: resolved by removing the unused Icecast allow-list entries. Kept so that links to this identifier still work.
+- Former evidence: `roles.security.sopsAllowedRootSecrets` in `modules/roles/common.nix` included `icecast_relay_password`, which no module declares; `icecast_admin_password` and `icecast_source_password`, which `radio.nix` declares with the non-root owner `icecast` ([Root-owned secrets](SECRETS.md#root-owned-secrets)). Merged [#933](https://github.com/aljam/nixlab/pull/933) already removed the mail entries `smtp_relay_password` and `mail_password_aljam` together with the unused `mail-node.nix`.
+- Now: the allow-list contains only `nas-credentials` and `livekit-jwt-env`.
 
 ### KG-36 Blackbox probes accept only HTTP 200
 

@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ ... }:
 
 {
   imports = [
@@ -18,7 +18,8 @@
 
   modules.features.homepage.enable = true;
 
-  # Media user and group
+  # Media user. The `media` group comes from media-storage.nix, imported by
+  # Servarr and radio.
   users.users.media = {
     description = "Media services user";
     group = "media";
@@ -28,8 +29,7 @@
   };
 
   servarr.enable = true;
-
-  users.groups.media = { };
+  modules.features.recyclarr.enable = true;
 
   systemd.tmpfiles.rules = [
     # setgid so new files inherit `media`

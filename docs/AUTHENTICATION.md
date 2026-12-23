@@ -24,6 +24,8 @@ The Port column is the backend port on `r730xd` that the gateway forwards to (`n
 | `rtc.derezzed.info` | Matrix RTC | 443 | JWT | Administrative API not public | N/A | N/A | JWT | 2026-11-01 |
 | `peertube.derezzed.info` | PeerTube | 9000 | Local accounts | Dedicated administrator account | Disabled | Not supported | None | 2026-11-01 |
 | `radio.derezzed.info` | Radio | 8000 | None | Administrative interface not public | N/A | N/A | None | 2026-11-01 |
+| `photos.derezzed.info` | Immich | 2283 (through nginx on 80) | Kanidm OIDC | Dedicated administrator account | Disabled | Kanidm MFA | Session / API keys | 2026-12-23 |
+| `search.derezzed.info` | SearXNG | 8099 (through nginx on 80) | None | Not public | N/A | N/A | None | 2026-12-23 |
 
 ## Rules
 

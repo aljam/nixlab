@@ -112,6 +112,34 @@
       "expected_status": [200, 302],
       "require_hsts": true,
       "min_tls_version": "1.2"
+    },
+    {
+      "name": "photos",
+      "url": "https://photos.derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
+      "name": "search",
+      "url": "https://search.derezzed.info",
+      "expected_status": [200, 429],
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
+      "name": "auth",
+      "url": "https://auth.derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
+      "name": "git",
+      "url": "https://git.derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
     }
   ]
 }

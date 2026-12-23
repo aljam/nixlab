@@ -99,6 +99,9 @@ in
     # already reaches (proxyBackendPorts already lists 80).
     # nginx adds the recommended proxy headers: X-Forwarded-For gets the
     # HAProxy address appended, X-Forwarded-Proto is http.
+    # Keep Cookie forwarding: SearXNG stores preferences in cookies. The
+    # oauth2-proxy cookie is Domain=derezzed.info and HttpOnly, so this public
+    # vhost cannot read it from JavaScript.
     services.nginx.virtualHosts."search.${config.networking.myDomain}".locations."/".proxyPass =
       "http://127.0.0.1:${toString port}";
   };

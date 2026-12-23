@@ -18,6 +18,7 @@
       lazygit
       gh
       google-cloud-sdk
+      openssl
       delta
 
       tree

@@ -132,6 +132,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 | `secure-boot.nix` | Option `modules.features.secureBoot.enable` replaces GRUB with Lanzaboote (signed unified kernel images, keys in `/var/lib/sbctl`) and adds `sbctl`. On for both desktops. Procedure and recovery: [`runbooks/secure-boot.md`](runbooks/secure-boot.md) |
 | `power-profiles.nix` | Option `modules.features.power-profiles.enable` turns on `power-profiles-daemon` and its desktop integration; asserts that TLP is off |
 | `developer-tools`, `networking-tools`, `yubikey`, `opencode-secret` | Dev tools, network tools, YubiKey tooling, OpenCode secrets ([navi](hosts/navi.md#secrets)) |
+| `usbguard.nix` | Option `modules.features.usbguard.enable`. USBGuard on `oryx` only: present devices allowed, later inserts blocked. Usage: [`USBGUARD.md`](USBGUARD.md) |
 | `nas-mount.nix` | `/mnt/share` CIFS mount with the `nas-credentials` secret |
 | `baloo-portal-compat.nix` | Desktop entry compatibility for Baloo. Added through `desktopModules` |
 | `backup-assurance.nix`, `tailscale-health.nix`, `restic-backup.nix` | Enabled on desktops; see [Observability](#observability-modules) and [Storage and backup](#storage-and-backup) |

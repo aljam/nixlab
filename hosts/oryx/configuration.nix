@@ -9,6 +9,7 @@
     ./gaming.nix
     ../../modules/roles/desktop-node.nix
     ../../modules/hardware/system76-laptop.nix
+    ../../modules/features/usbguard.nix
     ../../users/aljam/modules/features/deploy-keychain.nix
   ];
 
@@ -21,4 +22,8 @@
   # Replaces GRUB. System76 Open Firmware has its own Secure Boot menu: follow
   # the Oryx section of docs/runbooks/secure-boot.md before the first rebuild.
   modules.features.secureBoot.enable = true;
+
+  # Campus laptop: block USB devices plugged in after boot. Usage and recovery:
+  # docs/USBGUARD.md
+  modules.features.usbguard.enable = true;
 }

@@ -35,6 +35,7 @@
     # Plasma 6 unlocks KWallet6 via ksecretd. Element must use the same backend.
     (element-desktop.override { commandLineArgs = "--password-store=kwallet6"; })
     mpv
+    yt-dlp
     obsidian
     librewolf
     gimp

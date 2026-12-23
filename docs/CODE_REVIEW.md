@@ -73,3 +73,81 @@ Consider documenting that `servicesBindAddress` is intended for gateway-reachabl
 - Add an architecture document describing host roles, module layering, secret rotation, and the intended test strategy.
 - When adding non-x86_64 hosts, centralize the supported-system list instead of repeating `system` throughout the flake.
 - Keep `flake.lock` updates deliberate, especially when changing the stable NixOS branch.
+
+## Radio playback review (2026-12-20)
+
+Scope: `modules/features/radio.nix`, `modules/features/radio-visualizer.nix`, and
+`modules/features/radio-visualizer.html` (the only host currently enabling the stack is
+`r730xd`). The merged stack already has unbuffered nginx proxying, content-revisioned
+artwork URLs, album metadata, and Icecast startup/listener buffers. The remaining
+failure modes were:
+
+- Toggle-based Media Session actions could resume on a duplicate pause, while async
+  play promises could overwrite a newer connection's buffering state.
+- Buffering could briefly report a paused notification, making Android controls
+  disappear or crash.
+- Asynchronous Liquidsoap metadata callbacks could overlap and mix cover, JSON, and
+  recent-history updates; artwork was also hashed after renaming the shared cover.
+
+Follow-up fix: use explicit, idempotent play/pause/stop actions with race guards,
+keep buffering active in Media Session, retain Android soft-pause compatibility,
+and serialize each station's metadata transaction while hashing the temporary cover
+before rename. Debounced hangup/microphone toggles remain for Beats compatibility.
+No secrets, host-specific settings, or deployment commands are needed.
+
+Final audit (2026-12-21):
+
+- Explicit Play could report playback while a suspended AudioContext was still
+  silent, and a pending `play()` promise could prevent progress-based recovery.
+- Equal-timestamp and queued terminal events could undo a pause or schedule a
+  reconnect during an interruption.
+- Asynchronous Liquidsoap callbacks could acquire the publication lock out of
+  order; the hash query also did not make the shared cover path immutable.
+- An automatic-resume play timeout could be suppressed by its stale-request
+  guard, and immediate context-resume failures could repeatedly rebuild the
+  graph. Timeout recovery now reconnects, and each connection rebuilds at most
+  once; sequence high-water marks are cleared on service restart.
+- Now-playing and recent history are still separate files, so a reader can
+  transiently observe different generations. That low-priority consistency
+  issue is left for a separate snapshot API change.
+
+The follow-up adds bounded play/context recovery, transition-aware event
+handling, ordered asynchronous metadata publication, and content-addressed
+artwork paths. No secrets, host-specific settings, or deployment commands are
+needed.
+
+Follow-up audit (2026-12-22):
+
+- Terminal media events can have equal, missing, or non-finite timestamps. Use
+  the corresponding media state as a fallback, reject older finite timestamps,
+  and keep transition cutoffs finite.
+- Queued `playing` events must not clear a paused interruption, and a suspended
+  replacement AudioContext must not be reported as playing.
+- Claim each metadata sequence under the per-station lock before cover and JSON
+  work, including directory setup, so a failed newer job still blocks an older
+  queued job from publishing stale metadata.
+
+Final audit findings (2026-12-22), addressed in the final patch:
+
+- Non-terminal media events with timestamps equal to the transition cutoff could
+  undo a stop or Android soft pause; timestamp-less waiting events could also
+  mark a soft-paused stream as buffering.
+- A suspended replacement AudioContext could leave the button and Media Session
+  reporting active playback even though the stream was silent.
+- Liquidsoap's `process.run` reports ordinary nonzero exits as a result rather
+  than throwing, so the publisher callback must inspect its status and code.
+
+Follow-up audit (2026-12-23):
+
+- A context that becomes running after `play()` resolves must finish the current
+  transition, including status, notification state, and any reconnect mute. A
+  healthy Android soft-pause resume must wait for a running context before
+  unmuting or reporting `Playing`.
+- Equal-cutoff non-terminal events need a narrow media-state fallback: valid
+  current events must not be discarded, while queued events after stop, pause,
+  or Android soft pause must remain ignored.
+- An event-first pause followed by `AbortError` must cancel context recovery;
+  the soft-pause retry path remains unchanged.
+- Keep the sequence high-water claim on failure. Stage now-playing and recent
+  history before renaming either, restore the previous now-playing file if the
+  second rename fails, and clean temporary files on every exit.

@@ -486,15 +486,37 @@
     // separately from the dropdown so controls work even if the dropdown is hidden.
     let stationList = [];
     let reconnectTimer;
+    let playTimeoutTimer;
+    let contextRecoveryTimer;
+    let contextRecoveryId = 0;
     let connectionId = 0;
+    // Media event timestamps share performance.now()'s time origin in current
+    // browsers. This rejects events queued before the latest src/play transition.
+    let transitionStartedAt = 0;
+    // Equal timestamps are ambiguous with reduced-precision event clocks. Allow
+    // that fallback only for a new, healthy playback transition; stop, pause,
+    // soft pause, and reconnect invalidation keep queued events out.
+    let acceptEqualAudioEvents = false;
+    // A separate request counter invalidates an older play() promise even when
+    // two resume attempts reuse the same audio element and connection.
+    let playbackRequest = 0;
+    // A play() can resolve before the AudioContext becomes audible. Remember the
+    // exact request so a later context statechange can finish only that request.
+    let contextTransitionPending = null;
+    let connectedStation = "";
     let buffering = false;
+    // connect() owns src/play transitions. Element events from that transition
+    // must not be mistaken for an OS pause or a new play intent.
+    let connecting = false;
     let metadataGeneration = 0;
+    let metadataRequest = 0;
 
     const RETRY_MS = 2000; // first delay before reconnecting a dead stream
     const RETRY_MAX_MS = 30000; // cap for the doubling retry delay
     let retryMs = RETRY_MS;
     const STALL_MS = 10000; // no playback progress for this long means a dead connection
     const RESUME_TIMEOUT_MS = 1000; // do not let a hung resume block playback
+    const PLAY_TIMEOUT_MS = 5000; // a pending play() must not block recovery forever
 
     // What the listener asked for. All recovery keys off this, never off audio.paused:
     // the browser sets paused=true by itself when a stream ends or errors.
@@ -519,6 +541,9 @@
     let softPaused = false;
     let softPauseTimer;
     let gainNode;
+    // A resume from Android soft pause may need a new connection. Keep that
+    // replacement muted until it is actually playing.
+    let reconnectMuted = false;
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -556,8 +581,8 @@
     }
 
     // Name the station and track for OS media controls: KDE Connect reads this through
-    // MPRIS, and a phone passes it to a Bluetooth car stereo. Keep the content-revision
-    // query on artwork URLs: it is stable within a track and changes when the cover does.
+    // MPRIS, and a phone passes it to a Bluetooth car stereo. Artwork URLs contain
+    // the content hash, so a changed cover cannot reuse an old media-session URL.
     let mediaKey = "";
     let currentTrack = {};
 
@@ -639,14 +664,219 @@
     }
 
     function isActuallyPlaying() {
-      return wantPlaying && !softPaused && !audio.paused && !audio.ended && !audio.error;
+      // Buffering is still an active playback request. Keeping it in this state
+      // gives the button and Media Session a Pause action instead of dropping the
+      // notification while the stream is loading. A paused element with
+      // wantPlaying set is an interruption, not an active playback request. An
+      // unpaused element is not audible while its AudioContext is suspended.
+      const contextRunning = audioContext?.state === "running";
+      const audible = !audio.paused && !audio.ended && !audio.error;
+      return wantPlaying && !softPaused &&
+        (buffering || (contextRunning && audible));
+    }
+
+    // Replaying is safe only for a paused, healthy connection to the selected
+    // station. Buffering, errors, and station changes must go back to the live edge.
+    function canReplayStream(wasSoftPaused = false) {
+      return !wasSoftPaused && !softPaused && !connecting && !buffering &&
+        audio.paused && !audio.error && !audio.ended &&
+        connectedStation === currentStation && audio.src &&
+        performance.now() - pausedAt <= STALE_MS;
     }
 
     function updatePlayButton() {
       const playing = isActuallyPlaying();
       playButton.classList.toggle("playing", playing);
       playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
-      setMediaPlaybackState(playing ? "playing" : "paused");
+
+      // Android can drop the notification when playbackState becomes paused.
+      // Keep it active while loading or while Android's muted soft-pause keeps
+      // the element alive; a real interruption still reports paused. As above,
+      // an unpaused element is not active through a suspended context.
+      const contextRunning = audioContext?.state === "running";
+      const audible = !audio.paused && !audio.ended && !audio.error;
+      const active = (wantPlaying || softPaused) &&
+        (buffering || (audible && (softPaused || contextRunning)));
+      setMediaPlaybackState(active ? "playing" : "paused");
+    }
+
+    function markContextTransitionPending() {
+      contextTransitionPending = { connectionId, playbackRequest };
+    }
+
+    function clearContextTransitionPending() {
+      contextTransitionPending = null;
+    }
+
+    // Complete a deferred transition only for the same healthy request. The
+    // hasPlayed fallback also repairs status after an externally suspended
+    // context resumes, without disturbing a buffering or soft-paused stream.
+    function recoverContextTransition() {
+      if (audioContext?.state !== "running" || connecting || buffering ||
+          audio.paused || audio.ended || audio.error || connectedStation !== currentStation ||
+          (!wantPlaying && !softPaused)) return;
+      const pending = contextTransitionPending;
+      if (pending) {
+        if (pending.connectionId !== connectionId || pending.playbackRequest !== playbackRequest) return;
+      } else if (!hasPlayed || !wantPlaying || softPaused ||
+                 status.textContent !== "Interrupted; press play to resume") {
+        return;
+      }
+      // A pending play/context transition has just started playback. An
+      // externally suspended context may already have been advancing; repairing
+      // its UI must not make a stalled stream look fresh.
+      finishPlaybackTransition(Boolean(pending));
+    }
+
+    function finishPlaybackTransition(recordProgress = true) {
+      connecting = false;
+      buffering = false;
+      const healthy = !audio.paused && !audio.ended && !audio.error;
+      if (!healthy) {
+        clearContextTransitionPending();
+        if (wantPlaying || softPaused) status.textContent = "Interrupted; press play to resume";
+        updatePlayButton();
+        return;
+      }
+      // A resolved play() promise does not make a suspended AudioContext audible.
+      // Leave an actionable state while the bounded context recovery runs; a
+      // replacement context is allowed only one automatic rebuild.
+      if (audioContext && audioContext.state !== "running") {
+        if (wantPlaying || softPaused) {
+          markContextTransitionPending();
+          status.textContent = "Interrupted; press play to resume";
+        }
+        updatePlayButton();
+        return;
+      }
+      clearContextTransitionPending();
+      acceptEqualAudioEvents = true;
+      // play() resolving means playback has started even if the queued playing
+      // event was already dispatched. Record that progress for soft-pause health.
+      // Context-only recovery must preserve the existing progress timestamp.
+      if (recordProgress) {
+        lastTime = audio.currentTime;
+        lastProgressAt = performance.now();
+      }
+      hasPlayed = true;
+      retryMs = RETRY_MS;
+      if (wantPlaying && !softPaused) status.textContent = "Playing";
+      if (reconnectMuted && !softPaused) {
+        reconnectMuted = false;
+        if (gainNode) gainNode.gain.value = 1;
+      }
+      updatePlayButton();
+    }
+
+    function clearPlayTimeout() {
+      clearTimeout(playTimeoutTimer);
+      playTimeoutTimer = undefined;
+    }
+
+    function cancelContextRecovery() {
+      contextRecoveryId += 1;
+      clearTimeout(contextRecoveryTimer);
+      contextRecoveryTimer = undefined;
+    }
+
+    // Start context recovery without delaying the synchronous audio.play() call.
+    // The connection id prevents an old context from rebuilding a newer stream.
+    function resumeContext(allowRebuild = true) {
+      if (!audioContext) setupGraph();
+      cancelContextRecovery();
+      const context = audioContext;
+      if (context.state === "running") {
+        recoverContextTransition();
+        updatePlayButton();
+        return;
+      }
+
+      const recovery = contextRecoveryId;
+      const id = connectionId;
+      let timer;
+      let finished = false;
+      const finish = () => {
+        if (finished || recovery !== contextRecoveryId) return;
+        finished = true;
+        clearTimeout(timer);
+        if (contextRecoveryTimer === timer) contextRecoveryTimer = undefined;
+        if (context !== audioContext || id !== connectionId ||
+            (!wantPlaying && !softPaused)) return;
+        if (context.state === "running") {
+          recoverContextTransition();
+          updatePlayButton();
+          return;
+        }
+        // Replace a dead graph once. The replacement connection must not
+        // recursively rebuild if its new context also cannot resume; a later
+        // explicit Play can retry context recovery.
+        if (!allowRebuild) return;
+        rebuildGraph();
+        connect(false);
+      };
+
+      let resume;
+      try {
+        resume = context.resume();
+      } catch {
+        // Do not recursively rebuild in the middle of connect().
+        Promise.resolve().then(finish);
+        return;
+      }
+      timer = setTimeout(finish, RESUME_TIMEOUT_MS);
+      contextRecoveryTimer = timer;
+      Promise.resolve(resume).then(finish, finish);
+    }
+
+    // Keep one bounded timer for the current play request. The underlying promise
+    // cannot be cancelled, but its late settlement is ignored after invalidation.
+    function playAudio(onSuccess, onError, onTimeout) {
+      clearTimeout(playTimeoutTimer);
+      const id = connectionId;
+      const request = ++playbackRequest;
+      let timer;
+      let settled = false;
+      const clear = () => {
+        settled = true;
+        clearTimeout(timer);
+        if (playTimeoutTimer === timer) playTimeoutTimer = undefined;
+      };
+
+      let promise;
+      try {
+        // This must remain synchronous with the user gesture on Android.
+        promise = audio.play();
+      } catch (error) {
+        onError(error);
+        return request;
+      }
+
+      timer = setTimeout(() => {
+        if (settled || id !== connectionId || request !== playbackRequest) return;
+        settled = true;
+        if (playTimeoutTimer === timer) playTimeoutTimer = undefined;
+        transitionStartedAt = performance.now();
+        connectionId += 1;
+        playbackRequest += 1;
+        onTimeout();
+      }, PLAY_TIMEOUT_MS);
+      playTimeoutTimer = timer;
+
+      Promise.resolve(promise).then(
+        () => {
+          if (settled) return;
+          clear();
+          if (id !== connectionId || request !== playbackRequest) return;
+          onSuccess();
+        },
+        (error) => {
+          if (settled) return;
+          clear();
+          if (id !== connectionId || request !== playbackRequest) return;
+          onError(error);
+        }
+      );
+      return request;
     }
 
     function streamUrl() {
@@ -656,45 +886,99 @@
     }
 
     // A live stream cannot be resumed, only reconnected at the live edge.
-    function connect() {
-      const id = ++connectionId;
+    function connect(allowContextRebuild = true) {
+      if (!wantPlaying && !softPaused) return;
+
+      acceptEqualAudioEvents = true;
+      clearContextTransitionPending();
+      clearPlayTimeout();
+      transitionStartedAt = performance.now();
+      connectionId += 1;
+      playbackRequest += 1;
+      connectedStation = currentStation;
+      // A reconnect started from Android soft pause stays muted until the new
+      // connection is healthy. A normal start/resume explicitly unmutes it here.
+      if (gainNode) gainNode.gain.value = (softPaused || reconnectMuted) ? 0 : 1;
+      connecting = true;
       clearTimeout(reconnectTimer);
       lastTime = 0;
       lastProgressAt = performance.now();
-      buffering = wantPlaying && !softPaused;
+      buffering = true;
       // Chrome can otherwise drop or crash the notification while it is loading.
       // Keep the user's intended state visible until playing/pause resolves it.
-      if (buffering) setMediaPlaybackState("playing");
+      updatePlayButton();
 
+      // Resume in parallel with play(); a suspended context must not delay the
+      // user-gesture play call or leave a silent stream looking healthy.
+      resumeContext(allowContextRebuild);
       audio.src = streamUrl();
-      audio.play().catch((error) => {
-        // Ignore a promise from a connection that has already been replaced.
-        if (id !== connectionId || error?.name === "AbortError") return;
-        buffering = false;
-        if (error?.name !== "NotAllowedError") return scheduleReconnect();
+      playAudio(
+        () => finishPlaybackTransition(),
+        (error) => {
+          clearContextTransitionPending();
+          connecting = false;
+          buffering = false;
+          if (error?.name === "AbortError" || (error?.name === "NotAllowedError" && softPaused)) {
+            // A muted reconnect may be aborted by the src change or refused
+            // without a new gesture. Retry it without changing the paused intent.
+            if (softPaused) return scheduleReconnect();
+            // An event-first pause can precede this rejection. Do not let the
+            // old context recovery rebuild a graph for an interrupted request.
+            if (error?.name === "AbortError") cancelContextRecovery();
+            if (wantPlaying && audio.paused) {
+              status.textContent = "Interrupted; press play to resume";
+            }
+            updatePlayButton();
+            return;
+          }
+          if (error?.name !== "NotAllowedError") return scheduleReconnect();
 
-        // Refused after playback had started: a phone call or other system
-        // interruption holds audio focus. Do not keep retrying, or the radio can
-        // start playing during the call.
-        if (hasPlayed && wantPlaying) {
-          status.textContent = "Interrupted; press play to resume";
+          // Refused after playback had started: a phone call or other system
+          // interruption holds audio focus. Do not keep retrying, or the radio can
+          // start playing during the call.
+          if (hasPlayed && wantPlaying) {
+            status.textContent = "Interrupted; press play to resume";
+            updatePlayButton();
+            return;
+          }
+
+          // First play was refused; retrying cannot help until the listener clicks play.
+          wantPlaying = false;
+          softPaused = false;
+          clearTimeout(softPauseTimer);
+          if (gainNode) gainNode.gain.value = 1;
           updatePlayButton();
-          return;
+          status.textContent = "Click play to start";
+        },
+        () => {
+          connecting = false;
+          buffering = false;
+          scheduleReconnect();
         }
-
-        // First play was refused; retrying cannot help until the listener clicks play.
-        wantPlaying = false;
-        softPaused = false;
-        clearTimeout(softPauseTimer);
-        if (gainNode) gainNode.gain.value = 1;
-        updatePlayButton();
-        status.textContent = "Click play to start";
-      });
+      );
     }
 
     function scheduleReconnect() {
-      if (!wantPlaying && !softPaused) return;
+      acceptEqualAudioEvents = false;
+      // Invalidate the failed connection's play promise before scheduling its
+      // replacement, so a late rejection cannot clear the new buffering state.
+      clearContextTransitionPending();
+      clearPlayTimeout();
+      cancelContextRecovery();
+      transitionStartedAt = performance.now();
+      connectionId += 1;
+      playbackRequest += 1;
+      // Keep suppressing pause events from the failed element while the retry is
+      // pending. stop() clears this when it intentionally cancels the retry.
+      connecting = wantPlaying || softPaused;
+      if (!wantPlaying && !softPaused) {
+        buffering = false;
+        updatePlayButton();
+        return;
+      }
 
+      buffering = true;
+      updatePlayButton();
       if (wantPlaying) status.textContent = "Reconnecting";
       clearTimeout(reconnectTimer);
       // Back off (2 s, 4 s, ... up to 30 s) so a failing stream is not retried every 2 s.
@@ -707,23 +991,52 @@
     // A paused element is deliberately NOT retried here: polling cannot tell an active
     // phone call from a finished one, and retrying restarted the radio mid-call.
     function checkProgress() {
+      // A pending src/play transition owns recovery. Restarting it here would
+      // invalidate its play promise and can loop while the browser is buffering.
+      if (connecting) return;
+      if (audioContext && audioContext.state !== "running") {
+        if (wantPlaying || softPaused) {
+          status.textContent = "Interrupted; press play to resume";
+          updatePlayButton();
+        }
+        return;
+      }
+
       // A soft pause is still connected. Track progress so resuming does not
       // unmute a stalled stream, but do not reconnect just because it is muted.
       if (softPaused) {
-        if (!audio.paused && audio.currentTime !== lastTime) {
+        if (audio.paused) return;
+        if (audio.currentTime !== lastTime) {
+          const wasBuffering = buffering;
           lastTime = audio.currentTime;
           lastProgressAt = performance.now();
+          buffering = false;
+          if (wasBuffering) updatePlayButton();
+        } else if (performance.now() - lastProgressAt > STALL_MS) {
+          // Do not unmute a muted but stale connection when the listener presses
+          // play. Reconnect at the live edge while remaining muted.
+          connect();
         }
         return;
       }
       if (!wantPlaying || audio.paused) return;
 
       if (audio.currentTime !== lastTime) {
+        const wasBuffering = buffering;
         lastTime = audio.currentTime;
         lastProgressAt = performance.now();
+        buffering = false;
+        if (wasBuffering) updatePlayButton();
       } else if (performance.now() - lastProgressAt > STALL_MS) {
         status.textContent = "Stalled; reconnecting";
         connect();
+      }
+
+      // A context can become running without a usable statechange callback.
+      // Progress polling is a final guarded repair path for the same healthy
+      // request; finishPlaybackTransition(false) does not refresh the stall clock.
+      if (status.textContent === "Interrupted; press play to resume") {
+        recoverContextTransition();
       }
     }
 
@@ -733,11 +1046,18 @@
     // existing paused element. If the AudioContext cannot return to running, swap in a
     // fresh element and graph and reconnect (see rebuildGraph).
     async function attemptResume() {
-      if (!wantPlaying || !audio.paused || resuming) return;
+      if (!wantPlaying || !audio.paused || resuming || connecting) return;
+      acceptEqualAudioEvents = true;
+      clearContextTransitionPending();
+      const request = connectionId;
+      const requestPlayback = playbackRequest;
       resuming = true;
+      transitionStartedAt = performance.now();
 
       try {
-        if (performance.now() - pausedAt > STALE_MS) {
+        // A stale, failed, buffering, or different-station element must not be
+        // replayed. start() performs the live-edge reconnect after context recovery.
+        if (!canReplayStream()) {
           await start();
           return;
         }
@@ -748,21 +1068,58 @@
             new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
           ]).catch(() => {});
 
+          if (request !== connectionId || requestPlayback !== playbackRequest || !wantPlaying) return;
           if (audioContext.state !== "running") {
             rebuildGraph();
-            connect();
+            connect(false);
             return;
           }
         }
 
-        await audio.play().catch((error) => {
-          if (error.name === "NotAllowedError") {
-            status.textContent = "Interrupted; press play to resume";
-            updatePlayButton();
-            return;
+        if (request !== connectionId || requestPlayback !== playbackRequest || !wantPlaying) return;
+        if (!canReplayStream()) {
+          connect();
+          return;
+        }
+
+        transitionStartedAt = performance.now();
+        connecting = true;
+        buffering = true;
+        updatePlayButton();
+        playAudio(
+          () => {
+            if (request !== connectionId || !wantPlaying) return;
+            finishPlaybackTransition();
+          },
+          (error) => {
+            if (request !== connectionId) return;
+            clearContextTransitionPending();
+            connecting = false;
+            buffering = false;
+            if (error?.name === "AbortError") {
+              cancelContextRecovery();
+              if (wantPlaying && audio.paused) {
+                status.textContent = "Interrupted; press play to resume";
+              }
+              updatePlayButton();
+              return;
+            }
+            if (error?.name === "NotAllowedError") {
+              status.textContent = "Interrupted; press play to resume";
+              updatePlayButton();
+              return;
+            }
+            scheduleReconnect();
+          },
+          () => {
+            // playAudio() invalidates the old request before invoking this
+            // callback. Its own id/request check has already rejected stale
+            // timers, so an old-request guard here would suppress recovery.
+            connecting = false;
+            buffering = false;
+            scheduleReconnect();
           }
-          scheduleReconnect();
-        });
+        );
       } finally {
         resuming = false;
       }
@@ -780,16 +1137,17 @@
 
       sourceNode.connect(analyser);
       gainNode = context.createGain();
-      gainNode.gain.value = softPaused ? 0 : 1;
+      gainNode.gain.value = (softPaused || reconnectMuted) ? 0 : 1;
       analyser.connect(gainNode);
       gainNode.connect(context.destination);
 
       // Phone calls suspend (Android) or interrupt (iOS) the context. When it returns
       // to running, the interruption is over: replay the paused element then.
       context.addEventListener("statechange", () => {
-        if (context === audioContext && context.state === "running" && wantPlaying && audio.paused) {
-          attemptResume();
-        }
+        if (context !== audioContext || context.state !== "running") return;
+        recoverContextTransition();
+        updatePlayButton();
+        if (wantPlaying && audio.paused) attemptResume();
       });
 
       // A CDN or WebGL failure must not take the audio element offline.
@@ -838,7 +1196,14 @@
     function rebuildGraph() {
       const old = audio;
       const volume = old.volume;
+      acceptEqualAudioEvents = false;
+      clearContextTransitionPending();
+      clearPlayTimeout();
+      cancelContextRecovery();
       connectionId += 1;
+      playbackRequest += 1;
+      connectedStation = "";
+      connecting = false;
       buffering = false;
 
       try { sourceNode?.disconnect(); } catch {}
@@ -879,10 +1244,17 @@
       const changed = currentStation !== station;
       currentStation = station;
       if (changed) {
+        // Invalidate requests for the old station. The request counter below
+        // invalidates older polls of the new station as well.
+        metadataGeneration += 1;
         // Never let the previous station's track or artwork leak into the new
         // notification while the first metadata request is in flight.
         currentTrack = {};
         mediaKey = "";
+        setTrack("Derezzed Radio");
+        djElement.textContent = "";
+        recentList.replaceChildren();
+        recentElement.hidden = true;
       }
       const option = stationSelect.querySelector(`option[value="${CSS.escape(station)}"]`);
       if (option) stationSelect.value = station;
@@ -978,15 +1350,19 @@
       scroll.classList.add("is-scrolling");
     }
 
-    function updateNowPlaying() {
-      const { nowPlaying } = metadataUrls(currentStation);
+    function updateNowPlaying(station, generation, request) {
+      const { nowPlaying } = metadataUrls(station);
 
       fetch(nowPlaying, { cache: "no-store" })
         .then((response) => (response.ok ? response.json() : null))
         .then((metadata) => {
-          if (!metadata) return;
+          // A slow response from the previous station or an older poll must not
+          // overwrite the new station's notification, artwork, or visible track.
+          if (!metadata || typeof metadata !== "object" || Array.isArray(metadata) ||
+              generation !== metadataGeneration || request !== metadataRequest ||
+              station !== currentStation) return;
 
-          const dj = metadata.dj?.trim();
+          const dj = text(metadata.dj);
 
           updateMediaSession(metadata);
           setTrack(formatTrack(metadata) || "Derezzed Radio");
@@ -996,13 +1372,14 @@
     }
 
     // recent.json is newest-first and its first entry is the current track.
-    function updateRecent() {
-      const { recent } = metadataUrls(currentStation);
+    function updateRecent(station, generation, request) {
+      const { recent } = metadataUrls(station);
 
       fetch(recent, { cache: "no-store" })
         .then((response) => (response.ok ? response.json() : null))
         .then((entries) => {
-          if (!Array.isArray(entries)) return;
+          if (!Array.isArray(entries) || generation !== metadataGeneration ||
+              request !== metadataRequest || station !== currentStation) return;
 
           const previous = entries.slice(1).map(formatTrack).filter(Boolean);
 
@@ -1019,32 +1396,50 @@
     }
 
     function refreshMetadata() {
-      updateNowPlaying();
-      updateRecent();
+      const station = currentStation;
+      // The generation rejects responses from a previous station. The request
+      // counter also rejects an older poll of the same station that finishes late.
+      const generation = metadataGeneration;
+      const request = ++metadataRequest;
+      updateNowPlaying(station, generation, request);
+      updateRecent(station, generation, request);
     }
 
     async function start() {
       wantPlaying = true;
+      acceptEqualAudioEvents = true;
       retryMs = RETRY_MS;
+      transitionStartedAt = performance.now();
+      const request = ++connectionId;
+      playbackRequest += 1;
+      clearPlayTimeout();
+      cancelContextRecovery();
+      connecting = true;
       leaveSoftPause();
+      buffering = true;
       updatePlayButton();
       status.textContent = "Connecting";
 
       if (!audioContext) setupGraph();
 
-      // Give the context a moment to resume before connecting: connecting while it is
-      // still suspended can leave the media element stuck buffering. Never wait forever,
-      // so a hung resume after a phone call cannot block playback.
+      // Keep this recovery bounded, but yield before connecting so a pause or
+      // station change during context recovery invalidates the old request.
       await Promise.race([
         audioContext.resume(),
         new Promise((resolve) => setTimeout(resolve, RESUME_TIMEOUT_MS)),
       ]).catch(() => {});
 
-      // A context that cannot return to running would play silently: replace the
-      // element and graph so the new stream is audible.
-      if (audioContext.state !== "running") rebuildGraph();
+      if (!wantPlaying || request !== connectionId) return;
 
-      connect();
+      // A context that cannot return to running would play silently: replace the
+      // element and graph so the new stream is audible. Do not recursively rebuild
+      // if the replacement context is also unable to resume.
+      if (audioContext.state !== "running") {
+        rebuildGraph();
+        connect(false);
+      } else {
+        connect();
+      }
     }
 
     // Keeps src, metadata and handlers, so Android keeps the media session and later
@@ -1054,20 +1449,42 @@
     // browser-initiated media play/pause.
     function stop() {
       wantPlaying = false;
+      acceptEqualAudioEvents = false;
+      clearContextTransitionPending();
+      clearPlayTimeout();
+      cancelContextRecovery();
+      // Invalidate queued element events as well as play() promises. On Android
+      // soft pause the element remains unpaused, so audio.paused alone cannot
+      // identify an old internal play event.
+      transitionStartedAt = performance.now();
+      connectionId += 1;
+      playbackRequest += 1;
+      connecting = false;
+      reconnectMuted = false;
       clearTimeout(reconnectTimer);
 
       if (SOFT_PAUSE && gainNode && !audio.paused && !audio.error) {
-        softPaused = true;
         gainNode.gain.value = 0;
-        // Really pause after a while so a forgotten radio does not stream forever.
-        softPauseTimer = setTimeout(() => {
-          if (!softPaused) return;
-          softPaused = false;
-          gainNode.gain.value = 1;
-          audio.pause();
-        }, SOFT_PAUSE_MAX_MS);
+        if (!softPaused) {
+          softPaused = true;
+          clearTimeout(softPauseTimer);
+          // Really pause after a while so a forgotten radio does not stream forever.
+          // A duplicate pause keeps the existing timer instead of orphaning it.
+          softPauseTimer = setTimeout(() => {
+            if (!softPaused) return;
+            softPaused = false;
+            buffering = false;
+            gainNode.gain.value = 1;
+            audio.pause();
+            updatePlayButton();
+          }, SOFT_PAUSE_MAX_MS);
+        }
       } else {
+        softPaused = false;
+        clearTimeout(softPauseTimer);
         hasPlayed = false;
+        buffering = false;
+        if (gainNode) gainNode.gain.value = 1;
         audio.pause();
       }
 
@@ -1075,52 +1492,124 @@
       status.textContent = "Paused";
     }
 
-    // Leave a soft pause. Returns true when the element is still playing, so the
-    // stream is already at the live edge and only needs un-silencing.
+    // Leave a soft pause. Returns true only when the muted element is still
+    // advancing normally, so the stream is already at the live edge and only
+    // needs un-silencing. A buffering or stalled element must be reconnected.
     function leaveSoftPause() {
       clearTimeout(softPauseTimer);
       if (!softPaused) return false;
+      const canResume = connectedStation === currentStation && audio.src &&
+        lastProgressAt > 0 && !buffering && !connecting && !audio.paused &&
+        !audio.ended && !audio.error && performance.now() - lastProgressAt <= STALL_MS;
       softPaused = false;
-      if (gainNode) gainNode.gain.value = 1;
-      return !audio.paused && !audio.ended && !audio.error;
+      const contextRunning = !audioContext || audioContext.state === "running";
+      reconnectMuted = !canResume || !contextRunning;
+      // Do not briefly unmute a stale, buffering, or silent element while its
+      // replacement or AudioContext is recovering. The healthy-playback path
+      // unmutes only after the context is running.
+      if (gainNode) gainNode.gain.value = canResume && contextRunning ? 1 : 0;
+      return canResume;
     }
 
-    // One press of a headphone button flips playback, whichever action it sends
-    // (play, pause, stop or a call action). Presses closer than 300 ms apart are
-    // one press reported twice (e.g. a Media Session action plus a native event).
+    // A healthy soft-pause resume is already playing muted. Finish the normal
+    // transition when audible so hasPlayed, progress, and the UI stay in sync;
+    // otherwise defer it until context recovery and keep the element muted.
+    function completeSoftPauseResume() {
+      if (audioContext && audioContext.state !== "running") {
+        reconnectMuted = true;
+        if (gainNode) gainNode.gain.value = 0;
+        markContextTransitionPending();
+        status.textContent = "Interrupted; press play to resume";
+        updatePlayButton();
+        return;
+      }
+      finishPlaybackTransition();
+    }
+
+    // Toggle actions (the in-page button and devices that report a call/microphone
+    // key) flip playback. Presses closer than 300 ms apart are one press reported
+    // twice (e.g. a Media Session action plus a native event). Standard play/pause
+    // actions below are explicit and idempotent instead of toggles.
     const TOGGLE_DEBOUNCE_MS = 300;
     let lastToggleAt = -Infinity;
 
     // Resume from a button press. play() must be called before any await, or Android
     // Chrome no longer counts it as a user gesture and refuses to play.
     function resumePlayback() {
+      // Media Session play actions can be delivered more than once. Do not restart
+      // an active or still-connecting stream for a duplicate press. Still recover
+      // a suspended context before taking that early return.
+      // Duplicate Play must not restart a live element just because its context
+      // is suspended. resumeContext() owns that recovery; the audible predicate
+      // above is for the button and Media Session, not request idempotence.
+      const active = wantPlaying && !softPaused &&
+        (buffering || (!audio.paused && !audio.ended && !audio.error));
+      const wasSoftPaused = softPaused;
       wantPlaying = true;
+      acceptEqualAudioEvents = true;
       retryMs = RETRY_MS;
-
-      if (leaveSoftPause()) {
-        status.textContent = "Playing";
-        updatePlayButton();
+      if (!audioContext) setupGraph();
+      resumeContext();
+      if (active) {
+        // A duplicate Play still owns recovery when the current element is
+        // healthy but silent. Do not restart it or clear a real buffering state.
+        if (audioContext?.state !== "running" && !buffering &&
+            !audio.paused && !audio.ended && !audio.error) {
+          markContextTransitionPending();
+          status.textContent = "Interrupted; press play to resume";
+          updatePlayButton();
+        }
         return;
       }
 
-      updatePlayButton();
+      if (leaveSoftPause()) {
+        completeSoftPauseResume();
+        return;
+      }
 
-      if (!audioContext) setupGraph();
-      // A pause or a phone call can suspend the context, which would play silently.
-      if (audioContext.state !== "running") audioContext.resume().catch(() => {});
-
-      if (audio.src && performance.now() - pausedAt <= STALE_MS) {
+      const canReplay = canReplayStream(wasSoftPaused);
+      if (canReplay) {
         status.textContent = "Connecting";
-        audio.play().catch((error) => {
-          if (error.name === "NotAllowedError") {
-            status.textContent = "Interrupted; press play to resume";
-            updatePlayButton();
-          } else if (error.name !== "AbortError") {
+        transitionStartedAt = performance.now();
+        connecting = true;
+        buffering = true;
+        updatePlayButton();
+        playAudio(
+          () => {
+            if (!wantPlaying) return;
+            finishPlaybackTransition();
+          },
+          (error) => {
+            clearContextTransitionPending();
+            connecting = false;
+            buffering = false;
+            if (error?.name === "AbortError") {
+              // The element may have paused first while this request was still
+              // connecting. That event is suppressed by connecting, so the
+              // rejection must cancel the old context recovery itself.
+              cancelContextRecovery();
+              updatePlayButton();
+            } else if (!wantPlaying) {
+              updatePlayButton();
+            } else if (error?.name === "NotAllowedError") {
+              status.textContent = "Interrupted; press play to resume";
+              updatePlayButton();
+            } else {
+              scheduleReconnect();
+            }
+          },
+          () => {
+            connecting = false;
+            buffering = false;
             scheduleReconnect();
           }
-        });
+        );
       } else {
-        // Paused long enough for the stream to be stale or dropped: jump to the live edge.
+        // A soft pause with a stale/buffering stream, a paused stream that is too
+        // old, or a failed stream must all jump to the live edge. Mark the
+        // transition as buffering before updating the notification.
+        buffering = true;
+        updatePlayButton();
         connect();
       }
     }
@@ -1158,48 +1647,163 @@
       scanbeam.classList.toggle("hidden", hidden);
     });
 
+    function isCurrentAudioEvent(element, event, allowEqual = false) {
+      if (element !== audio) return false;
+      const timestamp = event.timeStamp;
+      // Missing clocks are handled by each handler's media-state guards. When a
+      // clock is available, reject older events. Equal-cutoff events are accepted
+      // only for a healthy, explicitly requested, non-soft-paused element; this
+      // preserves reduced-precision events without reviving queued stop/pause events.
+      if (timestamp == null) return true;
+      if (typeof timestamp !== "number" || !Number.isFinite(timestamp) ||
+          timestamp < transitionStartedAt) return false;
+      if (timestamp === transitionStartedAt) {
+        return allowEqual && acceptEqualAudioEvents && wantPlaying && !softPaused &&
+          !audio.paused && !audio.ended && !audio.error;
+      }
+      return true;
+    }
+
+    // Terminal events need a real ordering token when the browser provides one.
+    // A finite timestamp older than the transition is stale. Equal, missing, and
+    // non-finite timestamps need a state-checked fallback because reduced clock
+    // precision must not strand a real pause, ended, or error state.
+    function isCurrentTerminalAudioEvent(element, event, terminalState) {
+      if (element !== audio || !terminalState) return false;
+      const timestamp = event.timeStamp;
+      return typeof timestamp !== "number" || !Number.isFinite(timestamp) ||
+        timestamp >= transitionStartedAt;
+    }
+
     // Element events are bound per element because rebuildGraph replaces the element.
-    // Handlers ignore events from an element that has been replaced.
+    // Handlers ignore events from an element that has been replaced or an older src.
     function bindAudioEvents(element) {
-      element.addEventListener("playing", () => {
-        if (element !== audio) return;
-        hasPlayed = true;
-        retryMs = RETRY_MS;
-        status.textContent = "Playing";
-        updatePlayButton();
+      element.addEventListener("playing", (event) => {
+        // A queued event from an older src must not finish a newer connection.
+        // While connecting, the current play() promise performs the transition;
+        // this also prevents stale events from changing progress or status.
+        if (!isCurrentAudioEvent(element, event, true) || connecting ||
+            (!wantPlaying && !softPaused) || audio.paused || audio.ended || audio.error) return;
+        // Without a timestamp, a queued playing event cannot be ordered against
+        // stop(). Progress polling can handle a real soft-paused stream instead.
+        if (event.timeStamp == null && !acceptEqualAudioEvents && !softPaused) return;
+        if (softPaused && event.timeStamp == null) return;
+        finishPlaybackTransition();
       });
 
       // The OS started the element directly (not through our handlers) while the
-      // listener had paused: follow it.
-      element.addEventListener("play", () => {
-        if (element !== audio || wantPlaying) return;
+      // listener had paused: follow it, but do not replay a stale or wrong station.
+      element.addEventListener("play", (event) => {
+        if (!isCurrentAudioEvent(element, event, true) || connecting || wantPlaying) return;
+        // With no timestamp there is no way to order a queued element play
+        // against stop(). A paused element or Android soft pause may therefore
+        // be an old event; an explicit Media Session play remains available.
+        if (event.timeStamp == null && (softPaused || audio.paused)) return;
+        const wasSoftPaused = softPaused;
         wantPlaying = true;
+        acceptEqualAudioEvents = true;
+        retryMs = RETRY_MS;
+
+        if (wasSoftPaused) {
+          // leaveSoftPause() checks the muted stream's health and keeps a
+          // replacement muted until its play promise resolves.
+          if (!leaveSoftPause()) {
+            buffering = true;
+            updatePlayButton();
+            connect();
+            return;
+          }
+          completeSoftPauseResume();
+          return;
+        } else {
+          const stale = connectedStation !== currentStation || !audio.src ||
+            audio.error || audio.ended || performance.now() - pausedAt > STALE_MS;
+          reconnectMuted = false;
+          if (gainNode) gainNode.gain.value = 1;
+          if (stale) {
+            buffering = true;
+            updatePlayButton();
+            connect();
+            return;
+          }
+        }
         updatePlayButton();
       });
 
-      element.addEventListener("waiting", () => {
-        if (element !== audio) return;
+      element.addEventListener("waiting", (event) => {
+        if (!isCurrentAudioEvent(element, event, true) || connecting || audio.paused ||
+            (!wantPlaying && !softPaused)) return;
+        // A queued waiting event cannot be ordered against Android's soft pause.
+        // Progress polling can handle a real buffering state instead.
+        if (event.timeStamp == null && !acceptEqualAudioEvents && !softPaused) return;
+        if (softPaused && event.timeStamp == null) return;
+        buffering = true;
         status.textContent = "Buffering";
+        updatePlayButton();
       });
 
       // A pause while the listener still wants playback is normally a phone call or
       // other audio-focus interruption. Do not reconnect: wait for the page to return
       // from hidden, the context to return to running, or an explicit Play.
-      element.addEventListener("pause", () => {
-        if (element !== audio) return;
+      element.addEventListener("pause", (event) => {
+        // Changing src can pause the old stream as part of connect(). That is
+        // not a phone-call interruption and must not clear the new buffering state.
+        // A queued event can also arrive after the replacement has started;
+        // audio.paused is then false and the event is stale.
+        if (!isCurrentTerminalAudioEvent(element, event, audio.paused) ||
+            connecting || !audio.paused) return;
+        // This is a real interruption, not a src-change pause. Invalidate any
+        // pending play/resume and move the cutoff past this event so queued
+        // terminal events cannot undo it. Missing or invalid event clocks must
+        // not turn the cutoff into NaN.
+        acceptEqualAudioEvents = false;
+        const now = performance.now();
+        const timestamp = event.timeStamp;
+        transitionStartedAt = typeof timestamp === "number" && Number.isFinite(timestamp)
+          ? Math.max(now, timestamp)
+          : now;
+        clearContextTransitionPending();
+        connectionId += 1;
+        playbackRequest += 1;
+        clearPlayTimeout();
+        cancelContextRecovery();
         pausedAt = performance.now();
-        if (!wantPlaying) return;
+        buffering = false;
+
+        // If the browser pauses a soft-paused element itself, leave soft-pause mode
+        // rather than retaining a muted state for an element that is no longer alive.
+        if (softPaused) {
+          softPaused = false;
+          clearTimeout(softPauseTimer);
+          if (gainNode) gainNode.gain.value = 1;
+        }
+
+        if (!wantPlaying) {
+          updatePlayButton();
+          return;
+        }
 
         clearTimeout(reconnectTimer);
         status.textContent = "Interrupted; press play to resume";
         updatePlayButton();
       });
 
-      // Dead streams still reconnect promptly.
+      // Dead streams still reconnect promptly. Ignore events queued from a src
+      // transition; its play() promise or the replacement's events handle recovery.
       for (const type of ["ended", "error"]) {
-        element.addEventListener(type, () => {
-          if (element !== audio) return;
+        element.addEventListener(type, (event) => {
+          const terminalState = type === "ended" ? audio.ended : Boolean(audio.error);
+          if (!isCurrentTerminalAudioEvent(element, event, terminalState) || connecting ||
+              (!wantPlaying && !softPaused)) return;
           scheduleReconnect();
+          // Keep the cutoff at or beyond the accepted terminal event, even if
+          // the browser's event clock is slightly ahead of performance.now().
+          // scheduleReconnect() already supplied a finite cutoff when the event
+          // clock is missing or invalid.
+          const timestamp = event.timeStamp;
+          if (typeof timestamp === "number" && Number.isFinite(timestamp)) {
+            transitionStartedAt = Math.max(transitionStartedAt, timestamp);
+          }
         });
       }
     }
@@ -1247,16 +1851,17 @@
         } catch {}
       };
 
-      // Headphone and notification buttons use the same paths as the in-page button.
-      // Play always reconnects at the live edge: a paused live stream holds stale
-      // audio, or a connection Icecast has already dropped.
-      register("play", () => {
-        if (!isActuallyPlaying()) togglePlayback();
-      });
-      // Some headphones send pause or stop again when resuming, so while stopped
-      // these resume instead of doing nothing.
-      for (const action of ["pause", "stop", "hangup", "togglemicrophone"]) {
-        register(action, () => togglePlayback());
+      // Standard actions are explicit and idempotent: a duplicate pause must
+      // not resume the radio, and a duplicate play must not restart it.
+      register("play", resumePlayback);
+      for (const action of ["pause", "stop"]) {
+        register(action, stop);
+      }
+      // Some Beats/Android keyboards report a toggle as a microphone or hangup
+      // action rather than the standard play/pause pair. Keep that compatibility,
+      // with the same short debounce as the in-page toggle button.
+      for (const action of ["hangup", "togglemicrophone"]) {
+        register(action, togglePlayback);
       }
       register("nexttrack", () => stepStation(1));
       register("previoustrack", () => stepStation(-1));

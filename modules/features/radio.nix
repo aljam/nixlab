@@ -30,6 +30,11 @@ let
       echo "radio: no supported audio files found under ${cfg.musicDir}" >&2
       exit 1
     fi
+
+    # Sequence numbers belong to one Liquidsoap process. Do not let a restarted
+    # process inherit the previous process's high-water mark and reject its first
+    # metadata updates.
+    ${pkgs.coreutils}/bin/rm -f /run/radio/.published-sequence-*
   '';
 
   fade =
@@ -42,14 +47,17 @@ let
   # Decode and crossfade inside Liquidsoap's own buffer so a slow disk read or CPU
   # spike on one station cannot underrun the 320 kbps encoders (listeners hear
   # that as buffering). fallible = true lets mksafe still cover an empty playlist.
-  liveSource = source: "mksafe(buffer(fallible = true, buffer = 5., max = 20., replay_metadata = true, ${fade source}))";
+  liveSource =
+    source:
+    "mksafe(buffer(fallible = true, buffer = 5., max = 20., replay_metadata = true, ${fade source}))";
 
   stationOutputs = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (name: directory: ''
       ${name}Stream = ${liveSource "playlist(\"${directory}\")"}
+      ${name}Publisher = make_publisher("${name}")
       ${name}Stream.on_metadata(
-        synchronous = false,
-        fun (m) -> publish("${name}", m)
+        synchronous = true,
+        ${name}Publisher
       )
 
       output.icecast(
@@ -70,9 +78,10 @@ let
 
   defaultOutput = ''
     defaultStream = ${liveSource "playlist(\"/run/radio/all-music.m3u\")"}
+    defaultPublisher = make_publisher("default")
     defaultStream.on_metadata(
-      synchronous = false,
-      fun (m) -> publish("default", m)
+      synchronous = true,
+      defaultPublisher
     )
 
     output.icecast(
@@ -135,8 +144,44 @@ let
     set -euo pipefail
 
     station="''${RADIO_STATION:-default}"
+    sequence="''${RADIO_SEQUENCE:-0}"
+    sequence_file="/run/radio/.published-sequence-''${station}"
     cover_dir="/run/radio/covers"
-    cover_file="$cover_dir/current-''${station}.jpg"
+    legacy_cover_file="$cover_dir/current-''${station}.jpg"
+    now_file="/run/radio/now-playing-''${station}.json"
+    recent_file="/run/radio/recent-''${station}.json"
+    cover_tmp=""
+    now_tmp=""
+    recent_tmp=""
+    now_backup=""
+    recent_backup=""
+    now_had=0
+    recent_had=0
+
+    cleanup() {
+      local file
+      for file in "$cover_tmp" "$now_tmp" "$recent_tmp" "$now_backup" "$recent_backup"; do
+        if [[ -n "$file" ]]; then
+          ${pkgs.coreutils}/bin/rm -f -- "$file" || true
+        fi
+      done
+    }
+    trap cleanup EXIT
+
+    # Liquidsoap's asynchronous metadata jobs can overlap and acquire this lock
+    # out of order. Serialize the transaction and claim the sequence before any
+    # fallible work, so a failed newer job still prevents an older queued job
+    # from restoring stale metadata.
+    exec 9>"/run/radio/.publish-''${station}.lock"
+    ${pkgs.util-linux}/bin/flock -x 9
+
+    if [[ "$sequence" =~ ^[0-9]+$ ]] && (( sequence > 0 )); then
+      last_sequence=$(${pkgs.coreutils}/bin/cat "$sequence_file" 2>/dev/null || echo 0)
+      if [[ "$last_sequence" =~ ^[0-9]+$ ]] && (( sequence <= last_sequence )); then
+        exit 0
+      fi
+      printf '%s\n' "$sequence" > "$sequence_file"
+    fi
 
     ${pkgs.coreutils}/bin/mkdir -p "$cover_dir"
     ${pkgs.coreutils}/bin/chmod 0755 "$cover_dir"
@@ -176,16 +221,22 @@ let
         "$cover_tmp"
     fi
 
+    # Hash before publishing and use the resulting content-addressed filename in
+    # metadata. The stable symlink is only for legacy M3U playlist artwork; the
+    # now-playing URL never changes when the same track is published again.
+    cover_rev=$(${pkgs.coreutils}/bin/sha256sum "$cover_tmp" | ${pkgs.coreutils}/bin/cut -c1-16)
+    cover_name="cover-''${station}-''${cover_rev}.jpg"
+    cover_file="$cover_dir/$cover_name"
     ${pkgs.coreutils}/bin/chmod 0644 "$cover_tmp"
-    ${pkgs.coreutils}/bin/mv "$cover_tmp" "$cover_file"
+    ${pkgs.coreutils}/bin/mv -T -- "$cover_tmp" "$cover_file"
+    ${pkgs.coreutils}/bin/ln -sfn -- "$cover_name" "$legacy_cover_file"
 
-    # Revision the artwork by its contents, not by the one-second mtime. The
-    # browser and car media sessions can then cache an image without ever
-    # reusing an old track's URL when the cover changes.
-    cover_rev=$(${pkgs.coreutils}/bin/sha256sum "$cover_file" | ${pkgs.coreutils}/bin/cut -c1-16)
-    artwork="https://${icecastHostname}/covers/current-''${station}.jpg?v=''${cover_rev}"
+    artwork="https://${icecastHostname}/covers/$cover_name"
 
-    tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
+    # Prepare both generations before exposing either one. A failed jq or
+    # chmod therefore leaves the previously published pair untouched.
+    now_tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing.XXXXXX)
+    recent_tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
 
     ${pkgs.jq}/bin/jq -n \
       --arg artist "''${RADIO_ARTIST:-}" \
@@ -193,18 +244,46 @@ let
       --arg album "''${RADIO_ALBUM:-}" \
       --arg dj "''${RADIO_DJ:-}" \
       --arg artwork "$artwork" \
-      '{artist: $artist, title: $title, album: $album, dj: $dj, artwork: $artwork}' > "$tmp"
+      '{artist: $artist, title: $title, album: $album, dj: $dj, artwork: $artwork}' > "$now_tmp"
 
-    ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
-    ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/now-playing-''${station}.json"
+    old=$(${pkgs.coreutils}/bin/cat "$recent_file" 2>/dev/null || echo '[]')
 
-    old=$(${pkgs.coreutils}/bin/cat "/run/radio/recent-''${station}.json" 2>/dev/null || echo '[]')
-    tmp=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent.XXXXXX)
+    printf '%s' "$old" | ${pkgs.jq}/bin/jq --arg artist "''${RADIO_ARTIST:-}" --arg title "''${RADIO_TITLE:-}" '[{artist: $artist, title: $title}] as $new | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$recent_tmp"
 
-    printf '%s' "$old" | ${pkgs.jq}/bin/jq --arg artist "''${RADIO_ARTIST:-}" --arg title "''${RADIO_TITLE:-}" '[{artist: $artist, title: $title}] as $new | if (.[0] // {}) == $new[0] then . else ($new + .)[0:5] end' > "$tmp"
+    ${pkgs.coreutils}/bin/chmod 0644 "$now_tmp" "$recent_tmp"
 
-    ${pkgs.coreutils}/bin/chmod 0644 "$tmp"
-    ${pkgs.coreutils}/bin/mv "$tmp" "/run/radio/recent-''${station}.json"
+    # Keep exact backups until both renames succeed. The lock prevents another
+    # publisher from changing these files during the transaction.
+    if [[ -e "$now_file" || -L "$now_file" ]]; then
+      now_had=1
+      now_backup=$(${pkgs.coreutils}/bin/mktemp /run/radio/.now-playing-backup.XXXXXX)
+      ${pkgs.coreutils}/bin/cp -p -- "$now_file" "$now_backup"
+    fi
+    if [[ -e "$recent_file" || -L "$recent_file" ]]; then
+      recent_had=1
+      recent_backup=$(${pkgs.coreutils}/bin/mktemp /run/radio/.recent-backup.XXXXXX)
+      ${pkgs.coreutils}/bin/cp -p -- "$recent_file" "$recent_backup"
+    fi
+
+    if ! ${pkgs.coreutils}/bin/mv -T -- "$now_tmp" "$now_file"; then
+      exit 1
+    fi
+    if ! ${pkgs.coreutils}/bin/mv -T -- "$recent_tmp" "$recent_file"; then
+      # The first rename succeeded but the pair is not complete. Restore the
+      # old now-playing file (or remove a newly created one) before exiting.
+      if [[ "$now_had" -eq 1 ]]; then
+        ${pkgs.coreutils}/bin/mv -T -- "$now_backup" "$now_file" || true
+      else
+        ${pkgs.coreutils}/bin/rm -f -- "$now_file" || true
+      fi
+      exit 1
+    fi
+
+    # The backups are no longer needed after the pair is committed. The EXIT
+    # trap also removes them on every earlier failure path.
+    ${pkgs.coreutils}/bin/rm -f -- "$now_backup" "$recent_backup" || true
+    now_backup=""
+    recent_backup=""
   '';
 in
 {
@@ -287,25 +366,45 @@ in
           string.replace(pattern="[#{control_bytes}]", fun (_) -> "", s)
         end
 
-        def publish(station, m) =
-          try
-            ignore(
-              process.run(
-                env = [
-                  ("RADIO_STATION", clean(station)),
-                  ("RADIO_ARTIST", clean(m["artist"] ?? "")),
-                  ("RADIO_TITLE", clean(m["title"] ?? "")),
-                  ("RADIO_ALBUM", clean(m["album"] ?? "")),
-                  ("RADIO_DJ", clean(m["dj"] ?? "")),
-                  ("RADIO_FILENAME", clean(m["filename"] ?? ""))
-                ],
-              rwdirs = ["/run/radio"],
-              "${nowPlayingScript}"
-            )
-            )
-          catch _ do
-            log("radio: now-playing update failed")
-          end
+        # Assign the sequence in the synchronous callback, then run ffmpeg and
+        # the file transaction off the audio thread. The shell publisher rejects
+        # a late job whose sequence has already been superseded.
+        def publish(station, m, n) =
+          thread.run(
+            fast = false,
+            fun () ->
+              try
+                result = process.run(
+                  env = [
+                    ("RADIO_SEQUENCE", string.of_int(n)),
+                    ("RADIO_STATION", clean(station)),
+                    ("RADIO_ARTIST", clean(m["artist"] ?? "")),
+                    ("RADIO_TITLE", clean(m["title"] ?? "")),
+                    ("RADIO_ALBUM", clean(m["album"] ?? "")),
+                    ("RADIO_DJ", clean(m["dj"] ?? "")),
+                    ("RADIO_FILENAME", clean(m["filename"] ?? ""))
+                  ],
+                rwdirs = ["/run/radio"],
+                "${nowPlayingScript}"
+                )
+                # process.run returns nonzero exits instead of throwing them.
+                if result.status != "exit" or result.status.code != 0 then
+                  log("radio: now-playing update failed")
+                end
+              catch _ do
+                log("radio: now-playing update failed")
+              end
+          )
+        end
+
+        def make_publisher(station) =
+          sequence = ref(0)
+          fun (m) ->
+            begin
+              ref.incr(sequence)
+              n = sequence()
+              publish(station, m, n)
+            end
         end
 
         ${radioOutputs}

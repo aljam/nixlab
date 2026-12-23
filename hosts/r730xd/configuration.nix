@@ -185,6 +185,9 @@ in
     jobs.paperless = {
       repository = "/var/lib/restic-backup/repo";
       paths = [ "/mnt/media/paperless" ];
+      schedule = "*-*-* 03:30:00";
+      randomizedDelay = "15m";
+    };
     jobs.syncthing = {
       repository = "/var/lib/restic-backup/repo";
       paths = [ "/mnt/media/syncthing" ];

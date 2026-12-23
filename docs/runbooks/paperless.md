@@ -39,7 +39,7 @@ Until that ACL is in place, `docs/public-endpoints.json` will fail the edge-secu
 
 ## Backups
 
-The restic job `paperless` on r730xd backs up `/mnt/media/paperless` at 03:15. That tree includes the data directory, media, consume folder, and the exporter output under `/mnt/media/paperless/export`. Restore with the [restic restore drill](restic-restore-drill.md).
+The restic job `paperless` on r730xd backs up `/mnt/media/paperless` at 03:30. That tree includes the data directory, media, consume folder, and the exporter output under `/mnt/media/paperless/export`. Restore with the [restic restore drill](restic-restore-drill.md).
 
 ## Verify
 

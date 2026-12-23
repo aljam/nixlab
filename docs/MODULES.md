@@ -331,7 +331,7 @@ These are observations only. No change is proposed here.
 | The comment in `roles/server-core.nix` on `host-baseline` says Prometheus scrapes only servers, so desktops do not need it. [Prometheus on `r730xd`](hosts/r730xd.md) also scrapes the desktops' node exporters over Tailscale, so desktops could publish the same metrics | `modules/roles/server-core.nix`, `modules/features/prometheus-server.nix`. Observation only: it is not clear whether desktops are intentionally excluded |
 | Hard-coded addresses in module defaults | [KG-12](KNOWN-GAPS.md#kg-12-hard-coded-addresses-in-modules) |
 | Host lists duplicated in modules and CI | [Flake architecture](FLAKE.md#how-to-add-things-safely) |
-| `common.nix` allows root-owned secrets that no module declares (`icecast_relay_password`) | `roles.security.sopsAllowedRootSecrets` |
+| Resolved: `common.nix` no longer allow-lists undeclared Icecast root secrets | `roles.security.sopsAllowedRootSecrets` |
 | Two IPMI fan controllers on r730 | [r730](hosts/r730.md#hardware-control) |
 | Imported-means-enabled modules cannot be turned off per host without editing the role | See [Enablement patterns](#enablement-patterns) |
 | `recyclarr.nix` is imported and never enabled, and its body is incomplete | [KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete) |

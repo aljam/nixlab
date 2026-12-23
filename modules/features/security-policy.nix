@@ -173,6 +173,14 @@ in
     "ups-secondary-password" = "nutmon";
     "ntfy-url" = "alertmanager";
     "pfsense-root-ca-matrix" = "matrix-synapse";
+    "pfsense-root-ca-prometheus" = "prometheus";
     "radarr_api_key" = "recyclarr";
+    "immich-oidc-client-secret" = "immich";
+    "kanidm-immich-client-secret" = "kanidm";
+    "searxng-secret-key" = "searx";
+    "icecast_source_password" = "icecast";
+    "icecast_admin_password" = "icecast";
+    "restic-backup-password" = "restic-backup";
+    "aljam_password" = "aljam";
   };
 }

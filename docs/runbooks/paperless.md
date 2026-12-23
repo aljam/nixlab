@@ -19,9 +19,9 @@ sops secrets/media.yaml   # add paperless-admin-password and paperless-secret-ke
 git add secrets/media.yaml
 ```
 
-Nix reads `paperless-admin-password` as `services.paperless.passwordFile` (default superuser `admin`) and writes `paperless-secret-key` into a sops template used as `environmentFile`. Neither value belongs in the Nix store or in this repository in plaintext.
+Nix reads `paperless-admin-password` as `services.paperless.passwordFile` for superuser `aljam` (`PAPERLESS_ADMIN_USER`) and writes `paperless-secret-key` into a sops template used as `environmentFile`. Neither value belongs in the Nix store or in this repository in plaintext.
 
-Save the admin password in Vaultwarden. After Kanidm sign-in, Paperless creates a matching user from `Remote-User`. The `admin` account remains the break-glass login if you ever reach the loopback port on the host.
+Save the admin password in Vaultwarden. After Kanidm sign-in, Paperless maps `Remote-User` to that same `aljam` superuser. The password remains the break-glass login if you ever reach the loopback port on the host.
 
 ## pfSense HAProxy (not managed here)
 

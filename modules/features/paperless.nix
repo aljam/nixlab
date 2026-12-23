@@ -72,12 +72,20 @@ in
         # sso-forward-auth.nix overwrites Remote-User from oauth2-proxy.
         PAPERLESS_ENABLE_HTTP_REMOTE_USER = true;
         PAPERLESS_ENABLE_HTTP_REMOTE_USER_API = true;
+        # Kanidm username; manage_superuser makes this the passwordFile admin.
+        PAPERLESS_ADMIN_USER = "aljam";
       };
     };
 
     # /mnt/media is the mediapool/media dataset that Sanoid snapshots.
     # 0700 keeps documents private to paperless, unlike the shared media dirs.
-    systemd.tmpfiles.rules = [ "d ${dataDir} 0700 paperless paperless -" ];
+    # consume and media must exist before pre-start; export holds exporter output.
+    systemd.tmpfiles.rules = [
+      "d ${config.services.paperless.dataDir} 0700 paperless paperless -"
+      "d ${config.services.paperless.consumptionDir} 0700 paperless paperless -"
+      "d ${config.services.paperless.mediaDir} 0700 paperless paperless -"
+      "d ${config.services.paperless.exporter.directory} 0700 paperless paperless -"
+    ];
 
     assertions = [
       {

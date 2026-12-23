@@ -384,3 +384,51 @@ Findings that shape the patch:
 - Do not add `syncthing.service` to `roles.security.systemdHardenedServices`.
   The NixOS unit already sandboxes the daemon; the shared baseline sets
   `ProtectHome`, which would hide `/home/aljam` on the desktops.
+
+## Paperless tmpfiles directories (2026-12-23)
+
+Scope: `modules/features/paperless.nix` on `r730xd` after `#1319`. Deploy
+failed in `paperless-scheduler-pre-start` because
+`PAPERLESS_CONSUMPTION_DIR` (`/mnt/media/paperless/consume`) and
+`PAPERLESS_MEDIA_ROOT` (`/mnt/media/paperless/media`) did not exist.
+Security CI jobs stay unchanged.
+
+Findings before the patch:
+
+- The feature module creates only the parent `${dataDir}` with
+  `0700 paperless paperless`. Paperless still needs `consume`, `media`,
+  and, with `exporter.enable = true`, `export`.
+- NixOS `services.paperless` defaults those paths to
+  `${dataDir}/consume`, `${dataDir}/media`, and `${dataDir}/export`.
+  The upstream module also declares tmpfiles for data, media, consume,
+  and index, and a separate exporter rule. Those upstream directory
+  rules omit `0700`, so this module should own the private modes.
+- Keep the parent rule and add matching `0700` rules for the three
+  subdirectories, using `config.services.paperless.consumptionDir`,
+  `mediaDir`, and `exporter.directory` so the paths stay aligned with
+  the service options. Do not open ports, change secrets, or touch
+  other hosts.
+
+## Paperless `/api` Remote-User and superuser (2026-12-23)
+
+Scope: `modules/features/sso-forward-auth.nix` and
+`modules/features/paperless.nix` on `r730xd`. After Kanidm sign-in,
+`GET https://paperless.derezzed.info/api/ui_settings/` returned 403.
+Security CI jobs stay unchanged.
+
+Findings before the patch:
+
+- `services.oauth2-proxy.nginx` attaches `auth_request` to `location /`
+  only. The Paperless-specific `location /api` set `Remote-User` from
+  `$upstream_http_x_auth_request_preferred_username` without running
+  `auth_request`, so that variable was empty and Paperless received an
+  empty `Remote-User`.
+- Paperless does not use the *arr `X-Api-Key` bypass. Keeping
+  `name != "paperless"` on the *arr `/api` block lets Paperless `/api`
+  fall through to `location /`, which already runs Kanidm `auth_request`
+  and overwrites `Remote-User` from the preferred username.
+- `PAPERLESS_ENABLE_HTTP_REMOTE_USER` auto-provisions the Kanidm name.
+  Without `PAPERLESS_ADMIN_USER = "aljam"`, that account is a regular
+  user with no permissions, and the passwordFile superuser stays
+  `admin`. Set the Kanidm username as the Paperless superuser so
+  `manage_superuser` grants `aljam` full access.

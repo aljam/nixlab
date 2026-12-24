@@ -647,3 +647,39 @@ Fix: exclude `be_icecast_ipvANY` from `HAProxyBackendDown` with a short
 comment; switch annotations and aggregations to `proxy`; match failed
 check `state` values; point the connection-error and queue alerts at the
 metrics promex actually exports.
+
+## UPS low-battery runtime threshold (2026-12-24)
+
+Scope: lower `modules.features.ups.lowBattery.runtimeSeconds` from `600`
+to `300`, and update the matching 10-minute / 600s wording in
+`modules/features/prometheus/rules/ups-rules.yml` and
+`docs/runbooks/ups.md`. PeerTube, Vaultwarden, Matrix, the sticker
+picker, sops secrets, `servarr.nix`, and security CI jobs stay
+unchanged. No tests assert `600` or `runtimeSeconds`.
+
+### Live status
+
+`upsc` on r820 currently reports `battery.charge: 100`,
+`battery.runtime: 480`, `battery.runtime.low: 600`, `ups.status: OL LB`.
+With `ignorelb`, the driver sets `LB` whenever estimated runtime is
+below `override.battery.runtime.low`. Because `480 < 600`, NUT keeps
+`LB` set even on healthy mains. Forced shutdown still needs `OB` and
+`LB` together, but a brief power blip would then look like a low
+battery immediately and start the shutdown path.
+
+### Threshold
+
+`offDelay` is 120 s and `HOSTSYNC` is 15 s. Five minutes (300 s) still
+covers a clean shutdown of r730, r730xd, and r820, and sits below the
+current 480 s runtime estimate so `ups.status` can return to `OL`.
+Charge low stays at 30 %. The driver override is applied only on the
+primary (r820); r730 and r730xd remain secondaries and pick up the new
+threshold through FSD from r820.
+
+### Docs and alerts
+
+`UpsOnBattery` still describes the shutdown trigger in prose, so its
+"ten minutes" wording must follow the option default. The runbook
+shutdown sequence, rationale, and brief mains-pull check all cite
+`600` / 10 minutes and must match. Do not change alert expressions,
+`ignorelb`, charge percent, `offdelay`, or `ondelay`.

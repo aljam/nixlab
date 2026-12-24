@@ -8,7 +8,7 @@ groups:
           severity: warning
         annotations:
           summary: The rack UPS is running on battery
-          description: Mains power to the rack UPS has been out for a minute. If it stays out, the servers shut down cleanly once the UPS estimates less than ten minutes of runtime; check the estimate with `upsc ups@127.0.0.1 battery.runtime` on r820.
+          description: Mains power to the rack UPS has been out for a minute. If it stays out, the servers shut down cleanly once the UPS estimates less than five minutes of runtime; check the estimate with `upsc ups@127.0.0.1 battery.runtime` on r820.
           runbook_url: https://github.com/Aljam/nixlab/blob/main/docs/runbooks/ups.md
 
       - alert: UpsLowBattery

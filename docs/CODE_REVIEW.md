@@ -683,3 +683,51 @@ threshold through FSD from r820.
 shutdown sequence, rationale, and brief mains-pull check all cite
 `600` / 10 minutes and must match. Do not change alert expressions,
 `ignorelb`, charge percent, `offdelay`, or `ondelay`.
+
+## Approved KISS/DRY/security follow-up (2026-12-24)
+
+Scope: four approved audit items. PeerTube, Vaultwarden, Matrix, the
+sticker picker vhost, sops secrets, and security CI jobs stay unchanged.
+
+### Autobrr Kanidm SPN
+
+`sso-forward-auth.nix` copies oauth2-proxy
+`X-Auth-Request-Preferred-Username` into `X-Forwarded-User`. Kanidm
+sends that claim as an SPN (`aljam@auth.derezzed.info`) because the
+`oauth2_proxy` client does not set `preferShortUsername`. Autobrr
+`authTrustedUser` is still `"aljam"` and matches exactly, so a
+successful Kanidm sign-in gets 403. Set `authTrustedUser` to
+`"aljam@auth.${config.networking.myDomain}"`. No test asserts the old
+short name.
+
+### nginx port 80 bind on r730xd
+
+Immich, SearXNG, and the stickers vhost inherit NixOS nginx
+`defaultListenAddresses`, which is `0.0.0.0` on r730xd. HAProxy reaches
+port 80 at `servicesBindAddress`. Nothing on the host curls
+`127.0.0.1:80`; Blackbox probes the public HTTPS names. Set
+`services.nginx.defaultListenAddresses` to
+`[ config.networking.servicesBindAddress ]` in
+`hosts/r730xd/configuration.nix`. Leave the stickers vhost itself
+unchanged; it keeps working through the new default listen. SSO, radio,
+and the static site already set explicit listen addresses.
+
+### Steam firewall restriction
+
+`modules/features/gaming.nix` sets Steam `remotePlay`,
+`dedicatedServer`, and `localNetworkGameTransfers` `openFirewall` to
+true, which opens those ports to every source, including on the campus
+laptop. Sunshine in the same file already keeps `openFirewall = false`
+and allows only `networking.sshAllowedSources`. Turn the three Steam
+flags off and add the same source-restricted iptables rules for the
+ports nixpkgs would have opened: TCP 27015, 27036, 27037, 27040 and UDP
+10400, 10401, 27015, 27031-27036.
+
+### Monitoring systemdHardenedServices
+
+`modules/roles/common.nix` lists `grafana`, `loki`, `prometheus`, and
+`prometheus-blackbox-exporter` on every host. Loki and Prometheus
+already add themselves when enabled. Grafana does not. Drop the common
+list and add `"grafana"` in `modules/features/grafana/default.nix`.
+`prometheus-blackbox-exporter` is already listed in
+`prometheus-server.nix`.

@@ -29,8 +29,9 @@ in
         host = "127.0.0.1";
         # Forward authentication: trust the username nginx passes on, only from nginx.
         # authTrustedUser must equal the Kanidm preferred_username oauth2-proxy sends.
+        # That claim is the SPN (aljam@auth.<domain>), matching Paperless Remote-User.
         authTrustedUserHeader = "X-Forwarded-User";
-        authTrustedUser = "aljam";
+        authTrustedUser = "aljam@auth.${config.networking.myDomain}";
         authAllowedPeerCIDRs = [ "127.0.0.1/32" ];
         corsAllowedOrigins = "https://autobrr.${config.networking.myDomain}";
       };

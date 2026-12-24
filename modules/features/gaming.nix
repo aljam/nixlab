@@ -20,9 +20,9 @@
   };
   programs.steam = {
     enable = true;
-    remotePlay.openFirewall = true;
-    dedicatedServer.openFirewall = true;
-    localNetworkGameTransfers.openFirewall = true;
+    remotePlay.openFirewall = false;
+    dedicatedServer.openFirewall = false;
+    localNetworkGameTransfers.openFirewall = false;
     extraCompatPackages = with pkgs; [
       proton-ge-bin
       # TEMP: NUR pins an outdated hash for the re-uploaded 11.0-20261204 asset.
@@ -58,6 +58,9 @@
   # 48002, 48010) are not opened with openFirewall, which would open them on
   # every interface. Like SSH (ssh.nix), they accept only the LAN and
   # Tailscale sources in networking.sshAllowedSources. Desktops use iptables.
+  # Steam Remote Play, Source Dedicated Server, and LAN game transfers use
+  # the same source list: TCP 27015, 27036, 27037, 27040 and UDP 10400,
+  # 10401, 27015, 27031-27036.
   services.sunshine = {
     enable = true;
     capSysAdmin = true;
@@ -76,6 +79,8 @@
       lib.concatMapStringsSep "\n" (r: r s) [
         (rule "tcp" "47984,47989,47990,48010")
         (rule "udp" "47998:48000,48002,48010")
+        (rule "tcp" "27015,27036,27037,27040")
+        (rule "udp" "10400,10401,27015,27031:27036")
       ]
     ) sources;
 

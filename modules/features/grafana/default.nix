@@ -222,6 +222,8 @@ in
       };
     };
 
+    roles.security.systemdHardenedServices = [ "grafana" ];
+
     systemd.services.grafana.serviceConfig = {
       ReadWritePaths = [ "/var/lib/grafana" ];
     };

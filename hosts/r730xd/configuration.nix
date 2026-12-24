@@ -86,6 +86,10 @@ in
 
   networking.proxyBackendPorts = [ 80 ];
 
+  # photos, search, and stickers inherit this default. HAProxy reaches port 80
+  # at the fleet address; nothing on this host talks to nginx on 127.0.0.1:80.
+  services.nginx.defaultListenAddresses = [ config.networking.servicesBindAddress ];
+
   services.resolved.enable = true;
 
   modules.features.prometheus-server = {

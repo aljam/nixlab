@@ -127,7 +127,7 @@ Create the folders in the GUI. Suggested shares:
 | Folder | Typical path | Share with |
 |---|---|---|
 | Emulator saves and states | RetroArch saves/states under the user config or `~/.local/share` | `navi`, `oryx`, Steam Deck, hub |
-| Recomp / PC-port saves | The save directory used by Gen1Recomp or the Pokémon XD port | same |
+| Recomp / PC-port saves | The save directory used by Gen1Recomp, Gen2Recomped, or the Pokémon XD port | same |
 | School notes | A notes directory under `/home/aljam` | `navi`, `oryx`, hub. Add the Deck only if you edit notes there |
 
 On the hub, keep folder paths under `/mnt/media/syncthing`. Prefer

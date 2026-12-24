@@ -731,3 +731,61 @@ already add themselves when enabled. Grafana does not. Drop the common
 list and add `"grafana"` in `modules/features/grafana/default.nix`.
 `prometheus-blackbox-exporter` is already listed in
 `prometheus-server.nix`.
+
+## Gaming, recomp, and ROM-hacking tools (2026-12-24)
+
+Scope: update and add approved desktop packages in
+`modules/features/recomps.nix`, `modules/features/emulation.nix`, and
+`modules/features/gaming.nix`. `shipwright` and `2ship2harkinian` stay
+out. PeerTube, Vaultwarden, Matrix, the sticker picker, sops secrets,
+and security CI jobs stay unchanged. `emulation.nix` and `gaming.nix`
+are imported-means-enabled desktop-role baseline, so both `navi` and
+`oryx` receive the new nixpkgs packages. `recomps.nix` stays
+option-gated; enable Gen2Recomped next to Gen1Recomp and the Pokémon XD
+port in `desktop-node.nix`.
+
+### Recomps
+
+Pinned nixpkgs is `39b5f66b5e5b20ccd09f8bb68dfb44126068fe94`. Release
+files were fetched and hashed with `nix store prefetch-file`.
+
+- Pokémon XD PC: latest stable is `v0.9.19`. The Linux tarball still
+  unpacks to `Pokemon XD PC <version> - Linux` with `game/`,
+  `Pokemon XD Launcher.sh`, and `game/icon.png`. ELF `NEEDED` entries
+  stay within the current `autoPatchelf` library set. Bump version and
+  hash only.
+- Gen1Recomp: latest stable is `v0.4.20`. The `.love` asset is still
+  published, so keep the existing LÖVE wrapper and bump version and
+  hash.
+- Gen2Recomped: upstream is `UNDERdecoded/Gen2Recomped`. Latest stable
+  is `v0.8.81`. The release publishes `Gen2Recomped-0.8.81.love`, which
+  runs with LÖVE 11.5, matching the Gen1Recomp package. The Linux zip
+  is an AppImage and is not needed. The `.love` asks for the user's own
+  cartridge dump at runtime and ships no ROM. Package it with the same
+  option, fetchurl, desktop entry, and `makeWrapper` pattern as
+  Gen1Recomp. Gen2 engine files are source-available and restrict
+  redistribution; note that in the pull request. The generic `.love`
+  omits the optional Discord native library from the Linux payload.
+
+### Emulation and ROM-hacking tools
+
+Verified in the pinned nixpkgs with `allowUnfree = true` already set in
+`common.nix` and `flake.nix`:
+
+- `armips` 0.11.0, MIT
+- `xdelta` 3.3.0, Apache-2.0 (`xdelta3` is the program name)
+- `ghidra` 12.2, Apache-2.0, not unfree. Prefer `ghidra` over
+  `ghidra-bin`; both evaluate.
+- `mame-tools` resolves to the `mame` `tools` output, which installs
+  `chdman`
+
+`duckstation` is a throwing alias in this pin: removed on 2026-03-14
+after an upstream request. Skip it. Do not package the AppImage here.
+
+### Gaming clients
+
+- `moonlight-qt` 6.2.0, GPL-3.0-or-later. `moonlight` is a different
+  package; use `moonlight-qt`.
+- `goverlay` 2.0, GPL-3.0-or-later
+
+No new services, firewall ports, or secrets.

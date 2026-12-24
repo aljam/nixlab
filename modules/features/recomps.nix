@@ -5,8 +5,8 @@
   ...
 }:
 
-# Native PC ports and recompilations of Pokémon games. Neither package ships
-# game data: each one asks for the user's own ROM or disc image at runtime.
+# Native PC ports and recompilations of Pokémon games. None of these packages
+# ships game data: each one asks for the user's own ROM or disc image at runtime.
 let
   cfg = config.modules.features.recomps;
 
@@ -45,6 +45,53 @@ let
     genericName = "Pokémon Recompilation";
     comment = "Fan-made native LÖVE recreation of Pokémon Gen 1, 2 and 3";
     exec = "gen1recomp";
+    categories = [ "Game" ];
+    keywords = [
+      "game"
+      "pokemon"
+      "love"
+      "recomp"
+      "rpg"
+      "nintendo"
+      "emulation"
+    ];
+  };
+
+  gen2recomp = pkgs.stdenvNoCC.mkDerivation {
+    pname = "gen2recomp";
+    inherit (cfg.gen2) version;
+
+    src = pkgs.fetchurl {
+      url =
+        "https://github.com/UNDERdecoded/Gen2Recomped/releases/download/"
+        + "v${cfg.gen2.version}/Gen2Recomped-${cfg.gen2.version}.love";
+      inherit (cfg.gen2) hash;
+    };
+
+    nativeBuildInputs = [
+      pkgs.makeWrapper
+    ];
+
+    dontUnpack = true;
+
+    installPhase = ''
+      install -Dm644 "$src" \
+        "$out/share/gen2recomp/gen2recomp.love"
+
+      makeWrapper ${pkgs.love}/bin/love "$out/bin/gen2recomp" \
+        --add-flags "$out/share/gen2recomp/gen2recomp.love"
+
+      install -Dm644 ${gen2recompDesktop}/share/applications/gen2recomp.desktop \
+        "$out/share/applications/gen2recomp.desktop"
+    '';
+  };
+
+  gen2recompDesktop = pkgs.makeDesktopItem {
+    name = "gen2recomp";
+    desktopName = "Gen2Recomped";
+    genericName = "Pokémon Recompilation";
+    comment = "Fan-made native LÖVE recreation of Pokémon Gen 2 and later games";
+    exec = "gen2recomp";
     categories = [ "Game" ];
     keywords = [
       "game"
@@ -188,20 +235,28 @@ in
   options.modules.features.recomps = {
     # Verified with:
     # nix store prefetch-file --json \
-    # 'https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.12/gen1recomp-0.4.12.love'
-    gen1 = appOptions "Gen1Recomp" "0.4.12" "sha256-uykzuV0m4Z0UF01U5ablT7jBiBbap7F2wHui2YWoBIY=";
+    # 'https://github.com/bryanthaboi/gen1recomp/releases/download/v0.4.20/gen1recomp-0.4.20.love'
+    gen1 = appOptions "Gen1Recomp" "0.4.20" "sha256-xb42RoCFOsn8VofyGwHwVd3ABbiGXNrMzqFTVUV40aw=";
 
     # Verified with:
     # nix store prefetch-file --json \
-    # 'https://github.com/imyourhuckleberryponcho/Pokemon-XD-PC-Port/releases/download/v0.9.7/Pokemon-XD-PC-0.9.7-linux.tar.gz'
+    # 'https://github.com/UNDERdecoded/Gen2Recomped/releases/download/v0.8.81/Gen2Recomped-0.8.81.love'
+    gen2 = appOptions "Gen2Recomped" "0.8.81" "sha256-jsUCrTPnMkwZYDB7Uuf/9SbXB0usiCj0YuQx5owOYQo=";
+
+    # Verified with:
+    # nix store prefetch-file --json \
+    # 'https://github.com/imyourhuckleberryponcho/Pokemon-XD-PC-Port/releases/download/v0.9.19/Pokemon-XD-PC-0.9.19-linux.tar.gz'
     pokemonXd =
-      appOptions "Pokémon XD PC port" "0.9.7"
-        "sha256-I+T3EtQm5dQkFYnN21y8QBBtc4ErFrnSBIC7D2JGu9o=";
+      appOptions "Pokémon XD PC port" "0.9.19"
+        "sha256-LjafTpkY7jq4ntrXrDlB32iw/gSnMkx+0hHp5BxRSPg=";
   };
 
   config = lib.mkMerge [
     (lib.mkIf cfg.gen1.enable {
       environment.systemPackages = [ gen1recomp ];
+    })
+    (lib.mkIf cfg.gen2.enable {
+      environment.systemPackages = [ gen2recomp ];
     })
     (lib.mkIf cfg.pokemonXd.enable {
       environment.systemPackages = [ pokemonXd ];

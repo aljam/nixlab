@@ -858,3 +858,46 @@ unchanged.
 No flake check asserts Fish packages, Starship, Atuin, tmux, Anki,
 Xournal++, or the SSH client aliases. The `shell.nix` Fish assertion
 still holds if the new integrations stay free of `SSH_AUTH_SOCK=`.
+
+## School and utility tools (2026-12-24)
+
+Scope: add approved desktop packages `qalculate-gtk`, `dnsutils`,
+`whois`, and `azure-cli`. Skip `obs-studio`, `btop`, and `awscli2`.
+PeerTube, Vaultwarden, Matrix, the sticker picker, sops secrets, and
+security CI jobs stay unchanged. `desktop-node.nix` imports
+`networking-tools.nix` and enables `developer-tools` on both `navi`
+and `oryx`. `users/aljam/modules/desktop/apps.nix` is imported only
+through `home-gui.nix` on those same desktops.
+
+### Already present
+
+- `obs-studio` is enabled in `users/aljam/modules/desktop/obs.nix`.
+- `btop` is in `modules/roles/common.nix` on every host and again in
+  `users/aljam/modules/core/shell.nix`.
+- `htop` is in `common.nix`.
+- `ncdu` is already in `users/aljam/modules/core/shell.nix`. That
+  module is imported by `users/aljam/home.nix` on every host, so a
+  second copy in `developer-tools.nix` would duplicate it.
+- `dnsutils` is on the recovery installer ISO only
+  (`modules/installer/default.nix`). Host, desktop, and user configs
+  do not install `dig`, `whois`, `qalculate-gtk`, `azure-cli`, or
+  `awscli2`.
+- `google-cloud-sdk`, `opentofu`, and `terraform` are already in
+  `developer-tools.nix`.
+
+### Packages to add
+
+Pinned nixpkgs is `23bf3288d87fd6d46b0f2ef6e7050b770839f5d6`. Each
+attribute below evaluates with no alias warning:
+
+- `qalculate-gtk` 5.13.0, GPL-2.0-or-later. Add to `apps.nix` next to
+  the other desktop GUI apps.
+- `dnsutils` resolves to `bind.dnsutils` (`bind-9.20.31`, MPL-2.0)
+  through a silent `all-packages.nix` alias, matching the installer
+  ISO. Prefer `dnsutils` over `bind.dnsutils` for that existing
+  spelling. Add it with `whois` 5.6.6 (GPL-2.0-or-later) to
+  `networking-tools.nix`.
+- `azure-cli` 2.93.0, MIT, not unfree. Add to `developer-tools.nix`
+  next to `google-cloud-sdk`, `opentofu`, and `terraform`.
+
+No new services, firewall ports, or secrets.

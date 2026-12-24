@@ -12,6 +12,8 @@
     tcpdump
     tshark
     mtr
+    dnsutils
+    whois
     swaks
     iperf3
     ipcalc

@@ -48,6 +48,7 @@
     super-slicer
     davinci-resolve
     libreoffice-qt
+    qalculate-gtk
     hunspell
     hunspellDicts.en_US
     hyphenDicts.en_US

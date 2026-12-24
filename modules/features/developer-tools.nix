@@ -18,6 +18,7 @@
       lazygit
       gh
       google-cloud-sdk
+      azure-cli
       opentofu
       terraform
       openssl

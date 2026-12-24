@@ -97,10 +97,10 @@ in
     lowBattery = {
       runtimeSeconds = lib.mkOption {
         type = lib.types.ints.positive;
-        default = 600;
+        default = 300;
         description = ''
           The UPS counts as low once its estimated runtime drops below this.
-          Ten minutes is far more than the servers need to stop, and leaves a
+          Five minutes is far more than the servers need to stop, and leaves a
           margin because the runtime estimate falls quickly under load. The
           UPS's own low-battery flag is ignored (ignorelb) because it only
           allows a couple of minutes.

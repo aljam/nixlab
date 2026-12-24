@@ -73,6 +73,8 @@
   programs.fzf = {
     enable = true;
     enableFishIntegration = true;
+    # Atuin owns history search (Ctrl-R / up-arrow). Keep fzf on Ctrl-T and Alt-C.
+    historyWidget.command = "";
   };
 
   programs.zoxide = {
@@ -83,6 +85,35 @@
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
+  };
+
+  programs.atuin = {
+    enable = true;
+    enableFishIntegration = true;
+    settings = {
+      auto_sync = false;
+      update_check = false;
+    };
+  };
+
+  programs.starship = {
+    enable = true;
+    enableFishIntegration = true;
+    settings = {
+      add_newline = false;
+      format = "$directory$git_branch$git_status$nix_shell$direnv$cmd_duration$line_break$character";
+      direnv.disabled = false;
+      cmd_duration.min_time = 2000;
+    };
+  };
+
+  programs.tmux = {
+    enable = true;
+    mouse = true;
+    historyLimit = 10000;
+    baseIndex = 1;
+    escapeTime = 10;
+    terminal = "tmux-256color";
   };
 
   xdg.configFile."fastfetch/logo.txt".text = ''

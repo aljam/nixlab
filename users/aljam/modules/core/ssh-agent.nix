@@ -34,6 +34,11 @@ in
     settings = {
       "*" = {
         addKeysToAgent = true;
+        ControlMaster = "auto";
+        ControlPath = "~/.ssh/cm-%C";
+        ControlPersist = "10m";
+        ServerAliveInterval = 30;
+        ServerAliveCountMax = 3;
       };
     }
     // lib.mapAttrs mkHost hosts;

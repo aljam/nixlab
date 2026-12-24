@@ -37,6 +37,8 @@
     mpv
     yt-dlp
     obsidian
+    anki
+    xournalpp
     librewolf
     gimp
     krita

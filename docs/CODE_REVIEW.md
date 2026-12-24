@@ -789,3 +789,72 @@ after an upstream request. Skip it. Do not package the AppImage here.
 - `goverlay` 2.0, GPL-3.0-or-later
 
 No new services, firewall ports, or secrets.
+## Shell, SSH, and desktop productivity tools (2026-12-24)
+
+Scope: add Atuin, Starship, tmux, SSH client multiplexing and keepalives,
+Anki, and Xournal++ for `aljam`. Skip Zathura; `pdfcraft` is already in
+`users/aljam/modules/desktop/apps.nix`. PeerTube, Vaultwarden, Matrix,
+the sticker picker, sops secrets, and security CI jobs stay unchanged.
+
+### Placement
+
+`users/aljam/home.nix` is imported on every host, including `r730`,
+`r730xd`, and `r820`. `users/aljam/home-gui.nix` is imported only on
+`navi` and `oryx` through `modules/features/hyprland.nix`. Shell tools
+belong in `users/aljam/modules/core/shell.nix`. Desktop apps belong in
+`apps.nix`. `packages.nix` is the wrong place for tmux: `programs.tmux`
+already installs the package and writes the config.
+
+The recovery installer ISO already ships `tmux` as a system package.
+That image does not import Home Manager, so enabling `programs.tmux`
+for `aljam` does not change the ISO.
+
+### Existing shell and prompt
+
+`shell.nix` enables Fish, fzf, zoxide, and direnv. There is no custom
+`fish_prompt` and no Starship or Atuin config. The only Fish assertion
+forbids Bash-style `SSH_AUTH_SOCK=` assignments in
+`programs.fish.interactiveShellInit`. Starship and Atuin Home Manager
+integrations source their own init scripts and do not add that pattern.
+
+Home Manager's locked fzf module warns when fzf and Atuin both claim
+Ctrl-R. Yield Ctrl-R to Atuin with `programs.fzf.historyWidget.command = ""`
+and keep fzf on Ctrl-T and Alt-C.
+
+Atuin defaults `auto_sync` and `update_check` to true. Set both to
+false so history stays local and Atuin makes no update or sync calls.
+Leave the Atuin daemon off.
+
+Starship's `direnv` module is disabled by default. Enable it next to
+git, `nix_shell`, command duration, and the exit-status character.
+Nerd Fonts are already installed on the desktops; keep Starship symbols
+plain so server TTYs stay readable.
+
+### SSH client
+
+`users/aljam/modules/core/ssh-agent.nix` already sets
+`programs.ssh.enableDefaultConfig = false` and writes
+`programs.ssh.settings`, which is the current Home Manager API.
+`matchBlocks` is unused. Fleet aliases already exist for `r820`,
+`r730`, `r730xd`, `navi`, `oryx`, and `brayd`, with addresses taken
+from `networking.fleet` where those hosts have fleet IPs. Do not add a
+second alias set.
+
+`modules/features/ssh.nix` is the server daemon: keys only, forwarding
+off, fail2ban. Client `ControlMaster` uses a local Unix socket and does
+not need TCP forwarding.
+
+Add multiplexing and keepalives on `settings."*"` with upstream
+directive names: `ControlMaster`, `ControlPath`, `ControlPersist`,
+`ServerAliveInterval`, and `ServerAliveCountMax`. Use
+`ControlPath = "~/.ssh/cm-%C"` so the socket name stays short.
+
+Existing host blocks still use camelCase keys such as `identityFile`.
+OpenSSH treats directive names as case-insensitive. Leave those blocks
+unchanged.
+
+### Tests
+
+No flake check asserts Fish packages, Starship, Atuin, tmux, Anki,
+Xournal++, or the SSH client aliases. The `shell.nix` Fish assertion
+still holds if the new integrations stay free of `SSH_AUTH_SOCK=`.

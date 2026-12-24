@@ -150,6 +150,7 @@
 
   modules.features.recomps = {
     gen1.enable = true;
+    gen2.enable = true;
     pokemonXd.enable = true;
   };
 

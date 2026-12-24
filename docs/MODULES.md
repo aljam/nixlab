@@ -131,7 +131,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 | Module | Provides |
 |---|---|
 | `audio`, `bluetooth`, `graphics`, `hyprland`, `fonts`, `desktop-portals`, `flatpak` | Desktop session: PipeWire, Bluetooth, Plasma and Hyprland with SDDM, portals, Flatpak |
-| `gaming`, `gaming-performance`, `emulation`, `recomps`, `packet-tracer`, `virtualbox`, `opendeck` | Steam, GameMode, gamescope, kernel sysctl tuning; emulators; Gen1Recomp and the Pokémon XD PC port (pinned release downloads with desktop entries; bring your own ROM or disc image); Packet Tracer; VirtualBox; OpenDeck for Stream Deck hardware. `hyprland` and `opendeck` are imported by `desktop-node.nix` |
+| `gaming`, `gaming-performance`, `emulation`, `recomps`, `packet-tracer`, `virtualbox`, `opendeck` | Steam, GameMode, gamescope, Moonlight, GOverlay, kernel sysctl tuning; emulators and ROM-hacking tools; Gen1Recomp, Gen2Recomped and the Pokémon XD PC port (pinned release downloads with desktop entries; bring your own ROM or disc image); Packet Tracer; VirtualBox; OpenDeck for Stream Deck hardware. `hyprland` and `opendeck` are imported by `desktop-node.nix` |
 | `secure-boot.nix` | Option `modules.features.secureBoot.enable` replaces GRUB with Lanzaboote (signed unified kernel images, keys in `/var/lib/sbctl`) and adds `sbctl`. On for both desktops. Procedure and recovery: [`runbooks/secure-boot.md`](runbooks/secure-boot.md) |
 | `power-profiles.nix` | Option `modules.features.power-profiles.enable` turns on `power-profiles-daemon` and its desktop integration; asserts that TLP is off |
 | `developer-tools`, `networking-tools`, `yubikey`, `opencode-secret` | Dev tools, network tools, YubiKey tooling, OpenCode secrets ([navi](hosts/navi.md#secrets)) |

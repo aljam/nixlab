@@ -16,6 +16,10 @@
     ppsspp
     dolphin-emu
     cemu
+    armips
+    xdelta
+    ghidra
+    mame-tools
   ];
 
   # Grants Dolphin raw access to GC controller adapters

@@ -47,6 +47,8 @@
     lutris
     prismlauncher
     openarena
+    moonlight-qt
+    goverlay
   ];
 
   # Sunshine, the game streaming host for Moonlight (for example on the Steam

@@ -92,7 +92,7 @@ Defined in `modules/roles/desktop-node.nix` plus `desktopModules` in `flake.nix`
 | Monitoring | Node exporter scraped over Tailscale; `tailscale-health`; `smartd` |
 | Hardware keys | `yubikey.nix` |
 | Firmware and controls | `services.fwupd` (LVFS firmware updates), `brightnessctl`, `playerctl` |
-| Other | VirtualBox, Packet Tracer, Gen1Recomp, Pokémon XD PC port, OpenCode secret (`opencode-secret.nix`), libvirt GUI, developer tools, Syncthing ([`syncthing.md`](syncthing.md)) |
+| Other | VirtualBox, Packet Tracer, Gen1Recomp, Gen2Recomped, Pokémon XD PC port, OpenCode secret (`opencode-secret.nix`), libvirt GUI, developer tools, Syncthing ([`syncthing.md`](syncthing.md)) |
 | Policy | `security-policy.nix` asserts that gaming software is never enabled on a `roles.server` host |
 
 ## Roles

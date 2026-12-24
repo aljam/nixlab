@@ -588,3 +588,62 @@ Findings before the patch:
   admin matches the header. Update the module comment and the runbook
   superuser name to the same SPN. Do not open ports, change secrets,
   or touch other hosts.
+
+## UPS and HAProxy Prometheus alerts (2026-12-24)
+
+Scope: `modules/features/prometheus/rules/ups-rules.yml` and
+`modules/features/prometheus/rules/haproxy-rules.yml`. `modules/features/ups.nix`
+stays unchanged so `ignorelb` and the runtime/charge overrides keep driving
+NUT shutdowns. PeerTube, Vaultwarden, Matrix, the sticker picker, sops
+secrets, `servarr.nix`, and security CI jobs stay unchanged. No host
+behaviour besides these alert expressions changes. `tests/haproxy-observability.nix`
+was already removed in `#937`; no remaining test asserts these rule labels.
+
+### UpsLowBattery
+
+Live check on r820: `upsc ups@127.0.0.1 ups.status` returns `OL LB` while
+the UPS is on mains with a healthy battery. That is expected with
+`ignorelb` and `override.battery.runtime.low = 600` in `ups.nix`: the
+driver sets `LB` from the runtime/charge overrides even when the UPS is
+online. The current alert is `network_ups_tools_ups_status{flag="LB"} == 1`
+with no `for:` duration, so it fires as a critical false positive on
+healthy mains power.
+
+NUT forced shutdown requires `OB` and `LB` together. The alert should
+match that: fire only when both flags are 1, with `for: 1m`. Do not
+change the driver overrides.
+
+### HAProxy rules versus pfSense promex
+
+pfSense exposes HAProxy's built-in Prometheus exporter. Live
+`haproxy_server_status` series use labels `proxy`, `server`, and `state`
+(`DOWN`, `UP`, `MAINT`, `DRAIN`, `NOLB`). Backend `be_icecast_ipvANY`
+server `icecast` reports `state="DOWN"` because health checks are
+disabled; `haproxy_server_check_status` is omitted for that server.
+
+Promex uses `proxy` for frontend and backend names. It does not export
+`frontend` or `backend` labels. Status metrics use `state`, not `status`.
+Health-check `state` values are HAProxy check results (`L4OK`, `L7OK`,
+`L7STS`, `L4CON`, …), never `FAIL`.
+
+Current mismatches:
+
+- `HAProxyBackendDown` matches every `state="DOWN"` server, including
+  Icecast, and annotates `{{ $labels.backend }}`, which is empty.
+- `HAProxyHealthCheckFailed` uses `status="FAIL"` and
+  `{{ $labels.backend }}`, so it cannot fire and would render a blank
+  backend name.
+- `HAProxyHigh5xxRate` groups by `frontend` and annotates
+  `{{ $labels.frontend }}`. The metric exists; the label is `proxy`.
+- `HAProxyConnectionErrors` reads `haproxy_frontend_connection_errors_total`
+  grouped by `frontend`. Promex has no frontend connection-errors
+  counter. Connection errors are `haproxy_backend_connection_errors_total`
+  and `haproxy_server_connection_errors_total`, labelled `proxy`.
+- `HAProxyQueueBacklog` reads `haproxy_backend_queue_current` and
+  annotates `{{ $labels.backend }}`. Promex exports
+  `haproxy_backend_current_queue` with label `proxy`.
+
+Fix: exclude `be_icecast_ipvANY` from `HAProxyBackendDown` with a short
+comment; switch annotations and aggregations to `proxy`; match failed
+check `state` values; point the connection-error and queue alerts at the
+metrics promex actually exports.

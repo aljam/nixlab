@@ -12,12 +12,15 @@ groups:
           runbook_url: https://github.com/Aljam/nixlab/blob/main/docs/runbooks/ups.md
 
       - alert: UpsLowBattery
-        expr: network_ups_tools_ups_status{flag="LB"} == 1
+        # ignorelb plus override.battery.runtime.low can set LB while the UPS
+        # is still on mains (OL LB). NUT shutdown requires OB and LB together.
+        expr: network_ups_tools_ups_status{flag="LB"} == 1 and on(instance) network_ups_tools_ups_status{flag="OB"} == 1
+        for: 1m
         labels:
           severity: critical
         annotations:
           summary: The rack UPS battery is low
-          description: The UPS is below its low-battery threshold. If it is on battery, NUT is shutting down r730 and r730xd, then r820. If it is back on mains it is recharging; a second outage now would shut the servers down at once.
+          description: The UPS is on battery and below its low-battery threshold. NUT is shutting down r730 and r730xd, then r820.
           runbook_url: https://github.com/Aljam/nixlab/blob/main/docs/runbooks/ups.md
 
       - alert: UpsReplaceBattery

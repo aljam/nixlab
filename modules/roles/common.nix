@@ -73,13 +73,6 @@
       "urbit_code"
     ];
 
-    roles.security.systemdHardenedServices = [
-      "grafana"
-      "loki"
-      "prometheus"
-      "prometheus-blackbox-exporter"
-    ];
-
     # Every host ships its journal to Loki on r730xd.
     services.nixlab.logShipping = {
       enable = lib.mkDefault true;

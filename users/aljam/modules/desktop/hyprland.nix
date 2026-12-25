@@ -29,7 +29,45 @@ let
   '';
 
   waybar-weather = pkgs.writeShellScript "waybar-weather" ''
-    exec ${lib.getExe pkgs.curl} -fsS 'https://wttr.in/?format=%c%t'
+    exec ${lib.getExe pkgs.python3} <<'PY'
+    import json
+    import urllib.error
+    import urllib.request
+
+    def emit(text, tooltip, css_class=""):
+        payload = {"text": text, "tooltip": tooltip}
+        if css_class:
+            payload["class"] = css_class
+        print(json.dumps(payload, ensure_ascii=False))
+
+    def fetch(url):
+        request = urllib.request.Request(url, headers={"User-Agent": "curl/8"})
+        with urllib.request.urlopen(request, timeout=8) as response:
+            return response.read().decode("utf-8")
+
+    try:
+        compact = fetch("https://wttr.in/?format=%c+%t").strip()
+        data = json.loads(fetch("https://wttr.in/?format=j1"))
+        current = data["current_condition"][0]
+        area = data.get("nearest_area", [{}])[0]
+        location = area.get("areaName", [{}])[0].get("value", "")
+        desc = current["weatherDesc"][0]["value"]
+        lines = [
+            f"{location}: {desc}" if location else desc,
+            f"{current['temp_C']}°C (feels {current['FeelsLikeC']}°C)",
+            f"Humidity {current['humidity']}% · Wind {current['windspeedKmph']} km/h",
+        ]
+        for day in data.get("weather", [])[:3]:
+            hourly = day.get("hourly") or [{}]
+            midday = hourly[min(4, len(hourly) - 1)]
+            day_desc = midday.get("weatherDesc", [{}])[0].get("value", "")
+            date = day.get("date", "")
+            avg = day.get("avgtempC", "")
+            lines.append(f"{date}: {day_desc} {avg}°C")
+        emit(compact or f"{desc} {current['temp_C']}°C", "\n".join(lines))
+    except (urllib.error.URLError, TimeoutError, KeyError, IndexError, json.JSONDecodeError, OSError):
+        emit("󰖐 --", "Weather unavailable", "unavailable")
+    PY
   '';
 in
 {
@@ -42,6 +80,7 @@ in
     awww
     blueman
     networkmanagerapplet
+    pavucontrol
     wallpaper-cycle
   ];
 
@@ -198,6 +237,7 @@ in
           hl.exec_cmd("awww-daemon")
           hl.exec_cmd("for i in $(seq 1 10); do awww query >/dev/null 2>&1 && break; sleep 1; done; wallpaper-cycle")
           hl.exec_cmd("waybar")
+          hl.exec_cmd("playerctld")
           hl.exec_cmd("blueman-applet")
           hl.exec_cmd("nm-applet")
           hl.exec_cmd("sh -c 'sleep 2; env -u HL_INITIAL_WORKSPACE_TOKEN betterbird'")
@@ -333,24 +373,31 @@ in
         spacing = 8;
 
         modules-left = [
+          "custom/launcher"
           "hyprland/workspaces"
           "hyprland/window"
         ];
 
         modules-center = [
+          "mpris"
           "custom/weather"
         ];
 
         modules-right = [
           "tray"
+          "idle_inhibitor"
+          "bluetooth"
           "pulseaudio"
           "network"
           "cpu"
           "temperature"
           "memory"
           "disk"
-          "battery"
+        ]
+        ++ lib.optional (hostName != "navi") "battery"
+        ++ [
           "clock"
+          "custom/power"
         ];
 
         "hyprland/workspaces" = {
@@ -377,31 +424,81 @@ in
           separate-outputs = true;
         };
 
+        "custom/launcher" = {
+          format = "";
+          tooltip = true;
+          tooltip-format = "Applications";
+          on-click = "rofi -show drun";
+        };
+
+        mpris = {
+          format = "{player_icon} {dynamic}";
+          format-paused = "{status_icon} {dynamic}";
+          dynamic-len = 28;
+          player-icons = {
+            default = "󰐊";
+          };
+          status-icons = {
+            paused = "󰏤";
+          };
+        };
+
         "custom/weather" = {
           exec = "${waybar-weather}";
           interval = 600;
-          tooltip = false;
+          return-type = "json";
+          signal = 9;
+          tooltip = true;
+          on-click = "pkill -RTMIN+9 -x waybar";
+        };
+
+        idle_inhibitor = {
+          format = "{icon}";
+          format-icons = {
+            activated = "󰅶";
+            deactivated = "󰾪";
+          };
+          tooltip-format-activated = "Idle inhibitor on";
+          tooltip-format-deactivated = "Idle inhibitor off";
+        };
+
+        bluetooth = {
+          format = "󰂯";
+          format-disabled = "󰂲";
+          format-off = "󰂲";
+          format-on = "󰂯";
+          format-connected = "󰂱 {device_alias}";
+          tooltip-format = "Bluetooth {status}";
+          tooltip-format-connected = "{device_enumerate}";
+          tooltip-format-enumerate-connected = "{device_alias}";
+          on-click = "blueman-manager";
         };
 
         cpu = {
           format = "󰻠 {usage}%";
           interval = 5;
+          on-click = "kitty -e htop";
         };
 
         temperature = {
           hwmon-path = "/sys/class/thermal/thermal_zone0/temp";
           critical-threshold = 90;
           format = "󰔏 {temperatureC}°C";
+          on-click = "kitty -e htop";
         };
 
         memory = {
           format = "󰍛 {percentage}%";
           interval = 30;
+          on-click = "kitty -e htop";
         };
 
         disk = {
           path = "/";
           interval = 30;
+          format = "󰋊 {percentage_used}%";
+          tooltip-format = "{used} used / {free} free / {total} total";
+          on-click = "kitty -e ncdu /";
         };
 
         battery = {
@@ -410,7 +507,20 @@ in
             critical = 15;
           };
           format = "{icon} {capacity}%";
-          format-charging = "󰂄";
+          format-charging = "󰂄 {capacity}%";
+          format-plugged = "󰚥 {capacity}%";
+          format-icons = [
+            "󰁺"
+            "󰁻"
+            "󰁼"
+            "󰁽"
+            "󰁾"
+            "󰁿"
+            "󰂀"
+            "󰂁"
+            "󰂂"
+            "󰁹"
+          ];
           interval = 30;
         };
 
@@ -418,15 +528,33 @@ in
           format-wifi = "󰤨 {essid}";
           format-ethernet = "󰈀 {ipaddr}";
           format-disconnected = "󰤭";
+          tooltip-format-wifi = "{essid} ({signalStrength}%)\n{ifname} · {ipaddr}";
+          tooltip-format-ethernet = "{ifname} · {ipaddr}";
+          tooltip-format-disconnected = "Disconnected";
+          on-click = "nm-connection-editor";
         };
 
         pulseaudio = {
           format = "{icon} {volume}%";
           format-muted = "󰝟";
+          format-icons = {
+            headphone = "󰋋";
+            headset = "󰋎";
+            speaker = "󰓃";
+            default = [
+              "󰕿"
+              "󰖀"
+              "󰕾"
+            ];
+          };
+          scroll-step = 5;
+          on-click = "pavucontrol";
+          on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
         };
 
         clock = {
-          format = "{:%H:%M}";
+          format = "󰥔 {:%H:%M}";
+          format-alt = "󰃭 {:%a %b %d  %H:%M}";
           tooltip = true;
           tooltip-format = "<big>{:%A, %d %B %Y}</big>\n<tt>{calendar}</tt>";
 
@@ -441,13 +569,26 @@ in
               weekdays = "<span foreground='#89b4fa'><b>{}</b></span>";
             };
           };
+
+          actions = {
+            on-scroll-up = "shift_up";
+            on-scroll-down = "shift_down";
+            on-click-right = "mode";
+          };
+        };
+
+        "custom/power" = {
+          format = "⏻";
+          tooltip = true;
+          tooltip-format = "Power menu";
+          on-click = "wlogout";
         };
       };
     };
 
     style = ''
       * {
-        font-family: "Inter";
+        font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
         font-size: 14px;
         min-height: 0;
       }
@@ -490,11 +631,26 @@ in
 
       #window {
         color: #a6adc8;
-        padding-right: 10px;
+        background: rgba(30, 30, 46, 0.72);
+        border-radius: 10px;
+        margin: 6px 2px;
+        padding: 0 10px;
       }
 
+      #window.empty,
+      window#waybar.empty #window {
+        background: transparent;
+        border: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      #custom-launcher,
+      #mpris,
       #custom-weather,
       #tray,
+      #idle_inhibitor,
+      #bluetooth,
       #pulseaudio,
       #network,
       #cpu,
@@ -502,13 +658,87 @@ in
       #memory,
       #disk,
       #battery,
-      #clock {
+      #clock,
+      #custom-power {
         color: #cdd6f4;
-        padding: 0 8px;
+        background: rgba(30, 30, 46, 0.72);
+        border-radius: 10px;
+        margin: 6px 2px;
+        padding: 0 10px;
+      }
+
+      #custom-launcher:hover,
+      #mpris:hover,
+      #custom-weather:hover,
+      #tray:hover,
+      #idle_inhibitor:hover,
+      #bluetooth:hover,
+      #pulseaudio:hover,
+      #network:hover,
+      #cpu:hover,
+      #temperature:hover,
+      #memory:hover,
+      #disk:hover,
+      #battery:hover,
+      #clock:hover,
+      #custom-power:hover,
+      #window:hover {
+        background: rgba(137, 180, 250, 0.18);
+      }
+
+      #custom-launcher,
+      #clock {
+        color: #89b4fa;
+      }
+
+      #mpris {
+        color: #cba6f7;
+      }
+
+      #custom-weather {
+        color: #89dceb;
+      }
+
+      #idle_inhibitor.activated {
+        color: #f9e2af;
+      }
+
+      #bluetooth {
+        color: #89dceb;
+      }
+
+      #bluetooth.connected {
+        color: #74c7ec;
+      }
+
+      #pulseaudio {
+        color: #cba6f7;
+      }
+
+      #network {
+        color: #94e2d5;
+      }
+
+      #temperature {
+        color: #fab387;
+      }
+
+      #battery {
+        color: #a6e3a1;
+      }
+
+      #custom-power {
+        color: #f38ba8;
+      }
+
+      #custom-power:hover {
+        background: rgba(243, 139, 168, 0.22);
+        color: #f38ba8;
       }
 
       #temperature.critical,
-      #battery.critical {
+      #battery.critical,
+      #custom-weather.unavailable {
         color: #f38ba8;
       }
 
@@ -516,11 +746,10 @@ in
         color: #f9e2af;
       }
 
-      #pulseaudio.muted {
-        color: #f38ba8;
-      }
-
-      #network.disconnected {
+      #pulseaudio.muted,
+      #network.disconnected,
+      #bluetooth.off,
+      #bluetooth.disabled {
         color: #f38ba8;
       }
     '';

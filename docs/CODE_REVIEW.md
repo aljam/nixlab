@@ -1303,3 +1303,48 @@ Findings before the patch:
   owners, and the deploy wrapper. Keeping 8384 off `proxyBackendPorts` and
   leaving the existing Syncthing assertions in place is enough for that
   check.
+
+## Waybar appearance and interactivity (2026-12-25)
+
+Scope: `users/aljam/modules/desktop/hyprland.nix` and
+`users/aljam/modules/desktop/hyprland-vdesk-bar.nix`. PeerTube, Vaultwarden,
+Matrix, sops secret files, and security CI jobs stay unchanged. Both `navi`
+and `oryx` import these Home Manager modules through `home-gui.nix`.
+
+Findings before the patch:
+
+- Hyprland on these hosts uses `configType = "lua"`. With a Lua config,
+  `hyprctl dispatch` is a shorthand for `eval 'hl.dispatch(...)'` and expects
+  a dispatcher object such as `hl.dsp.focus({ workspace = "3" })`. The old
+  string form `hyprctl dispatch vdesk 3` does not work.
+- The locked `hyprland-virtual-desktops` plugin (`89d7be61`) still registers
+  the classic dispatchers `vdesk`, `nextdesk`, `prevdesk`, `cyclevdesks`, and
+  `backcyclevdesks`. Under Lua it also exposes
+  `hl.plugin.virtual_desktops.vdesk()`, `.nextdesk()`, and `.prevdesk()`.
+  Those Lua functions run immediately and return a boolean, so they are not
+  `hl.dsp` objects. The working click/scroll commands are
+  `hyprctl eval 'hl.plugin.virtual_desktops.vdesk("N")'`,
+  `hyprctl eval 'hl.plugin.virtual_desktops.nextdesk()'`, and
+  `hyprctl eval 'hl.plugin.virtual_desktops.prevdesk()'`. Keybinds in
+  `hyprland.nix` already call the same Lua functions.
+- `nextdesk` creates a desk when the next one does not exist. The bar shows
+  desks 1–9, so scroll cycling should wrap within 1–9 instead of creating
+  desk 10.
+- `hyprland-vdesk-bar.nix` forces `modules-left` to the nine desk modules
+  plus `hyprland/window`. A launcher added only in `hyprland.nix` would be
+  dropped. Empty inactive desks currently print nothing, so they cannot be
+  clicked. The desk scripts poll every second and disable tooltips.
+- Waybar CSS currently sets `font-family: "Inter"` only. Desktop hosts
+  already install Inter through `rice-polish.nix` and Nerd Fonts through
+  `modules/features/fonts.nix`. The fontconfig monospace default is
+  `JetBrainsMono Nerd Font`, which is the family name Waybar should fall
+  back to for the existing Nerd Font glyphs.
+- `pavucontrol` is already in `users/aljam/modules/desktop/apps.nix`.
+  `blueman`, `networkmanagerapplet`, `wlogout`, and `rofi` are already in
+  `hyprland.nix`. `kitty` is enabled in `kitty.nix`. `htop` is in
+  `modules/roles/common.nix`. `ncdu` is in `users/aljam/modules/core/shell.nix`.
+  `playerctl` is in `desktop-node.nix`. PipeWire is enabled in `audio.nix`;
+  `desktop-node.nix` notes that WirePlumber follows PipeWire by default, so
+  `wpctl` is available without a second package.
+- `networkmanagerapplet` provides `nm-connection-editor`. No new services,
+  firewall ports, or secrets are required.

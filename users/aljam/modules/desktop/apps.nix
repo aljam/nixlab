@@ -49,6 +49,7 @@
     super-slicer
     davinci-resolve
     libreoffice-qt
+    texliveFull
     qalculate-gtk
     hunspell
     hunspellDicts.en_US

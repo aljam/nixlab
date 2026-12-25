@@ -1574,3 +1574,48 @@ reconnects. A paused, ended, errored, or truly frozen stream still
 reconnects on resume. Desktop pause/resume stays a real
 `audio.pause()`. Do not change nginx, Icecast, Cloudflare, secrets, or
 other hosts.
+
+## Desktop TeX Live / LaTeX (2026-12-25)
+
+Scope: install the complete TeX Live suite on the desktop hosts `navi`
+and `oryx`. PeerTube, Vaultwarden, Matrix, sops secret files, and
+security CI jobs stay unchanged. Both desktops import
+`modules/roles/desktop-node.nix` and `users/aljam/home-gui.nix`.
+
+Findings before the patch:
+
+- No `texlive`, `texliveFull`, `texliveSmall`, `texliveMedium`,
+  `texlive.combined.*`, `pdflatex`, `xelatex`, `lualatex`, `latexmk`,
+  or `biber` package is declared anywhere in the flake. Host files,
+  `desktop-node.nix`, `common.nix`, `developer-tools.nix`, the Home
+  Manager package lists, and `flake.nix` `devShells` (`math`, `sec`)
+  do not install a TeX distribution.
+- `users/aljam/modules/desktop/apps.nix` already installs document
+  tools (`libreoffice-qt`, `hunspell`, `xournalpp`, `obsidian`,
+  `pdfcraft`). `home-gui.nix` is imported only on the desktops through
+  `hyprland.nix`. A previous review put `ffmpeg` next to `mpv` in that
+  list so both desktops receive one copy. TeX Live belongs in the same
+  list: it is a user document toolchain, not a session CLI, developer
+  tool, or server helper.
+- `users/aljam/home.nix` is imported on every host, including `r730`,
+  `r730xd`, and `r820`. Putting TeX Live in `packages.nix` or another
+  core module would install it on the servers. Keep it in `apps.nix`.
+- `modules/roles/desktop-node.nix` `environment.systemPackages` holds
+  session CLI tools (`brightnessctl`, `playerctl`, `gparted`,
+  `ntfs3g`). Adding TeX Live there would also work, but it would split
+  document tools across NixOS and Home Manager. Keep one copy in
+  `apps.nix`.
+- `flake.nix` `devShells.math` and `devShells.sec` are course shells
+  and must stay out of host closures. Do not add TeX Live there.
+- Pinned nixpkgs is `39b5f66b5e5b20ccd09f8bb68dfb44126068fe94`.
+  Top-level `texliveFull` is inherited from `texlive.schemes` and is
+  the complete TeX Live scheme (`scheme-full`), including LaTeX,
+  `pdflatex`, `xelatex`, `lualatex`, `latexmk`, and `biber`.
+  `texlive.combined.scheme-full` is deprecated and marked for removal
+  in Nixpkgs 27.05. Use `texliveFull`. Skip `texliveFullWithDocs`;
+  the binaries and packages are enough for desktop use.
+- `texliveFull` is a large closure. Adding the attribute does not
+  require a new service, firewall port, or secret. `allowUnfree` is
+  already set; the scheme licenses are free.
+
+No new services, firewall ports, or secrets.

@@ -112,11 +112,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    vicinae = {
-      url = "github:vicinaehq/vicinae";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     urbit-mcp = {
       url = "github:gwbtc/urbit-mcp";
       flake = false;
@@ -232,7 +227,6 @@
             naitre.hmModules.naitre
             inputs.dms.homeModules.dank-material-shell
             inputs.dms-plugin-registry.homeModules.default
-            inputs.vicinae.homeManagerModules.default
           ];
 
           programs.naitre.enable = true;

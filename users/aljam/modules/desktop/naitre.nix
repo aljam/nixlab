@@ -16,13 +16,14 @@ let
   };
 
   # Same layout as hyprland.nix: LG TV on the left, ultrawide on the right.
+  # DP-2 is first and primary:1 (the X11/XWayland primary output).
   monitorRules = {
     navi = ''
+      monitor_rule=name:DP-2,width:3440,height:1440,refresh:165,x:4096,y:0,scale:1,primary:1
       monitor_rule=name:HDMI-A-1,width:4096,height:2160,refresh:60,x:0,y:0,scale:1
-      monitor_rule=name:DP-2,width:3440,height:1440,refresh:165,x:4096,y:0,scale:1
     '';
     oryx = ''
-      monitor_rule=name:eDP-1,width:1920,height:1080,refresh:60,x:0,y:0,scale:1.15
+      monitor_rule=name:eDP-1,width:1920,height:1200,refresh:165,x:0,y:0,scale:1
     '';
   };
 

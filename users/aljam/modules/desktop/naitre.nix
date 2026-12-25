@@ -118,15 +118,4 @@ in
     };
     Install.WantedBy = [ "naitre-session.target" ];
   };
-
-  programs.vicinae = {
-    enable = true;
-    package = pkgs.vicinae;
-    systemd = {
-      enable = true;
-      autoStart = true;
-      target = "naitre-session.target";
-      environment.USE_LAYER_SHELL = 1;
-    };
-  };
 }

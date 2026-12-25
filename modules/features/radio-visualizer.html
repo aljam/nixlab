@@ -549,6 +549,39 @@
     // A resume from Android soft pause may need a new connection. Keep that
     // replacement silent until it is actually playing.
     let reconnectMuted = false;
+    // Chromium marks a tab inaudible after about 2 s of output below
+    // -72.25 dBFS. Gain-node silence during Android soft-pause is digital
+    // zero, so a locked Vanadium tab can be throttled even while the media
+    // notification stays visible. A 20 Hz sine at 0.0005 (~-66 dBFS) stays
+    // above that threshold and is inaudible on headphones.
+    const KEEPALIVE_HZ = 20;
+    const KEEPALIVE_GAIN = 0.0005;
+    let keepaliveOscillator;
+    let keepaliveGain;
+
+    function stopSoftPauseKeepalive() {
+      try { keepaliveOscillator?.stop(); } catch {}
+      try { keepaliveOscillator?.disconnect(); } catch {}
+      try { keepaliveGain?.disconnect(); } catch {}
+      keepaliveOscillator = null;
+      keepaliveGain = null;
+    }
+
+    function startSoftPauseKeepalive() {
+      if (!softPaused || !audioContext || keepaliveOscillator) return;
+      try {
+        keepaliveOscillator = audioContext.createOscillator();
+        keepaliveGain = audioContext.createGain();
+        keepaliveOscillator.type = "sine";
+        keepaliveOscillator.frequency.value = KEEPALIVE_HZ;
+        keepaliveGain.gain.value = KEEPALIVE_GAIN;
+        keepaliveOscillator.connect(keepaliveGain);
+        keepaliveGain.connect(audioContext.destination);
+        keepaliveOscillator.start();
+      } catch {
+        stopSoftPauseKeepalive();
+      }
+    }
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
     // CSS stretches it to fill the window. Called every frame, so window resizes,
@@ -689,6 +722,17 @@
         performance.now() - pausedAt <= STALE_MS;
     }
 
+    // Hidden tabs throttle timeupdate and timers, so lastProgressAt can go
+    // stale even though the live element kept decoding. currentTime is the
+    // source of truth for that case.
+    function noteLiveProgress() {
+      if (!(audio.currentTime > lastTime)) return false;
+      lastTime = audio.currentTime;
+      lastProgressAt = performance.now();
+      buffering = false;
+      return true;
+    }
+
     // A live Icecast element can look unpaused after a long background pause
     // while the network connection, decoder, or playback clock is already dead.
     function streamNeedsReconnect() {
@@ -696,11 +740,9 @@
       if (audio.paused || audio.ended || audio.error) return true;
       if (audio.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) return true;
       if (audio.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return true;
+      if (noteLiveProgress()) return false;
       if (lastProgressAt <= 0) return true;
-      if (performance.now() - lastProgressAt > STALL_MS) return true;
-      if (audio.currentTime === lastTime && lastTime > 0 &&
-          performance.now() - lastProgressAt > STALL_MS) return true;
-      return false;
+      return performance.now() - lastProgressAt > STALL_MS;
     }
 
     function updatePlayButton() {
@@ -965,6 +1007,7 @@
           wantPlaying = false;
           softPaused = false;
           clearTimeout(softPauseTimer);
+          stopSoftPauseKeepalive();
           if (gainNode) gainNode.gain.value = 1;
           updatePlayButton();
           status.textContent = "Click play to start";
@@ -1031,9 +1074,12 @@
           lastProgressAt = performance.now();
           buffering = false;
           if (wasBuffering) updatePlayButton();
-        } else if (performance.now() - lastProgressAt > STALL_MS) {
+        } else if (!document.hidden &&
+            performance.now() - lastProgressAt > STALL_MS) {
           // Do not unmute a muted but stale connection when the listener presses
           // play. Reconnect at the live edge while remaining muted.
+          // Hidden tabs throttle timers, so a missing currentTime sample is not
+          // enough to tear the keepalive stream down while the screen is locked.
           connect();
         }
         return;
@@ -1149,7 +1195,14 @@
     function setupGraph() {
       // "playback" asks for a larger output buffer: the visualizer keeps the main
       // thread busy and the default low-latency buffer can glitch under that load.
-      const context = new AudioContext({ latencyHint: "playback" });
+      // Android Chromium also needs this hint so the Web Audio thread is not
+      // shut down or silenced when the screen turns off on battery.
+      let context;
+      try {
+        context = new AudioContext({ latencyHint: "playback" });
+      } catch {
+        context = new AudioContext();
+      }
       audioContext = context;
       analyser = context.createAnalyser();
       sourceNode = context.createMediaElementSource(audio);
@@ -1187,6 +1240,8 @@
           visualizer = null;
         }
       }
+
+      if (softPaused) startSoftPauseKeepalive();
 
       if (visualizer) {
         let lastPresetChange = performance.now();
@@ -1226,6 +1281,7 @@
       connecting = false;
       buffering = false;
 
+      stopSoftPauseKeepalive();
       try { sourceNode?.disconnect(); } catch {}
       try { analyser?.disconnect(); } catch {}
       try { audioContext?.close(); } catch {}
@@ -1495,15 +1551,18 @@
           softPauseTimer = setTimeout(() => {
             if (!softPaused) return;
             softPaused = false;
+            stopSoftPauseKeepalive();
             buffering = false;
             gainNode.gain.value = 1;
             audio.pause();
             updatePlayButton();
           }, SOFT_PAUSE_MAX_MS);
         }
+        startSoftPauseKeepalive();
       } else {
         softPaused = false;
         clearTimeout(softPauseTimer);
+        stopSoftPauseKeepalive();
         hasPlayed = false;
         buffering = false;
         if (gainNode) gainNode.gain.value = 1;
@@ -1522,7 +1581,11 @@
     function leaveSoftPause() {
       clearTimeout(softPauseTimer);
       if (!softPaused) return false;
-      const canResume = !buffering && !connecting && !streamNeedsReconnect();
+      stopSoftPauseKeepalive();
+      // Check the live clock before buffering: a throttled waiting/playing pair
+      // can leave buffering set even though currentTime kept advancing.
+      const needsReconnect = streamNeedsReconnect();
+      const canResume = !buffering && !connecting && !needsReconnect;
       softPaused = false;
       const contextRunning = !audioContext || audioContext.state === "running";
       reconnectMuted = !canResume || !contextRunning;
@@ -1804,6 +1867,7 @@
         if (softPaused) {
           softPaused = false;
           clearTimeout(softPauseTimer);
+          stopSoftPauseKeepalive();
           if (gainNode) gainNode.gain.value = 1;
           audio.muted = false;
         }

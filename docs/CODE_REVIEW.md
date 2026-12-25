@@ -1348,3 +1348,45 @@ Findings before the patch:
   `wpctl` is available without a second package.
 - `networkmanagerapplet` provides `nm-connection-editor`. No new services,
   firewall ports, or secrets are required.
+
+## Hide empty Waybar workspaces (2026-12-25)
+
+Scope: `users/aljam/modules/desktop/hyprland.nix` and
+`users/aljam/modules/desktop/hyprland-vdesk-bar.nix`. PeerTube, Vaultwarden,
+Matrix, sops secret files, and security CI jobs stay unchanged. Both `navi`
+and `oryx` import these Home Manager modules through `home-gui.nix`.
+
+Findings before the patch:
+
+- `home-gui.nix` imports `hyprland.nix` and then `hyprland-vdesk-bar.nix`.
+  The vdesk module forces `modules-left` to the nine `custom/vdesk-N`
+  widgets, so the live Hyprland bar does not show `hyprland/workspaces`.
+  Both modules still need the empty-workspace change: the workspaces
+  module remains the fallback in `hyprland.nix`, and the vdesk widgets
+  are what the user actually sees.
+- `"hyprland/workspaces"` currently sets `persistent-workspaces."*" = [1..9]`.
+  Waybar 0.16.0 documents that persistent workspaces are listed even when
+  they do not exist. Removing that block restores the default: only
+  existing workspaces (active or populated) are shown. `#workspaces button`
+  CSS has padding and margin, but unused buttons are not created, so that
+  CSS does not leave empty slots.
+- Each `waybar-vdesk` script always prints `{"text": "<desk>", ...}`,
+  including for empty inactive desks with class `empty`. The comment in
+  the module says this is so empty desks stay clickable. That is why
+  desks 1–9 always occupy the bar.
+- Locked nixpkgs pins Waybar 0.16.0. In `src/modules/custom.cpp`, a custom
+  module hides its event box when exec stdout is empty or the exit code is
+  non-zero. With `return-type = "json"` and the default `format = "{text}"`,
+  it also hides when the formatted string is empty, which includes
+  `{"text": ""}`. `hide-empty-text` is only required when `format` adds
+  static content; these desk modules do not set `format`.
+- CSS cannot replace that hide. The `#custom-vdesk-*` rules set
+  `min-width: 28px`, `min-height: 28px`, `margin: 6px 2px`,
+  `padding: 0 8px`, and a background. If a module stayed visible with
+  empty text, those rules would still draw a ghost pill. Printing empty
+  text (or empty stdout) is what actually removes the widget; GTK then
+  drops it from the bar layout, including `spacing = 8`.
+- Keep the active desk visible even when it has no windows, and keep any
+  desk with at least one client visible, clickable, and styled. Empty
+  inactive desks can still be reached with `SUPER+1..9` and bar scroll
+  cycling. No new services, firewall ports, or secrets are required.

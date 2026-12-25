@@ -39,7 +39,7 @@ let
   '';
 
   # One module per virtual desktop so each desk is its own widget that CSS can
-  # style. Always prints a desk number so empty desks stay clickable.
+  # style. Empty inactive desks print empty JSON text so Waybar hides them.
   waybar-vdesk =
     desk:
     pkgs.writeShellScript "waybar-vdesk-${toString desk}" ''
@@ -76,19 +76,19 @@ let
           elif title or klass:
               windows.append(title or klass)
 
+      if desk != active_desk and not windows:
+          print(json.dumps({"text": "", "class": "empty"}))
+          raise SystemExit(0)
+
       if desk == active_desk:
           css_class = "active"
-      elif windows:
-          css_class = "populated"
       else:
-          css_class = "empty"
+          css_class = "populated"
 
       if windows:
           tooltip = "\n".join(windows)
-      elif desk == active_desk:
-          tooltip = f"Desk {desk}"
       else:
-          tooltip = "Empty"
+          tooltip = f"Desk {desk}"
 
       print(json.dumps({"text": str(desk), "class": css_class, "tooltip": tooltip}))
       PY
@@ -135,6 +135,20 @@ in
     }
 
     ${
+      lib.concatMapStringsSep ",\n" (name: "    #${name}.empty") (
+        map (desk: "custom-vdesk-${toString desk}") desks
+      )
+    } {
+      min-width: 0;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      font-size: 0;
+    }
+
+    ${
       lib.concatMapStringsSep ",\n" (name: "    #${name}.populated") (
         map (desk: "custom-vdesk-${toString desk}") desks
       )
@@ -149,6 +163,14 @@ in
       )
     } {
       background: rgba(137, 180, 250, 0.18);
+    }
+
+    ${
+      lib.concatMapStringsSep ",\n" (name: "    #${name}.empty:hover") (
+        map (desk: "custom-vdesk-${toString desk}") desks
+      )
+    } {
+      background: transparent;
     }
 
     ${

@@ -1457,3 +1457,67 @@ Findings before the patch:
 - Prefer `ffmpeg` over `ffmpeg-full`. The default package is enough for
   desktop transcoding and `yt-dlp` merging. `ffmpeg-full` stays on
   PeerTube for NVENC. No new services, firewall ports, or secrets.
+
+## Radio Beats resume after a one-minute pause (2026-12-25)
+
+Scope: `modules/features/radio-visualizer.html` only. `radio.nix` and
+`radio-visualizer.nix` stay unchanged. PeerTube, Vaultwarden, Matrix,
+sops secrets, and security CI jobs stay unchanged. Only the radio page
+served from `r730xd` changes.
+
+The listener still cannot resume Derezzed Radio on Beats Studio after
+pausing for about a minute on Android Vanadium. `#1312` made pause/stop
+resume when already paused, muted the `<audio>` element during Android
+soft-pause, and reported Media Session `playbackState` as `paused`.
+Immediate resume can work; a pause of about a minute still fails.
+
+Findings before the patch:
+
+- nginx already sets `proxy_read_timeout` and `proxy_send_timeout` to
+  `3600s` for Icecast mounts. Icecast `queue-size` is 8 MiB, about
+  three minutes of 320 kbps audio. Neither default 60 s nginx timeout
+  nor Icecast queue drain explains a one-minute pause while the client
+  is still reading.
+- `radio.derezzed.info` is Cloudflare-proxied. Cloudflare can close an
+  idle proxied connection after about 100 s of no bytes. That matters
+  only after the browser stops reading the live stream.
+- Android soft-pause currently sets `audio.muted = true` and
+  `gainNode.gain.value = 0`, leaves the element playing, and reports
+  `playbackState = 'paused'`. Blink `HTMLMediaElement::EffectiveMediaVolume()`
+  returns 0 when `muted()` is true. Chromium Android enables
+  `kPauseMutedBackgroundAudio` by default: audio-only playback with
+  player volume 0 is paused when the page is hidden. Locking the
+  screen or switching apps therefore turns the keepalive into a real
+  pause.
+- The element `pause` handler then clears `softPaused`, unmutes, and
+  leaves `wantPlaying` false. Chromium suspends a paused Media Session.
+  After about a minute idle, Android drops that session, so later Beats
+  `play`/`pause` commands never reach the page. That matches the
+  reported one-minute failure.
+- Reporting `playbackState = 'paused'` while the listener still needs
+  headphone buttons is the same drop path `#1312` reintroduced. Before
+  that change, Android kept `playbackState` at `playing` during
+  soft-pause so the notification and session stayed alive. Gain-only
+  silence left the element unmuted, so guessed playback state stayed
+  playing and Beats sent `pause`. `#1312` already treats that second
+  `pause` as resume, so muting the element is no longer required.
+- Soft-pause resume currently unmutes when `lastProgressAt` is fresh.
+  It does not treat a paused, ended, errored, stalled, `NETWORK_NO_SOURCE`,
+  or low-`readyState` element as dead, and it does not reconnect a live
+  stream whose `currentTime` froze while timers were throttled. A
+  resume after Chromium paused muted background audio can therefore
+  unmute a stale connection.
+- `<audio>` is routed through `createMediaElementSource`. A suspended
+  `AudioContext` makes `play()` succeed with silence. Resume already
+  calls `audioCtx.resume()` and rebuilds a dead graph, but a long
+  background pause must still recover a context that Android suspended
+  after the keepalive player was paused.
+- Desktop playback does not use Android soft-pause. The pause path
+  there stays a real `audio.pause()`.
+
+Fix: keep Android soft-pause as gain-only silence on an unmuted,
+playing `<audio>` element; report Media Session `playing` while that
+keepalive is alive; keep pause/stop as resume-when-not-audible; on
+resume, reconnect with a cache-busted live URL when the element is
+paused, ended, errored, stalled, or no longer advancing. Do not change
+nginx, Icecast, Cloudflare, secrets, or other hosts.

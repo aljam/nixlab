@@ -21,14 +21,16 @@ let
   };
 
   # Same layout as hyprland.nix: LG TV on the left, ultrawide on the right.
-  # DP-2 is first and primary:1 (the X11/XWayland primary output).
+  # NaitreHUD parses `monitorrule` positionally (ConfigMonitorRule in
+  # parse_config.h), not as key:value pairs:
+  #   monitorrule=name,mfact,nmaster,layout,rr,scale,x,y,width,height,refresh
   monitorRules = {
     navi = ''
-      monitor_rule=name:DP-2,width:3440,height:1440,refresh:165,x:4096,y:0,scale:1,primary:1
-      monitor_rule=name:HDMI-A-1,width:4096,height:2160,refresh:60,x:0,y:0,scale:1
+      monitorrule=DP-2,0.55,1,tile,0,1,4096,0,3440,1440,165
+      monitorrule=HDMI-A-1,0.55,1,tile,0,1,0,0,4096,2160,60
     '';
     oryx = ''
-      monitor_rule=name:eDP-1,width:1920,height:1200,refresh:165,x:0,y:0,scale:1
+      monitorrule=eDP-1,0.55,1,tile,0,1,0,0,1920,1200,165
     '';
   };
 

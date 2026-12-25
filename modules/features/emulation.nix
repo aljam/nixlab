@@ -9,8 +9,10 @@
     flips
     asar
     imhex
+    hexedit
     rgbds
     tiled
+    libresprite
     pcsx2
     rpcs3
     ppsspp

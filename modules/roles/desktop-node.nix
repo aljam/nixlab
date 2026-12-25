@@ -101,6 +101,12 @@
 
   programs.kdeconnect.enable = true;
 
+  # Installs kdePackages.k3b and the cdrom-group setuid wrappers for
+  # cdrdao and cdrecord. The k3b wrapper already puts cdrdao, cdrtools,
+  # and dvdplusrwtools on PATH.
+  programs.k3b.enable = true;
+  users.users.aljam.extraGroups = [ "cdrom" ];
+
   # Firmware updates from LVFS for UEFI, SSDs, docks and peripherals:
   # `fwupdmgr refresh && fwupdmgr update`. Lives here, not in a hardware
   # module, so every desktop gets it.

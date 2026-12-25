@@ -28,6 +28,8 @@
       display: grid;
       place-items: center;
       background:
+        radial-gradient(ellipse 70% 28% at 50% 68%, rgba(255, 230, 0, 0.16), transparent 70%),
+        radial-gradient(ellipse 95% 38% at 50% 78%, rgba(255, 43, 214, 0.30), transparent 72%),
         radial-gradient(ellipse 120% 60% at 50% 110%, rgba(255, 43, 214, 0.18), transparent 60%),
         radial-gradient(ellipse 90% 50% at 50% -10%, rgba(0, 240, 255, 0.12), transparent 60%),
         var(--bg);
@@ -192,12 +194,13 @@
       bottom: -5%;
       height: 75%;
       background:
-        repeating-linear-gradient(to right, rgba(0, 240, 255, 0.32) 0 1px, transparent 1px 72px),
-        repeating-linear-gradient(to bottom, rgba(255, 43, 214, 0.28) 0 1px, transparent 1px 36px);
+        repeating-linear-gradient(to right, rgba(0, 240, 255, 0.70) 0 1.5px, transparent 1.5px 72px),
+        repeating-linear-gradient(to bottom, rgba(255, 43, 214, 0.58) 0 1.5px, transparent 1.5px 36px);
       transform: perspective(420px) rotateX(62deg);
       transform-origin: bottom center;
-      -webkit-mask-image: linear-gradient(to top, black 25%, transparent 92%);
-      mask-image: linear-gradient(to top, black 25%, transparent 92%);
+      filter: drop-shadow(0 0 2px rgba(0, 240, 255, 0.55)) drop-shadow(0 0 5px rgba(255, 43, 214, 0.28));
+      -webkit-mask-image: linear-gradient(to top, black 10%, rgba(0, 0, 0, 0.82) 46%, transparent 88%);
+      mask-image: linear-gradient(to top, black 10%, rgba(0, 0, 0, 0.82) 46%, transparent 88%);
       animation: wireframe-drift 8s linear infinite;
     }
 
@@ -209,12 +212,12 @@
         to bottom,
         transparent 0px,
         transparent 84px,
-        rgba(0, 240, 255, 0.07) 84px,
-        rgba(0, 240, 255, 0.07) 86px,
+        rgba(0, 240, 255, 0.14) 84px,
+        rgba(0, 240, 255, 0.14) 86px,
         transparent 86px,
         transparent 172px,
-        rgba(255, 43, 214, 0.05) 172px,
-        rgba(255, 43, 214, 0.05) 175px
+        rgba(255, 43, 214, 0.11) 172px,
+        rgba(255, 43, 214, 0.11) 175px
       );
       animation: wireframe-glitch 3.2s steps(1) infinite;
     }
@@ -229,8 +232,38 @@
       z-index: 0;
       pointer-events: none;
       border-radius: 50%;
+      background: transparent;
+      box-shadow:
+        0 0 24px 6px rgba(255, 230, 0, 0.55),
+        0 0 64px 18px rgba(255, 43, 214, 0.58),
+        0 0 140px 42px rgba(255, 43, 107, 0.34),
+        0 52px 130px 20px rgba(255, 43, 214, 0.30);
+      opacity: 1;
+    }
+
+    .sun::before {
+      content: "";
+      position: absolute;
+      inset: -32%;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 230, 0, 0.58) 0%,
+        rgba(255, 43, 214, 0.40) 32%,
+        rgba(255, 43, 107, 0.18) 52%,
+        transparent 72%
+      );
+      filter: blur(12px);
+      z-index: -1;
+    }
+
+    .sun::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
       background: linear-gradient(to bottom, var(--accent2) 0%, var(--accent) 55%, #ff2b6b 100%);
-      box-shadow: 0 0 40px rgba(255, 43, 214, 0.55), 0 0 90px rgba(255, 43, 214, 0.3);
+      box-shadow: inset 0 -16px 26px rgba(255, 43, 107, 0.40);
       -webkit-mask-image: repeating-linear-gradient(
         to bottom,
         black 0px, black 14px, transparent 14px, transparent 20px
@@ -239,7 +272,6 @@
         to bottom,
         black 0px, black 14px, transparent 14px, transparent 20px
       );
-      opacity: 0.85;
     }
 
     @keyframes wireframe-drift {
@@ -276,7 +308,7 @@
         right: 0.5rem;
       }
 
-      .sun { bottom: 22%; opacity: 0.6; }
+      .sun { bottom: 22%; opacity: 0.88; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -330,18 +362,6 @@
       color: var(--accent2);
       border-bottom-color: var(--accent2);
       text-shadow: 0 0 6px rgba(255, 230, 0, 0.8);
-    }
-
-    #ambience {
-      position: fixed;
-      bottom: 0;
-      right: 0;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
-      border: 0;
-      display: none;
     }
 
     #sound-toggle {
@@ -432,18 +452,58 @@
     </section>
   </main>
 
-  <audio id="ambience" src="server.mp3" autoplay loop preload="auto"></audio>
   <button id="sound-toggle" type="button">sound: on</button>
   <script>
-    const audio = document.getElementById('ambience');
     const btn = document.getElementById('sound-toggle');
+    const loopStart = 0.75;
+    const loopEnd = 24.67;
+    const volume = 0.4;
     let playing = true;
+    let ctx;
+    let gain;
+    let source;
+    let buffer;
+
+    async function ensureGraph() {
+      if (ctx) return;
+      ctx = new AudioContext();
+      gain = ctx.createGain();
+      gain.gain.value = volume;
+      gain.connect(ctx.destination);
+      const response = await fetch('server.mp3');
+      buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+    }
+
+    function stopSource() {
+      if (!source) return;
+      try { source.stop(); } catch (err) {}
+      source.disconnect();
+      source = null;
+    }
+
+    async function startPlayback() {
+      await ensureGraph();
+      if (!playing) return;
+      if (ctx.state === 'suspended') await ctx.resume();
+      if (!playing) return;
+      stopSource();
+      source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = loopStart;
+      source.loopEnd = Math.min(loopEnd, buffer.duration - 0.05);
+      source.connect(gain);
+      source.start(0, loopStart);
+    }
+
+    startPlayback().catch(() => {});
+
     btn.addEventListener('click', () => {
       playing = !playing;
       if (playing) {
-        audio.play();
+        startPlayback().catch(() => {});
       } else {
-        audio.pause();
+        stopSource();
       }
       btn.textContent = playing ? 'sound: on' : 'sound: off';
     });

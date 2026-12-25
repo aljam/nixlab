@@ -1521,3 +1521,56 @@ keepalive is alive; keep pause/stop as resume-when-not-audible; on
 resume, reconnect with a cache-busted live URL when the element is
 paused, ended, errored, stalled, or no longer advancing. Do not change
 nginx, Icecast, Cloudflare, secrets, or other hosts.
+
+## Radio lock-screen resume after `#1346` (2026-12-25)
+
+Scope: `modules/features/radio-visualizer.html` only. `radio.nix` and
+`radio-visualizer.nix` stay unchanged. PeerTube, Vaultwarden, Matrix,
+sops secrets, and security CI jobs stay unchanged. Only the radio page
+served from `r730xd` changes.
+
+`#1346` kept the Vanadium media notification visible after a one-minute
+locked-screen pause, but Beats Studio still cannot resume. The remaining
+failures are in the page's Web Audio graph and resume watchdog.
+
+Findings before the patch:
+
+- `setupGraph()` already constructs `AudioContext` with
+  `{ latencyHint: "playback" }`. Chromium Android bug 40779448 still
+  needs that hint so the Web Audio thread is not shut down or silenced
+  when the screen turns off on battery. Construction should fall back
+  to `new AudioContext()` if the options form throws.
+- Android soft-pause sets `gainNode.gain.value = 0`, which is digital
+  silence (`-∞ dBFS`). Chromium `AudioStreamMonitor` /
+  `AudibilityHelper` treats output below `-72.247 dBFS` as silent and
+  drops the tab's audible state after about 2 s. A locked Vanadium tab
+  that is no longer audible can then be throttled or frozen even while
+  the media notification remains visible.
+- `streamNeedsReconnect()` returns true when
+  `performance.now() - lastProgressAt > STALL_MS` without first checking
+  whether `audio.currentTime` advanced past `lastTime`. Hidden tabs
+  throttle `timeupdate` and the 2 s `checkProgress` interval, so a
+  healthy live element can look stalled after about a minute. Resume
+  then calls `connect()` / `audio.src = ...` while the screen is locked,
+  and Android can mute or reject that replacement `play()`.
+- The same stall watchdog reconnects during Android soft-pause when
+  `currentTime` has not been observed to move. While `document.hidden`
+  that observation can be missing because timers were throttled, so the
+  watchdog must not tear the stream down solely for that reason.
+- `visibilitychange` only auto-resumes a paused `wantPlaying` element
+  after the page becomes visible, and the `AudioContext` `statechange`
+  handler only auto-resumes a paused `wantPlaying` element. Neither
+  path should interrupt a locked Android soft-pause, but a healthy
+  resume still has to restore gain from the live `currentTime` rather
+  than from a stale progress timestamp.
+
+Fix: keep `latencyHint: "playback"` with a constructor fallback; while
+Android soft-pause is active, run a 20 Hz sine keepalive through a
+dedicated gain of `0.0005` (about `-66 dBFS`) straight to
+`audioContext.destination`, and stop it on resume, real pause, stop, or
+the soft-pause timeout; treat `audio.currentTime > lastTime` as live
+progress in `streamNeedsReconnect()` and skip hidden soft-pause stall
+reconnects. A paused, ended, errored, or truly frozen stream still
+reconnects on resume. Desktop pause/resume stays a real
+`audio.pause()`. Do not change nginx, Icecast, Cloudflare, secrets, or
+other hosts.

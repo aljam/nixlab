@@ -1076,3 +1076,62 @@ Findings before the patch:
   rejected. Leave it unset. Auth-proxy already skips the form on
   `GET /`, and keeping local auth preserves loopback break-glass
   plus password API clients.
+
+## Desktop qFlipper, LibreSprite, K3b, and hexedit (2026-12-25)
+
+Scope: add approved desktop packages `qFlipper`, `libresprite`,
+K3b, and `hexedit` on `navi` and `oryx`. Skip `guitarix`,
+`easyeffects`, `localsend`, `whipper`, and `redumper`. PeerTube,
+Vaultwarden, Matrix, sops secret files, and security CI jobs stay
+unchanged. Both desktops import `modules/roles/desktop-node.nix`, so
+shared feature modules reach both hosts.
+
+Findings before the patch:
+
+- Pinned nixpkgs is `39b5f66b5e5b20ccd09f8bb68dfb44126068fe94`.
+  `pkgs.qFlipper` is 1.3.3. The lowercase `qflipper` attribute is a
+  throwing alias (`'qflipper' has been renamed to/replaced by
+  'qFlipper'`). Use `qFlipper`.
+- The package copies upstream `installer-assets/udev/42-flipperzero.rules`
+  into `$out/etc/udev/rules.d/`. Those rules grant `uaccess` on Flipper
+  Zero serial (`0483:5740`), DFU (`0483:df11`), ESP32 BlackMagic, and
+  mark Flipper U2F as a security token. NixOS
+  `hardware.flipperzero.enable` installs `pkgs.qFlipper` and adds it to
+  `services.udev.packages`. That matches the existing YubiKey and
+  Dolphin udev pattern.
+- `modules/features/peripherals.nix` is already enabled on both
+  desktops and currently installs only `solaar`. Put Flipper support
+  there rather than in Home Manager, because udev rules are a NixOS
+  concern.
+- `tiled` lives in `modules/features/emulation.nix`, which
+  `desktop-node` imports unconditionally. `libresprite` 1.2 belongs
+  next to `tiled`. `users/aljam/modules/desktop/apps.nix` is the wrong
+  place: Tiled is already a system package in the emulation module.
+- `imhex` 1.38.1 is already in `emulation.nix` with the other
+  ROM-hacking tools. `pkgs.hexedit` is 1.6, GPL-2.0-or-later, and
+  evaluates with no alias. Add the CLI editor next to `imhex` rather
+  than in `developer-tools.nix`.
+- Top-level `pkgs.k3b` is missing. The Qt 6 package is
+  `pkgs.kdePackages.k3b` 26.12.0, matching `kdePackages.partitionmanager`
+  already used on the desktops.
+- `kdePackages.k3b` wraps `PATH` with `cdrdao`, `cdrtools`,
+  `dvdplusrwtools`, `libburn`, and related helpers, and prefixes
+  `/run/wrappers/bin`. Those CLI tools do not need a second install for
+  K3b itself to find them. Burning still needs the NixOS
+  `programs.k3b` module: it installs `kdePackages.k3b` plus
+  `dvdplusrwtools`, `cdrdao`, and `cdrtools`, and adds setuid wrappers
+  for `cdrdao` and `cdrecord` owned by `root:cdrom` with `g+x`.
+- `aljam` is not in `cdrom`. The wrappers are executable only by root
+  and the `cdrom` group, so desktop-node should add `cdrom` to
+  `users.users.aljam.extraGroups`, matching the existing `vboxusers`
+  addition in `virtualbox.nix`. Keep that group off servers by setting
+  it in `desktop-node.nix`, not `users/aljam/nixos.nix`.
+- Enable `programs.k3b` from `desktop-node.nix` so both desktops get
+  the wrappers. Do not add a new feature module for one program flag.
+- `oryx` USBGuard blocks devices plugged in after boot. A Flipper Zero
+  or USB optical drive inserted later stays blocked until
+  `usbguard allow-device`. udev rules do not bypass USBGuard. `navi`
+  does not enable USBGuard.
+
+No new firewall ports or secrets. The K3b setuid wrappers are the
+upstream NixOS burning path and stay limited to the `cdrom` group.

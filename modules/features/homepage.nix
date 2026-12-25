@@ -39,6 +39,8 @@ let
 
     body {
       background:
+        radial-gradient(ellipse 70% 28% at 50% 68%, rgba(255, 230, 0, 0.16), transparent 70%),
+        radial-gradient(ellipse 95% 38% at 50% 78%, rgba(255, 43, 214, 0.30), transparent 72%),
         radial-gradient(ellipse 120% 60% at 50% 110%, rgba(255, 43, 214, 0.18), transparent 60%),
         radial-gradient(ellipse 90% 50% at 50% -10%, rgba(0, 240, 255, 0.12), transparent 60%),
         var(--dz-bg) !important;
@@ -84,12 +86,13 @@ let
       pointer-events: none;
       z-index: 0;
       background:
-        repeating-linear-gradient(to right, rgba(0, 240, 255, 0.32) 0 1px, transparent 1px 72px),
-        repeating-linear-gradient(to bottom, rgba(255, 43, 214, 0.28) 0 1px, transparent 1px 36px);
+        repeating-linear-gradient(to right, rgba(0, 240, 255, 0.70) 0 1.5px, transparent 1.5px 72px),
+        repeating-linear-gradient(to bottom, rgba(255, 43, 214, 0.58) 0 1.5px, transparent 1.5px 36px);
       transform: perspective(420px) rotateX(62deg);
       transform-origin: bottom center;
-      -webkit-mask-image: linear-gradient(to top, black 25%, transparent 92%);
-      mask-image: linear-gradient(to top, black 25%, transparent 92%);
+      filter: drop-shadow(0 0 2px rgba(0, 240, 255, 0.55)) drop-shadow(0 0 5px rgba(255, 43, 214, 0.28));
+      -webkit-mask-image: linear-gradient(to top, black 10%, rgba(0, 0, 0, 0.82) 46%, transparent 88%);
+      mask-image: linear-gradient(to top, black 10%, rgba(0, 0, 0, 0.82) 46%, transparent 88%);
       animation: dz-wireframe-drift 8s linear infinite;
     }
 
@@ -113,7 +116,9 @@ let
       animation: dz-wireframe-glitch 3.2s steps(1) infinite;
     }
 
-    /* Retro sun. */
+    /* Retro sun. Homepage has no extra DOM node for an unmasked halo, so
+       the bloom lives on this pseudo-element and the retro bands are
+       painted as a repeating gradient instead of a clipping mask. */
     body > .fixed::after {
       content: "";
       position: fixed;
@@ -122,26 +127,24 @@ let
       width: min(46vw, 340px);
       height: min(46vw, 340px);
       transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 0;
       border-radius: 50%;
-      background: linear-gradient(to bottom, var(--dz-accent2) 0%, var(--dz-accent) 55%, #ff2b6b 100%);
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 14px,
+          rgba(10, 6, 18, 0.88) 14px,
+          rgba(10, 6, 18, 0.88) 20px
+        ),
+        linear-gradient(to bottom, var(--dz-accent2) 0%, var(--dz-accent) 55%, #ff2b6b 100%);
       box-shadow:
-        0 0 40px rgba(255, 43, 214, 0.55),
-        0 0 90px rgba(255, 43, 214, 0.30);
-      -webkit-mask-image: repeating-linear-gradient(
-        to bottom,
-        black 0px,
-        black 14px,
-        transparent 14px,
-        transparent 20px
-      );
-      mask-image: repeating-linear-gradient(
-        to bottom,
-        black 0px,
-        black 14px,
-        transparent 14px,
-        transparent 20px
-      );
-      opacity: 0.85;
+        0 0 24px 6px rgba(255, 230, 0, 0.55),
+        0 0 64px 18px rgba(255, 43, 214, 0.58),
+        0 0 140px 42px rgba(255, 43, 107, 0.34),
+        0 52px 130px 20px rgba(255, 43, 214, 0.30);
+      opacity: 1;
     }
 
     @keyframes dz-wireframe-drift {
@@ -338,6 +341,7 @@ in
             (mkLink "SearXNG" "search" "Metasearch" "searxng.png")
             (mkLink "Paperless" "paperless" "Document Archive" "paperless.png")
             (mkLink "Miniflux" "miniflux" "RSS Reader" "miniflux.png")
+            (mkLink "Linkding" "bookmarks" "Bookmarks" "linkding.png")
           ];
         }
 

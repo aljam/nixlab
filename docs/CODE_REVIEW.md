@@ -901,3 +901,72 @@ attribute below evaluates with no alias warning:
   next to `google-cloud-sdk`, `opentofu`, and `terraform`.
 
 No new services, firewall ports, or secrets.
+
+## Miniflux, Uptime Kuma, and math devShell (2026-12-25)
+
+Scope: add Miniflux and Uptime Kuma on `r730xd`, plus a flake `math`
+devShell. Stirling-PDF, RomM, and Karakeep stay out. PeerTube,
+Vaultwarden, Matrix, the sticker picker, sops secret files, and
+security CI jobs stay unchanged. Only `r730xd` host behaviour changes.
+
+Findings before the patch:
+
+- `hosts/r730xd/default.nix` does not exist. The host entry point is
+  `hosts/r730xd/configuration.nix`. Paperless, SearXNG, Immich, and
+  Syncthing are imported and enabled there, not in `media-node.nix`.
+  Miniflux and Uptime Kuma should follow that placement.
+- `r730xd` does not import `modules/features/postgres.nix`. PeerTube
+  and Matrix use PostgreSQL on `r820`. Immich already starts a local
+  PostgreSQL through the NixOS Immich module. Miniflux
+  `createDatabaseLocally = true` adds a `miniflux` database on that
+  same local instance and connects over the Unix socket, matching
+  Immich's local-database convention rather than `r820`.
+- Paperless is the closest SSO pattern: loopback bind, port in
+  `networking.internalOnlyPorts`, not in `proxyBackendPorts`, and an
+  assertion that `sso-forward-auth.upstreams` matches. Homepage also
+  sits behind SSO, but it still lists `8082` in `proxyBackendPorts`;
+  `ssoProtectedPorts` then keeps HAProxy off that port. Grafana is
+  different: it binds `servicesBindAddress`, opens `3000` to HAProxy,
+  and uses native Kanidm OIDC. Neither Miniflux nor Uptime Kuma has a
+  Kanidm client in this flake, and adding one would change `r820`.
+  Miniflux should follow Paperless: Kanidm forward auth, loopback
+  only, app port never on the HAProxy allow-list. Uptime Kuma is a
+  monitoring/admin UI like Homepage: list `3001` in
+  `proxyBackendPorts` the way Homepage lists `8082`, bind loopback,
+  and put `status` in `sso-forward-auth.upstreams` so
+  `ssoProtectedPorts` still keeps HAProxy off `3001`.
+- `sso-forward-auth.nix` currently gives every upstream except the
+  portal, `qb`, `autobrr`, and `paperless` an `/api` location that
+  skips Kanidm when `X-Api-Key` is present. Miniflux and Uptime Kuma
+  do not use that *arr header, so their names must join the Paperless
+  exclusion or `/api` would skip sign-in.
+- Allocated `r730xd` ports include 80, 3000, 5055, 5432, 6379, 6767,
+  7474, 7878, 8000, 8008, 8080 (qBittorrent), 8081, 8082, 8083, 8090,
+  8096, 8099, 8181, 8222, 8384, 8686, 8989, 9000, 9090, 9093, 9100,
+  9115, 9696, 2283, and 28981. Miniflux defaults to `localhost:8080`,
+  which collides with qBittorrent. Use `127.0.0.1:8085`. Uptime Kuma
+  already defaults to `127.0.0.1:3001`, which is unused on the host
+  (`3001` appears only in the Grafana restore-drill VM).
+- Native `services.miniflux` requires `adminCredentialsFile` when
+  `CREATE_ADMIN` is on (the default). The file is a systemd
+  EnvironmentFile with `ADMIN_USERNAME` and `ADMIN_PASSWORD` (password
+  length >= 6). The NixOS unit uses `DynamicUser`, which would leave
+  no static `miniflux` user for a SOPS owner. Follow the Blackbox
+  exporter pattern: declare a system user, force `DynamicUser = false`,
+  and own the secret as `miniflux`. Keep the password out of the Nix
+  store with a sops template, matching Paperless. Put the key in
+  existing `secrets/media.yaml` (`r730xd` only). Do not commit secret
+  values; evaluation only needs the existing sops file path.
+- Uptime Kuma needs no SOPS secret. The first visit creates the local
+  admin account. Default SQLite under `/var/lib/uptime-kuma` is enough.
+- Homepage `General` already lists Paperless; add Miniflux there.
+  Homepage `Monitoring` already lists Grafana; add Uptime Kuma there.
+- Public hostnames should follow service-name style:
+  `miniflux.derezzed.info` and `status.derezzed.info`. HAProxy must
+  send both names to the existing `r730xd_sso` backend (`8090`), not
+  to `8085` or `3001`. Leave `docs/public-endpoints.json` unchanged
+  until those HAProxy ACLs exist, so edge-security probes do not fail
+  on names that are not live yet.
+- `flake.nix` currently exports no `devShells`. Add
+  `devShells.x86_64-linux.math` with Python 3, numpy, scipy, pandas,
+  matplotlib, and jupyter. Keep those packages out of host closures.

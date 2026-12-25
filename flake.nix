@@ -304,5 +304,20 @@
       };
 
       nixosConfigurations = hostConfigurations;
+
+      # Course shell only. Host closures stay unchanged.
+      devShells.${system}.math = pkgs.mkShell {
+        packages = [
+          (pkgs.python3.withPackages (
+            ps: with ps; [
+              numpy
+              scipy
+              pandas
+              matplotlib
+              jupyter
+            ]
+          ))
+        ];
+      };
     };
 }

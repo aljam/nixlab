@@ -71,6 +71,8 @@ in
     ../../modules/features/searxng.nix
     ../../modules/features/immich.nix
     ../../modules/features/paperless.nix
+    ../../modules/features/miniflux.nix
+    ../../modules/features/uptime-kuma.nix
     ../../modules/features/syncthing.nix
   ];
 
@@ -114,6 +116,8 @@ in
   modules.features.searxng.enable = true;
   modules.features.immich.enable = true;
   modules.features.paperless.enable = true;
+  modules.features.miniflux.enable = true;
+  modules.features.uptime-kuma.enable = true;
 
   # Always-on sync hub. Data lives on mediapool/media next to Immich.
   modules.features.syncthing = {
@@ -209,10 +213,11 @@ in
   # "Sign in with Kanidm" (Kanidm runs on r820, docs/runbooks/sso.md).
   services.nixlab.grafana.kanidmUrl = "https://auth.${config.networking.myDomain}";
 
-  # Kanidm sign-in in front of Homepage, the *arr apps and Paperless, which have
-  # no Kanidm OIDC client in this flake (docs/runbooks/sso.md). Ports as in
-  # homepage.nix, servarr.nix and paperless.nix. Seerr is left out: its users
-  # sign in with their Jellyfin accounts.
+  # Kanidm sign-in in front of Homepage, the *arr apps, Paperless, Miniflux
+  # and Uptime Kuma, which have no Kanidm OIDC client in this flake
+  # (docs/runbooks/sso.md). Ports as in homepage.nix, servarr.nix,
+  # paperless.nix, miniflux.nix and uptime-kuma.nix. Seerr is left out: its
+  # users sign in with their Jellyfin accounts.
   modules.features.sso-forward-auth = {
     enable = true;
     upstreams = {
@@ -225,6 +230,8 @@ in
       autobrr = 7474;
       qb = 8080;
       paperless = 28981;
+      miniflux = 8085;
+      status = 3001;
     };
   };
 

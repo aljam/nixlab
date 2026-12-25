@@ -9,6 +9,7 @@ Kanidm on r820 is the OIDC provider for the homelab. It covers Grafana and Forge
 - Grafana (r730xd): `services.nixlab.grafana.kanidmUrl` turns on "Sign in with Kanidm". The local login form stays as the fallback (`aljam` with `grafana-admin-password`). Members of `grafana_admins` get Admin, other members of `grafana_users` get Viewer, and nobody else can sign in.
 - Forgejo (r820): `modules.features.forgejo.kanidmUrl` makes `forgejo-bootstrap` add the login source `kanidm`. Local password sign-in is disabled (`ENABLE_INTERNAL_SIGNIN = false`), so Kanidm is the only interactive login; registration stays off ([below](#verify-forgejo-sso)).
 - Homepage and the *arr apps (r730xd): `modules/features/sso-forward-auth.nix`. Only members of `arr_users` get past nginx. Sonarr, Radarr, Prowlarr, Lidarr, Bazarr and Homepage have their own login turned off behind it.
+- Uptime Kuma (`status.derezzed.info`, r730xd): same Kanidm forward auth. Kuma has no OIDC or `Remote-User` login, so `uptime-kuma-provision.service` sets SQLite `disableAuth` and `trustProxy` after the daemon has created `kuma.db`. The first start of a new database still creates the schema; the oneshot then stops Kuma, writes the settings and Homepage monitors, and starts it again. Later boots skip that restart when the managed rows already match.
 
 ## Secrets to add for Forgejo and forward auth
 

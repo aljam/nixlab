@@ -678,6 +678,14 @@ in
         color: #89b4fa;
       }
 
+      #custom-launcher {
+        font-family: "JetBrainsMono Nerd Font Propo", "JetBrainsMono NFP", sans-serif;
+        font-size: 22px;
+        min-width: 32px;
+        min-height: 32px;
+        padding: 0 10px;
+      }
+
       #mpris {
         color: #cba6f7;
       }

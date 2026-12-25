@@ -1390,3 +1390,38 @@ Findings before the patch:
   desk with at least one client visible, clickable, and styled. Empty
   inactive desks can still be reached with `SUPER+1..9` and bar scroll
   cycling. No new services, firewall ports, or secrets are required.
+
+## Waybar Rofi launcher icon (2026-12-25)
+
+Scope: `users/aljam/modules/desktop/hyprland.nix`. PeerTube, Vaultwarden,
+Matrix, sops secret files, and security CI jobs stay unchanged. Both `navi`
+and `oryx` import this Home Manager module through `home-gui.nix`.
+`hyprland-vdesk-bar.nix` keeps `custom/launcher` first in `modules-left`
+and does not restyle `#custom-launcher`.
+
+Findings before the patch:
+
+- `"custom/launcher"` already uses a single Nerd Font glyph `U+F313`
+  (`nf-linux-nixos`, ``) with no surrounding spaces. Click still runs
+  `rofi -show drun`, and the tooltip stays `Applications`. Leave those
+  fields unchanged.
+- Waybar CSS sets `font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif`
+  and `font-size: 14px`. Inter has no `U+F313`, so the launcher falls
+  through to `JetBrainsMono Nerd Font`. Desktop hosts already install
+  `nerd-fonts.jetbrains-mono`, which ships the NF, NFM, and NFP families.
+- In the NF variant, `U+F313` has advance width 600 and ink from x=0 to
+  x=1000. At 14px the layout cell is about 8.4px while the snowflake is
+  14px wide, so the glyph overflows the pill to the right by about 2.8px
+  and sits off-center. NFP uses advance 1000 for the same ink, so the
+  glyph is horizontally centered. NFM is centered too, but the snowflake
+  is scaled down into one cell and stays small.
+- The shared pill rule gives `#custom-launcher` `padding: 0 10px` and
+  `margin: 6px 2px` inside a 44px bar, so the pill is 32px tall. A 22px
+  NFP snowflake is 22px wide and 20px tall, which is noticeably larger
+  than the 14px bar text and still fits without clipping. Equal 10px
+  horizontal padding stays optically balanced once the advance matches
+  the ink. `min-width: 32px` and `min-height: 32px` keep the pill square
+  enough for the larger icon.
+- Keep the Catppuccin Mocha `#89b4fa` color and the existing
+  `#custom-launcher:hover` background. No new services, firewall ports,
+  or secrets are required.

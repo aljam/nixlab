@@ -1672,3 +1672,52 @@ lock only that input, import the NixOS and Home Manager modules from
 `desktopModules`, and set `programs.naitre.enable = true`. Do not set
 NaitreHUD as the default display-manager session.
 
+## NaitreHUD session bootstrap (2026-12-25)
+
+Scope: add the upstream `sessionVars` / `sessionBootstrap` block to the
+shared desktop config for `navi` and `oryx`. Plasma stays the default
+SDDM session. Hyprland stays enabled. PeerTube, Vaultwarden, Matrix,
+sops secrets, and security CI jobs stay unchanged.
+
+Findings before the patch:
+
+- The `bleeding` README Home Manager example defines `sessionVars` and
+  `sessionBootstrap`, then wires the script as
+  `exec-once=${sessionBootstrap}` under
+  `wayland.windowManager.naitre.modularize.additional`. It also sets
+  `wayland.windowManager.naitre.enable = true` and
+  `modularize.enable = true`.
+- `hmModules.naitre` does not mention `sessionBootstrap`. Its
+  `autostart_sh` helper can import a smaller systemd variable list and
+  start `naitre-session.target`, but that file is written only when
+  `autostart_sh` is non-empty, and the package default `config.conf`
+  does not exec `~/.config/naitre/autostart.sh`. The README path is
+  `exec-once` in the modularized config.
+- `nixosModules.naitre` installs the compositor and session package. It
+  does not create the bootstrap script or enable the Home Manager
+  window manager.
+- The current desktop wiring imports `hmModules.naitre` and leaves
+  `wayland.windowManager.naitre.enable` false, so the bootstrap cannot
+  run. Enabling the Home Manager module writes `~/.config/naitre/`
+  files and a user `naitre-session.target`. Those files are unused in
+  Hyprland and Plasma sessions. The target starts only when the
+  bootstrap runs inside a Naitre session.
+- Naitre reads `~/.config/naitre/config.conf` first, then
+  `/etc/naitre/config.conf`. Enabling modularize writes the home
+  config, so that file must keep a usable session. Source the packaged
+  default config and append only the bootstrap `exec-once`. Do not copy
+  the README's machine-specific autostart lines (`wlr-randr` for
+  `eDP-1`, `nixmacs-wayland`, `island`, and the rest).
+- Keep `naitre.hmModules.naitre` in `desktopModules` so
+  `wayland.windowManager.naitre` options exist. Put the Home Manager
+  configuration, including `sessionVars` / `sessionBootstrap`, in
+  `users/aljam/modules/desktop/naitre.nix` next to `hyprland.nix`, and
+  import that file from `users/aljam/home-gui.nix`. `home-gui.nix` is
+  already imported only on the desktops. Do not change
+  `services.displayManager.defaultSession`.
+
+Fix: enable `wayland.windowManager.naitre` in
+`users/aljam/modules/desktop/naitre.nix`, define the upstream
+`sessionVars` / `sessionBootstrap` block there, and wire
+`exec-once=${sessionBootstrap}` through `modularize.additional`.
+

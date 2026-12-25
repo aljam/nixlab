@@ -98,6 +98,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    naitre = {
+      url = "github:silrypboltec/NaitreHUD?ref=bleeding";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     urbit-mcp = {
       url = "github:gwbtc/urbit-mcp";
       flake = false;
@@ -120,6 +125,7 @@
       nixos-hardware,
       llama-cpp,
       jonabron,
+      naitre,
       ...
     }@inputs:
     let
@@ -209,7 +215,10 @@
 
           home-manager.sharedModules = [
             plasma-manager.homeModules.plasma-manager
+            naitre.hmModules.naitre
           ];
+
+          programs.naitre.enable = true;
 
           home-manager.users.aljam.programs.plasma.enable = true;
 
@@ -229,6 +238,7 @@
 
         nix-flatpak.nixosModules.nix-flatpak
         nur.modules.nixos.default
+        naitre.nixosModules.naitre
       ];
 
       diskoModule = disko.nixosModules.disko;

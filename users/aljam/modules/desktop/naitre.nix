@@ -1,6 +1,21 @@
-{ pkgs, ... }:
+{ osConfig, pkgs, ... }:
 
 let
+  # navi has an AMD GPU (Mesa/RADV); oryx renders on its NVIDIA dGPU (PRIME sync).
+  gpuEnv = {
+    navi = ''
+      env=LIBVA_DRIVER_NAME,radeonsi
+      env=__GLX_VENDOR_LIBRARY_NAME,mesa
+      env=AMD_VULKAN_ICD,RADV
+    '';
+    oryx = ''
+      env=LIBVA_DRIVER_NAME,nvidia
+      env=GBM_BACKEND,nvidia-drm
+      env=__GLX_VENDOR_LIBRARY_NAME,nvidia
+    '';
+  };
+  hostGpuEnv = gpuEnv.${osConfig.networking.hostName} or "";
+
   sessionVars = builtins.concatStringsSep " " [
     "PATH"
     "WAYLAND_DISPLAY"
@@ -33,7 +48,7 @@ in
 {
   wayland.windowManager.naitre = {
     enable = true;
-    settings = builtins.readFile ./naitre-main.conf;
+    settings = hostGpuEnv + builtins.readFile ./naitre-main.conf;
     modularize = {
       enable = true;
       additional = ''

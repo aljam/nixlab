@@ -38,7 +38,9 @@
     yt-dlp
     ffmpeg
     obsidian
-    anki
+    # TODO: re-enable anki once nixpkgs fixes its offline uv build (orjson now
+    # depends on meteorjson, which is missing from the vendored cache).
+    # anki
     xournalpp
     librewolf
     gimp

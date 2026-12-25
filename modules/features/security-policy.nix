@@ -183,6 +183,7 @@ in
     "searxng-secret-key" = "searx";
     "paperless-admin-password" = "paperless";
     "paperless-secret-key" = "paperless";
+    "miniflux-admin-password" = "miniflux";
     "icecast_source_password" = "icecast";
     "icecast_admin_password" = "icecast";
     "restic-backup-password" = "restic-backup";

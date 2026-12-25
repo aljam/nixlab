@@ -337,6 +337,7 @@ in
             (mkLink "Forgejo" "git" "Private Git Mirror" "forgejo.png")
             (mkLink "SearXNG" "search" "Metasearch" "searxng.png")
             (mkLink "Paperless" "paperless" "Document Archive" "paperless.png")
+            (mkLink "Miniflux" "miniflux" "RSS Reader" "miniflux.png")
           ];
         }
 
@@ -373,6 +374,7 @@ in
         {
           "Monitoring" = [
             (mkLink "Grafana" "grafana" "Dashboards" "grafana.png")
+            (mkLink "Uptime Kuma" "status" "Uptime Monitoring" "uptime-kuma.png")
           ];
         }
       ];

@@ -211,7 +211,15 @@ in
                 lib.mkForce "307 https://${portal}/oauth2/start?rd=https://$host$request_uri";
             }
             //
-              lib.optionalAttrs (name != cfg.portal && name != "qb" && name != "autobrr" && name != "paperless")
+              lib.optionalAttrs
+                (
+                  name != cfg.portal
+                  && name != "qb"
+                  && name != "autobrr"
+                  && name != "paperless"
+                  && name != "miniflux"
+                  && name != "status"
+                )
                 {
                   "/api" = {
                     inherit proxyPass;

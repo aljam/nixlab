@@ -84,7 +84,17 @@
   };
 
   modules.features.restic-backup.enable = true;
-  modules.features.restic-backup.jobs.home-directories.paths = [ "/home" ];
+  modules.features.restic-backup.jobs.home-directories = {
+    paths = [ "/home" ];
+    # Steam libraries are re-downloadable and were ~193 GB, which filled the
+    # root disk (the repository and the restore test both live there).
+    excludes = [
+      "/home/*/.local/share/Steam"
+      "/home/*/.steam"
+      "/home/*/.var/app/com.valvesoftware.Steam"
+      "**/steamapps"
+    ];
+  };
 
   modules.features.opendeck.enable = true;
   modules.features.nixAliasBrowser.enable = true;

@@ -80,6 +80,7 @@ let
     8384 # Syncthing GUI (loopback)
     28981 # Paperless (loopback; Kanidm forward-auth nginx)
     8085 # Miniflux (loopback; Kanidm forward-auth nginx)
+    9091 # Linkding (loopback; Kanidm forward-auth nginx)
   ];
 
   exposedInternalPorts = lib.intersectLists internalOnlyPorts config.networking.proxyBackendPorts;

@@ -970,3 +970,60 @@ Findings before the patch:
 - `flake.nix` currently exports no `devShells`. Add
   `devShells.x86_64-linux.math` with Python 3, numpy, scipy, pandas,
   matplotlib, and jupyter. Keep those packages out of host closures.
+
+## Homepage CSS, Linkding, and sec devShell (2026-12-25)
+
+Scope: sync Homepage `derezzedCss` with the brighter `derezzed.info`
+landing page from #1335, add Linkding on `r730xd` behind Kanidm
+forward auth, and add a flake `sec` devShell beside `math`. PeerTube,
+Vaultwarden, Matrix, sops secret files, and security CI jobs stay
+unchanged. Only `r730xd` host behaviour changes.
+
+Findings before the patch:
+
+- `hosts/r730xd/default.nix` does not exist. The host entry point is
+  `hosts/r730xd/configuration.nix`. Paperless, Miniflux, and Uptime
+  Kuma are imported and enabled there. Linkding should follow that
+  placement.
+- Homepage `derezzedCss` still uses the pre-#1335 sun and grid: the
+  stripe `mask-image` sits on the same `body > .fixed::after` rule as
+  the `box-shadow`, which clips the bloom, and the grid is 1px at
+  `0.32`/`0.28` opacity. `derezzed.info` now paints an unmasked halo
+  plus a stronger 1.5px cyan/magenta grid with a light drop-shadow.
+  Homepage has no extra DOM node for a separate `.sun`, so the
+  dashboard sun should keep one pseudo-element, drop the clipping
+  mask, paint the retro bands as a repeating gradient, and copy the
+  landing-page halo, horizon spill, and grid values. Keep the existing
+  translucent panels so cards and text stay readable.
+- Pinned nixpkgs is `39b5f66b5e5b20ccd09f8bb68dfb44126068fe94`.
+  `services.linkding` exists there: `address` defaults to
+  `127.0.0.1`, `port` defaults to `9090`, SQLite is the default
+  database, and `environmentFile` plus `settings` cover `LD_*`
+  options. Port `9090` is Prometheus on `r730xd`. Nearby ports
+  `9093`, `9094`, `9095`, and `9096` are also taken. Use
+  `127.0.0.1:9091`.
+- Allocated `r730xd` ports already include 80, 3000, 3001, 5055,
+  5432, 6379, 6767, 7474, 7878, 7880, 8000, 8008, 8080, 8081, 8082,
+  8083, 8085, 8090, 8096, 8099, 8181, 8222, 8384, 8686, 8989, 9000,
+  9090, 9093, 9095, 9096, 9100, 9115, 9696, 2283, and 28981.
+- Linkding bootstrap runs `create_initial_superuser` only when
+  `LD_SUPERUSER_NAME` is set. A sops `LD_SUPERUSER_PASSWORD` would
+  follow Miniflux and fail activation until the key exists.
+  `LD_ENABLE_AUTH_PROXY` needs no secret: nginx overwrites
+  `Remote-User` from oauth2-proxy, Linkding reads
+  `HTTP_REMOTE_USER`, and the first Kanidm visit creates the local
+  user. That matches Paperless header handling and Uptime Kuma's
+  no-secret activation. Do not add a Linkding sops key.
+- Linkding `/api` is the bookmark REST API, not an *arr API-key
+  path. `bookmarks` must join the Paperless/`miniflux`/`status`
+  exclusion so `/api` stays behind Kanidm and still receives
+  `Remote-User`.
+- Public hostname: `bookmarks.derezzed.info`. HAProxy must send that
+  name to `r730xd_sso` (`192.168.1.2:8090`), not to `9091`. Leave
+  `docs/public-endpoints.json` unchanged until the HAProxy ACL
+  exists. Add Linkding to Homepage `General`.
+- `flake.nix` already exports `devShells.x86_64-linux.math`. Add
+  `devShells.x86_64-linux.sec` next to it with `gdb`, `rizin`,
+  `binutils`, and Python 3 with `pwntools` and `pycryptodome`. Those
+  attributes exist in the pinned nixpkgs and are not marked broken.
+  Keep the packages out of host closures.

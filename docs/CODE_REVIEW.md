@@ -1027,3 +1027,52 @@ Findings before the patch:
   `binutils`, and Python 3 with `pwntools` and `pycryptodome`. Those
   attributes exist in the pinned nixpkgs and are not marked broken.
   Keep the packages out of host closures.
+
+## Miniflux Kanidm SSO (2026-12-25)
+
+Scope: `modules/features/sso-forward-auth.nix` and
+`modules/features/miniflux.nix` on `r730xd`. After Kanidm sign-in,
+Miniflux still asks for a local username and password. PeerTube,
+Vaultwarden, Matrix, sops secret files, and security CI jobs stay
+unchanged. Only `r730xd` host behaviour changes.
+
+Findings before the patch:
+
+- `sso-forward-auth.nix` copies oauth2-proxy
+  `X-Auth-Request-Preferred-Username` into `Remote-User` only when
+  `name == "paperless" || name == "bookmarks"`. Miniflux is already
+  in `upstreams` and excluded from the *arr `/api` bypass, but nginx
+  never sets `Remote-User` for `miniflux`. A client-supplied copy of
+  that header would currently pass through.
+- `miniflux.nix` sets loopback listen, `BASE_URL`, and
+  `TRUSTED_REVERSE_PROXY_NETWORKS = "127.0.0.1/32"`, and leaves
+  Miniflux on local password auth. Without `AUTH_PROXY_HEADER`,
+  Miniflux ignores any proxy username and shows the login form.
+- Pinned nixpkgs is `39b5f66b5e5b20ccd09f8bb68dfb44126068fe94`.
+  `pkgs.miniflux` is 2.3.6. That release supports `AUTH_PROXY_HEADER`,
+  `AUTH_PROXY_USER_CREATION`, and `DISABLE_LOCAL_AUTH`. Auth-proxy
+  login requires `TRUSTED_REVERSE_PROXY_NETWORKS`, which this module
+  already sets. `GET /` runs the proxy middleware: a trusted
+  `Remote-User` creates a session and skips the form.
+- The Kanidm `oauth2_proxy` client does not set
+  `preferShortUsername`, so `Remote-User` is the SPN
+  (`aljam@auth.<domain>`), matching Paperless and Autobrr.
+  `ADMIN_USERNAME` is still `aljam`. Miniflux looks up the header
+  with `UserByUsername`. With `AUTH_PROXY_USER_CREATION`, a mismatch
+  would create a regular SPN user beside the `aljam` admin. Set
+  `ADMIN_USERNAME` to the same SPN so `CREATE_ADMIN` creates the
+  account `Remote-User` names. Usernames may contain `@` and `.`.
+  `CREATE_ADMIN` is idempotent per username: if the database already
+  has `aljam`, the next start also creates the SPN admin.
+- NixOS `services.miniflux.config.CREATE_ADMIN` defaults to `1`, and
+  the module asserts `adminCredentialsFile` whenever that is set.
+  Keep the existing sops template and `adminCredentialsFile`.
+  `CREATE_ADMIN` still needs `ADMIN_PASSWORD` even when interactive
+  login later uses the proxy header.
+- `DISABLE_LOCAL_AUTH = "1"` is supported in 2.3.6. Validation only
+  requires an alternative source such as `AUTH_PROXY_HEADER`. It
+  works alongside `adminCredentialsFile`: `CREATE_ADMIN` still
+  creates the admin, then password login and HTTP Basic API auth are
+  rejected. Leave it unset. Auth-proxy already skips the form on
+  `GET /`, and keeping local auth preserves loopback break-glass
+  plus password API clients.

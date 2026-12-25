@@ -1,9 +1,10 @@
 # Miniflux RSS reader on r730xd.
 #
 # Kanidm has no Miniflux OIDC client in this flake, and adding one would
-# change r820. The public hostname sits behind sso-forward-auth.nix.
-# Miniflux listens on loopback only, so HAProxy and the LAN cannot skip
-# that gate. Port 8080 is qBittorrent; 8085 is unused.
+# change r820. The public hostname sits behind sso-forward-auth.nix, which
+# passes the Kanidm SPN (aljam@auth.<domain>) as Remote-User. Miniflux
+# listens on loopback only, so HAProxy and the LAN cannot skip that gate.
+# Port 8080 is qBittorrent; 8085 is unused.
 {
   config,
   lib,
@@ -34,14 +35,15 @@ in
     };
 
     # Keep ADMIN_PASSWORD out of the Nix store. CREATE_ADMIN reads this
-    # EnvironmentFile on first start only.
+    # EnvironmentFile on first start only. The username is the Kanidm SPN
+    # that sso-forward-auth.nix copies into Remote-User.
     sops.templates."miniflux.env" = {
       owner = "miniflux";
       group = "miniflux";
       mode = "0400";
       restartUnits = [ "miniflux.service" ];
       content = ''
-        ADMIN_USERNAME=aljam
+        ADMIN_USERNAME=aljam@auth.${config.networking.myDomain}
         ADMIN_PASSWORD=${config.sops.placeholder."miniflux-admin-password"}
       '';
     };
@@ -54,6 +56,9 @@ in
         LISTEN_ADDR = "127.0.0.1:${toString port}";
         BASE_URL = "https://miniflux.${config.networking.myDomain}/";
         TRUSTED_REVERSE_PROXY_NETWORKS = "127.0.0.1/32";
+        # sso-forward-auth.nix overwrites Remote-User from oauth2-proxy.
+        AUTH_PROXY_HEADER = "Remote-User";
+        AUTH_PROXY_USER_CREATION = "1";
       };
     };
 

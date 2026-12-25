@@ -199,10 +199,10 @@ in
                     auth_request_set $preferred_username $upstream_http_x_auth_request_preferred_username;
                     proxy_set_header X-Forwarded-User $preferred_username;
                   ''
-                  # Paperless and Linkding HTTP remote-user login. Overwrite
-                  # Remote-User so a client cannot authenticate by sending the
-                  # header itself.
-                  + lib.optionalString (name == "paperless" || name == "bookmarks") ''
+                  # Paperless, Linkding, and Miniflux HTTP remote-user login.
+                  # Overwrite Remote-User so a client cannot authenticate by
+                  # sending the header itself.
+                  + lib.optionalString (name == "paperless" || name == "bookmarks" || name == "miniflux") ''
                     auth_request_set $preferred_username $upstream_http_x_auth_request_preferred_username;
                     proxy_set_header Remote-User $preferred_username;
                   '';

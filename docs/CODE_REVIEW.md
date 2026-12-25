@@ -1190,3 +1190,67 @@ Findings before the patch:
   `restic-backup.nix` already creates verify and restore-test
   timers for every job. Update `docs/BACKUPS.md` and
   `docs/hosts/r730xd.md` so the job inventory stays accurate.
+
+## Uptime Kuma Kanidm login and declarative monitors (2026-12-25)
+
+Scope: `modules/features/uptime-kuma.nix` on `r730xd`. Make Kanidm
+forward auth the only login for `status.<domain>` and seed monitors
+for every Homepage service plus Kanidm and Homepage. PeerTube,
+Vaultwarden, Matrix, sops secret files, and security CI jobs stay
+unchanged. Only `r730xd` host behaviour changes.
+
+Findings before the patch:
+
+- Pinned nixpkgs is `39b5f66b5e5b20ccd09f8bb68dfb44126068fe94`.
+  `uptime-kuma` there is **2.5.13**. The NixOS module writes
+  `services.uptime-kuma.settings` into the unit environment and
+  already defaults `HOST` to `127.0.0.1` and `PORT` to `3001`.
+  There is no `DISABLE_AUTH` (or equivalent) environment variable
+  in that package. Do not invent one.
+- Uptime Kuma 2.5.13 stores `disableAuth` and `trustProxy` as JSON
+  values in the SQLite `setting` table (`true` / `false`, type
+  `general`). `disableAuth` is the documented way to turn off the
+  local login so a reverse proxy can own authentication. Auto-login
+  then does `R.findOne("user")`, so a user row must exist. A fresh
+  database has no user and sets `needSetup`, which would still show
+  the local setup wizard after Kanidm.
+- `trustProxy` must be true because the process sits behind the
+  Kanidm nginx on loopback and that nginx sends `X-Forwarded-*`.
+- `status` is already in `sso-forward-auth.upstreams` (port 3001).
+  Unauthenticated requests get `307` to
+  `https://home.<domain>/oauth2/start?...`. Default Uptime Kuma
+  `accepted_statuscodes` is `["200-299"]` with `maxredirects` 10, so
+  those SSO probes would follow Kanidm or fail the 3xx. SSO monitors
+  should use `maxredirects = 0` and `["200-399"]` so a healthy gate
+  is UP and 502/503/timeout is DOWN. Public names can use
+  `["200-399"]`; SearXNG may answer `429`, and radio may answer
+  `302`.
+- Homepage lists Derezzed, Urbit, Forgejo, SearXNG, Paperless,
+  Miniflux, Linkding, Jellyfin, Seerr, PeerTube, Radio, Immich,
+  Sonarr, Radarr, Prowlarr, Bazarr, Lidarr, Autobrr, qBittorrent,
+  Vaultwarden, Matrix, Matrix RTC, Grafana, and Uptime Kuma.
+  Kanidm (`auth.<domain>`) and Homepage (`home.<domain>`) are
+  missing from that list and should be monitored too. Hostnames
+  must come from `config.networking.myDomain`.
+- `python3Packages.uptime-kuma-api` in this pin is **1.2.1**, which
+  only supports Uptime Kuma 1.21.3–1.23.1. It is the wrong client
+  for 2.5.13. `autokuma` **2.0.0** supports Kuma v2 and file-based
+  monitors, but it still needs a running server, a user, and
+  `disableAuth` (or stored credentials). First boot still needs a
+  SQLite step, so AutoKuma would be a second moving part. `sqlite`
+  is enough.
+- NixOS `services.uptime-kuma` uses `DynamicUser = true` and
+  `StateDirectory = "uptime-kuma"`. The real database is
+  `/var/lib/private/uptime-kuma/kuma.db`; `/var/lib/uptime-kuma` is
+  a symlink. SQLite uses WAL. Never write `kuma.db` while
+  `uptime-kuma` is running. A oneshot can wait until the schema
+  exists (HTTP on `127.0.0.1:3001` is enough), stop the unit, apply
+  an idempotent reconcile as root, restore the DynamicUser
+  ownership, and start the unit again. Skip the stop/start when the
+  managed rows already match, so later boots do not bounce Kuma.
+- Identify managed monitors by description `nixlab:<id>` (groups
+  `nixlab:group:<name>`). Upsert those rows. Leave any monitor
+  without that marker alone so UI-added checks survive a redeploy.
+- Keep all of this in `uptime-kuma.nix` plus one provision script.
+  Do not open ports, add secrets, or change PeerTube, Vaultwarden,
+  or Matrix.

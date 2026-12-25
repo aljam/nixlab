@@ -534,17 +534,20 @@
     // Android: Chromium drops the media session, and with it the headphone buttons,
     // when the audio element is paused, and Beats send discrete PLAY/PAUSE keys that
     // only reach an active session. So on Android "pause" keeps the element playing
-    // and silences it, and the next press un-silences it at the live edge. After
-    // SOFT_PAUSE_MAX_MS it really pauses to stop using data. Mute the element as well
-    // as the gain node: guessed playback state ignores a still-playing unmuted element,
-    // so the next headset press would otherwise arrive as pause instead of play.
+    // and silences it with the gain node, and the next press un-silences it at the
+    // live edge. After SOFT_PAUSE_MAX_MS it really pauses to stop using data.
+    // Keep the element unmuted: Android Chromium pauses muted audio-only playback
+    // when the page is hidden, which suspends the media session and drops headphone
+    // resume after about a minute. Guessed playback state then sees a live player,
+    // so Beats often send pause again to resume; pause/stop already treat that as
+    // play while the page is silent.
     const SOFT_PAUSE = /Android/i.test(navigator.userAgent);
     const SOFT_PAUSE_MAX_MS = 10 * 60 * 1000;
     let softPaused = false;
     let softPauseTimer;
     let gainNode;
     // A resume from Android soft pause may need a new connection. Keep that
-    // replacement muted until it is actually playing.
+    // replacement silent until it is actually playing.
     let reconnectMuted = false;
 
     // Size the drawing buffer from the canvas's CSS box, capped at MAX_RENDER_SIZE;
@@ -686,14 +689,33 @@
         performance.now() - pausedAt <= STALE_MS;
     }
 
+    // A live Icecast element can look unpaused after a long background pause
+    // while the network connection, decoder, or playback clock is already dead.
+    function streamNeedsReconnect() {
+      if (!audio.src || connectedStation !== currentStation) return true;
+      if (audio.paused || audio.ended || audio.error) return true;
+      if (audio.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) return true;
+      if (audio.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return true;
+      if (lastProgressAt <= 0) return true;
+      if (performance.now() - lastProgressAt > STALL_MS) return true;
+      if (audio.currentTime === lastTime && lastTime > 0 &&
+          performance.now() - lastProgressAt > STALL_MS) return true;
+      return false;
+    }
+
     function updatePlayButton() {
       const playing = isActuallyPlaying();
       playButton.classList.toggle("playing", playing);
       playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
-      // Drive the notification from audible playback, including buffering, so a
-      // paused or Android soft-paused session asks the headset for play rather
-      // than another pause. Soft-pause keeps the element alive separately.
-      setMediaPlaybackState(playing ? "playing" : "paused");
+      // Android drops the notification, and later the media session, when
+      // playbackState becomes paused. Keep the session playing while the
+      // Android keepalive element is still alive; the page button still shows
+      // Play because isActuallyPlaying() is false during soft-pause.
+      const contextRunning = audioContext?.state === "running";
+      const audible = !audio.paused && !audio.ended && !audio.error;
+      const sessionActive = playing ||
+        (softPaused && (buffering || connecting || (audible && contextRunning)));
+      setMediaPlaybackState(sessionActive ? "playing" : "paused");
     }
 
     function markContextTransitionPending() {
@@ -759,7 +781,6 @@
       if (wantPlaying && !softPaused) status.textContent = "Playing";
       if (reconnectMuted && !softPaused) {
         reconnectMuted = false;
-        audio.muted = false;
         if (gainNode) gainNode.gain.value = 1;
       }
       updatePlayButton();
@@ -896,7 +917,7 @@
       // A reconnect started from Android soft pause stays muted until the new
       // connection is healthy. A normal start/resume explicitly unmutes it here.
       if (gainNode) gainNode.gain.value = (softPaused || reconnectMuted) ? 0 : 1;
-      audio.muted = Boolean(softPaused || reconnectMuted);
+      audio.muted = false;
       connecting = true;
       clearTimeout(reconnectTimer);
       lastTime = 0;
@@ -945,7 +966,6 @@
           softPaused = false;
           clearTimeout(softPauseTimer);
           if (gainNode) gainNode.gain.value = 1;
-          audio.muted = false;
           updatePlayButton();
           status.textContent = "Click play to start";
         },
@@ -1137,7 +1157,7 @@
       sourceNode.connect(analyser);
       gainNode = context.createGain();
       gainNode.gain.value = (softPaused || reconnectMuted) ? 0 : 1;
-      audio.muted = Boolean(softPaused || reconnectMuted);
+      audio.muted = false;
       analyser.connect(gainNode);
       gainNode.connect(context.destination);
 
@@ -1221,7 +1241,7 @@
       fresh.crossOrigin = "anonymous";
       fresh.preload = "auto";
       fresh.volume = volume;
-      fresh.muted = old.muted;
+      fresh.muted = false;
 
       audio = fresh;
       old.replaceWith(fresh);
@@ -1466,7 +1486,7 @@
 
       if (SOFT_PAUSE && gainNode && !audio.paused && !audio.error) {
         gainNode.gain.value = 0;
-        audio.muted = true;
+        audio.muted = false;
         if (!softPaused) {
           softPaused = true;
           clearTimeout(softPauseTimer);
@@ -1477,7 +1497,6 @@
             softPaused = false;
             buffering = false;
             gainNode.gain.value = 1;
-            audio.muted = false;
             audio.pause();
             updatePlayButton();
           }, SOFT_PAUSE_MAX_MS);
@@ -1496,34 +1515,33 @@
       status.textContent = "Paused";
     }
 
-    // Leave a soft pause. Returns true only when the muted element is still
+    // Leave a soft pause. Returns true only when the keepalive element is still
     // advancing normally, so the stream is already at the live edge and only
-    // needs un-silencing. A buffering or stalled element must be reconnected.
+    // needs gain restored. A buffering, paused, or stalled element must be
+    // reconnected.
     function leaveSoftPause() {
       clearTimeout(softPauseTimer);
       if (!softPaused) return false;
-      const canResume = connectedStation === currentStation && audio.src &&
-        lastProgressAt > 0 && !buffering && !connecting && !audio.paused &&
-        !audio.ended && !audio.error && performance.now() - lastProgressAt <= STALL_MS;
+      const canResume = !buffering && !connecting && !streamNeedsReconnect();
       softPaused = false;
       const contextRunning = !audioContext || audioContext.state === "running";
       reconnectMuted = !canResume || !contextRunning;
-      // Do not briefly unmute a stale, buffering, or silent element while its
+      // Do not restore gain on a stale, buffering, or silent element while its
       // replacement or AudioContext is recovering. The healthy-playback path
-      // unmutes only after the context is running.
+      // restores gain only after the context is running.
       const silent = !(canResume && contextRunning);
-      audio.muted = silent;
+      audio.muted = false;
       if (gainNode) gainNode.gain.value = silent ? 0 : 1;
       return canResume;
     }
 
-    // A healthy soft-pause resume is already playing muted. Finish the normal
+    // A healthy soft-pause resume is already playing silently. Finish the normal
     // transition when audible so hasPlayed, progress, and the UI stay in sync;
-    // otherwise defer it until context recovery and keep the element muted.
+    // otherwise defer it until context recovery and keep the gain at zero.
     function completeSoftPauseResume() {
       if (audioContext && audioContext.state !== "running") {
         reconnectMuted = true;
-        audio.muted = true;
+        audio.muted = false;
         if (gainNode) gainNode.gain.value = 0;
         markContextTransitionPending();
         status.textContent = "Interrupted; press play to resume";

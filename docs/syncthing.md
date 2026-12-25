@@ -20,6 +20,7 @@ in [Networking](NETWORKING.md).
 | Devices and folders | `overrideDevices = false` and `overrideFolders = false`, so GUI pairing is not wiped on rebuild |
 | Desktop identity | User `aljam`, group `users`, data in `/home/aljam`, config in `/home/aljam/.config/syncthing` |
 | Hub identity | System user `syncthing`, data in `/mnt/media/syncthing` |
+| Obsidian vault | Desktops: `/home/aljam/Documents/Obsidian`. Hub: `/mnt/media/syncthing/Obsidian`. Created by tmpfiles; share it in the GUI |
 
 Desktops apply the source restriction with iptables `extraCommands`. `r730xd`
 uses nftables `extraInputRules`. `openDefaultPorts` stays false.
@@ -128,13 +129,42 @@ Create the folders in the GUI. Suggested shares:
 |---|---|---|
 | Emulator saves and states | RetroArch saves/states under the user config or `~/.local/share` | `navi`, `oryx`, Steam Deck, hub |
 | Recomp / PC-port saves | The save directory used by Gen1Recomp, Gen2Recomped, or the Pokémon XD port | same |
-| School notes | A notes directory under `/home/aljam` | `navi`, `oryx`, hub. Add the Deck only if you edit notes there |
+| Obsidian vault | `/home/aljam/Documents/Obsidian` on desktops; `/mnt/media/syncthing/Obsidian` on the hub | `navi`, `oryx`, hub |
 
 On the hub, keep folder paths under `/mnt/media/syncthing`. Prefer
 **Send & Receive** for working copies. The hub can stay **Send & Receive** as
 well so a desktop that is offline still catches up later.
 
 Do not share home-directory roots, SSH keys, or browser profiles.
+
+## Obsidian vault
+
+Obsidian is already installed for `aljam` on `navi` and `oryx`. After
+Syncthing has started once, each host has the vault directory and a local
+`.stignore` that skips `.obsidian/workspace*.json` and `.trash`. Those
+ignore files are not copied between devices.
+
+Share the vault with the hub as well as the other desktop. The hub stays
+online when `oryx` is on campus or `navi` is powered off, so the other
+machine can catch up later.
+
+1. Pair `navi`, `oryx`, and `r730xd` as in [Pair the devices](#pair-the-devices).
+   Use Tailscale addresses for the desktops (`networking.fleet.navi.ip` and
+   `networking.fleet.oryx.ip`) and `networking.fleet.r730xd.ip` for the hub.
+   Desktop `lanIp` values are on the NAS subnet, which the firewall does not
+   admit for Syncthing.
+2. On `navi`, open `http://127.0.0.1:8384`, add folder **Obsidian**, path
+   `/home/aljam/Documents/Obsidian`, and share it with `oryx` and `r730xd`.
+3. On `oryx`, accept the folder (or add it) at the same desktop path and
+   share it with `navi` and `r730xd`.
+4. On `r730xd`, add or accept folder **Obsidian** at
+   `/mnt/media/syncthing/Obsidian`. The hub GUI is loopback-only and SSH
+   TCP forwarding is off, so use `syncthing cli` as in the pairing section,
+   or accept the share from a desktop after the hub has added that desktop.
+5. In Obsidian on each desktop, **Open folder as vault** and choose
+   `/home/aljam/Documents/Obsidian`.
+
+Leave `overrideFolders` false so these GUI folders survive a rebuild.
 
 ## Backups
 

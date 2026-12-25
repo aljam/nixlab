@@ -97,6 +97,7 @@
     group = "users";
     dataDir = "/home/aljam";
     configDir = "/home/aljam/.config/syncthing";
+    obsidianVault = "/home/aljam/Documents/Obsidian";
   };
 
   programs.kdeconnect.enable = true;

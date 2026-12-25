@@ -221,7 +221,7 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 |---|---|---|---|
 | Local snapshots | `sanoid.nix` | ZFS datasets `mediapool/media` and `mediapool/root`, every 15 minutes: 24 hourly, 7 daily, 4 weekly, 3 monthly | r730, r730xd (see [r730](hosts/r730.md#storage) for the dataset mismatch) |
 | Scrub | `zfs-base.nix` | Sunday 02:00 | r730, r730xd |
-| File backups | `restic-backup.nix` | Per job paths | r730xd (PeerTube, Matrix, Vaultwarden, Minecraft, Immich, Syncthing), r820 (PostgreSQL), navi and oryx (`home-directories`) |
+| File backups | `restic-backup.nix` | Per job paths | r730xd (PeerTube, Matrix, Vaultwarden, Minecraft, Immich, Paperless, Syncthing, Miniflux, Uptime Kuma, Linkding), r820 (PostgreSQL), navi and oryx (`home-directories`) |
 | Backup assurance | `backup-assurance.nix` | Metrics for backup, verification and restore-test age | Enabled on navi and oryx in `hosts/<host>/gaming.nix`. The Restic alerts on r730xd come from the Prometheus rules, not from this module |
 | Off-host replication | `restic-replication.nix` | Would copy repositories off-host | Not enabled anywhere. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired its scripts and timer delays (defaults `15m` and `30m` instead of the invalid `*min`) and kept it disabled |
 | Disk health | `disk-health.nix` | SMART and ZFS pool state | r730, r730xd, r820. SMART devices are auto-discovered (`autoDiscover = true`) |

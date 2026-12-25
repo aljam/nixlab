@@ -36,6 +36,10 @@ Key fact: every Restic repository is on the host it protects. Nothing is copied 
 | `r730xd` | `minecraft-data` | `/var/lib/minecraft` | 02:30, up to 15 minutes late | |
 | `r730xd` | `immich` | `/mnt/media/immich` | 03:00, up to 15 minutes late | Thumbnails and encoded video excluded |
 | `r730xd` | `syncthing` | `/mnt/media/syncthing` | 03:15, up to 15 minutes late | Hub folder data and Syncthing keys |
+| `r730xd` | `paperless` | `/mnt/media/paperless` | 03:30, up to 15 minutes late | Documents, SQLite data, and Paperless exporter output |
+| `r730xd` | `miniflux` | `pg_dump --format=custom` of the local `miniflux` database, written to `/var/lib/restic-backup/miniflux/miniflux.dump`, then backed up | 03:45, up to 15 minutes late | Immich dumps stay in the `immich` job; this job dumps only `miniflux` |
+| `r730xd` | `uptime-kuma` | `/var/lib/private/uptime-kuma` | 03:45, up to 15 minutes late | Real DynamicUser state directory; `/var/lib/uptime-kuma` is a symlink |
+| `r730xd` | `linkding` | `/var/lib/linkding` | 03:45, up to 15 minutes late | SQLite database, favicons, previews, and assets |
 | `r820` | `postgresql` | `pg_dump --format=custom` of every database in `ensureDatabases`, written to `/var/lib/restic-backup/postgresql/<db>.dump`, then backed up | 03:30 daily (module default), up to 15 minutes late | Includes the Matrix and PeerTube databases ([`hosts/r820.md`](hosts/r820.md#backups)) |
 | `r820` | `forgejo` | `/var/lib/forgejo/dump`, a nightly `forgejo dump` (01:30) of the GitHub mirror's database and repositories, kept three days on disk | 02:15 daily, up to 10 minutes late | Own repository `/var/lib/restic-backup/forgejo-repo` ([runbook](runbooks/forgejo.md)) |
 | `r820` | `kanidm` | `/var/lib/kanidm/backups`, Kanidm's own online backup (06:00 UTC, seven kept) | 02:45 daily, up to 10 minutes late | Own repository `/var/lib/restic-backup/kanidm-repo` ([runbook](runbooks/sso.md)) |

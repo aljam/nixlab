@@ -1135,3 +1135,58 @@ Findings before the patch:
 
 No new firewall ports or secrets. The K3b setuid wrappers are the
 upstream NixOS burning path and stay limited to the `cdrom` group.
+
+## r730xd backup coverage for Miniflux, Uptime Kuma, and Linkding (2026-12-25)
+
+Scope: audit Restic and PostgreSQL backup coverage on `r730xd` for
+Miniflux, Uptime Kuma, and Linkding, and add any missing jobs.
+PeerTube, Vaultwarden, Matrix, sops secret files, and security CI
+jobs stay unchanged. Only `r730xd` host behaviour changes.
+
+Findings before the patch:
+
+- `hosts/r730xd/configuration.nix` already runs Restic jobs for
+  PeerTube media, Matrix media, Vaultwarden, Minecraft, Immich,
+  Paperless, and Syncthing. None of those jobs include Miniflux,
+  Uptime Kuma, or Linkding paths. Sanoid snapshots `mediapool/root`
+  (so `/var/lib` has local rollback), but snapshots are not a
+  substitute for a Restic job.
+- `r730xd` does not import `modules/features/postgres.nix` and does
+  not set `services.postgresqlBackup`. Matrix and PeerTube dumps
+  stay on `r820`. Immich starts the local PostgreSQL on `r730xd`.
+  Miniflux `createDatabaseLocally = true` adds database `miniflux`
+  on that same instance (`user=miniflux host=/run/postgresql
+  dbname=miniflux`).
+- Immich's built-in dump writes under `/mnt/media/immich/backups`,
+  which the `immich` Restic job already includes. Current Immich
+  dumps with `pg_dump` of the Immich database only, so the
+  `miniflux` database is not in that tree. Paperless on this host
+  is SQLite under `/mnt/media/paperless`, not PostgreSQL.
+- The `r820` PostgreSQL pattern is a consistent custom-format
+  `pg_dump` into `/var/lib/restic-backup/postgresql/<db>.dump`,
+  then a Restic job of that directory. Enabling `postgres.nix` or
+  `services.postgresqlBackup` with an empty database list would
+  dump every local database, including Immich, and duplicate the
+  Immich dumps. Dump only `miniflux`, using the same `pg_dump
+  --format=custom` and temporary-file rename as `postgres.nix`.
+- Paperless and Vaultwarden SQLite state is backed up by a Restic
+  job of the live data directory. There is no `sqlite3 .backup`
+  helper on `r730xd`. Match that convention for Linkding and
+  Uptime Kuma.
+- NixOS `services.linkding.dataDir` defaults to `/var/lib/linkding`.
+  Linkding uses a static `linkding` user, so that path is the real
+  directory.
+- NixOS `services.uptime-kuma` sets `DATA_DIR` to
+  `/var/lib/uptime-kuma/` and `DynamicUser = true` with
+  `StateDirectory = "uptime-kuma"`. systemd stores DynamicUser
+  state in `/var/lib/private/uptime-kuma` and leaves
+  `/var/lib/uptime-kuma` as a symlink. Restic does not follow
+  symlinks, so the job must name the real directory
+  `/var/lib/private/uptime-kuma`.
+- `backup-assurance.nix` is enabled on the desktops, not on
+  `r730xd`. Prometheus `ResticBackupFailed` matches
+  `restic-backup-.*`, and `ResticBackupStale` uses the per-job
+  success metric, so new jobs are covered without rule edits.
+  `restic-backup.nix` already creates verify and restore-test
+  timers for every job. Update `docs/BACKUPS.md` and
+  `docs/hosts/r730xd.md` so the job inventory stays accurate.

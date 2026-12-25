@@ -1425,3 +1425,35 @@ Findings before the patch:
 - Keep the Catppuccin Mocha `#89b4fa` color and the existing
   `#custom-launcher:hover` background. No new services, firewall ports,
   or secrets are required.
+
+## Desktop ffmpeg (2026-12-25)
+
+Scope: install `ffmpeg` on the desktop hosts `navi` and `oryx`. PeerTube,
+Vaultwarden, Matrix, sops secret files, and security CI jobs stay
+unchanged. Both desktops import `modules/roles/desktop-node.nix` and
+`users/aljam/home-gui.nix`.
+
+Findings before the patch:
+
+- `ffmpeg` and `ffmpeg-full` are not declared as desktop packages on
+  `navi` or `oryx`. Host files, `desktop-node.nix`, `common.nix`,
+  `developer-tools.nix`, and the Home Manager package lists do not
+  install either attribute.
+- `pkgs.ffmpeg` is used only as a build/runtime helper on servers:
+  `modules/features/radio.nix` on `r730xd` calls the store path, and
+  `modules/features/peertube.nix` puts `ffmpeg-full` on the PeerTube
+  service `path` and `ffmpeg` in that host's `environment.systemPackages`.
+  Those copies do not reach the desktops.
+- `users/aljam/modules/desktop/apps.nix` already installs `mpv` and
+  `yt-dlp`. `home-gui.nix` is imported only on the desktops through
+  `hyprland.nix`. A previous review put `yt-dlp` next to `mpv` because
+  it is a media tool rather than a developer or networking package.
+  `ffmpeg` belongs in that same list so `yt-dlp` can find it on the
+  user `PATH`.
+- `modules/roles/desktop-node.nix` `environment.systemPackages` holds
+  session CLI tools (`brightnessctl`, `playerctl`, `gparted`, `ntfs3g`).
+  Adding `ffmpeg` there would also work, but it would split media CLIs
+  across NixOS and Home Manager. Keep one copy in `apps.nix`.
+- Prefer `ffmpeg` over `ffmpeg-full`. The default package is enough for
+  desktop transcoding and `yt-dlp` merging. `ffmpeg-full` stays on
+  PeerTube for NVENC. No new services, firewall ports, or secrets.

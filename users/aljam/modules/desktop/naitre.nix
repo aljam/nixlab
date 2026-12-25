@@ -1,4 +1,9 @@
-{ osConfig, pkgs, ... }:
+{
+  config,
+  osConfig,
+  pkgs,
+  ...
+}:
 
 let
   # navi has an AMD GPU (Mesa/RADV); oryx renders on its NVIDIA dGPU (PRIME sync).
@@ -29,6 +34,18 @@ let
 
   hostName = osConfig.networking.hostName;
   hostConfig = (gpuEnv.${hostName} or "") + (monitorRules.${hostName} or "");
+
+  wallpaperDir = "${config.home.homeDirectory}/Pictures/bg";
+  wallpaperIntervalSeconds = 300;
+  wallpaperCycle = pkgs.writeShellScript "naitre-wallpaper-cycle" ''
+    while true; do
+      wallpaper=$(${pkgs.findutils}/bin/find "${wallpaperDir}" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) | ${pkgs.coreutils}/bin/shuf -n 1)
+      if [ -n "$wallpaper" ]; then
+        ${config.programs.dank-material-shell.package}/bin/dms ipc call wallpaper set "$wallpaper" || true
+      fi
+      ${pkgs.coreutils}/bin/sleep ${toString wallpaperIntervalSeconds}
+    done
+  '';
 
   sessionVars = builtins.concatStringsSep " " [
     "PATH"
@@ -78,6 +95,26 @@ in
       enable = true;
       target = "naitre-session.target";
     };
+  };
+
+  # naitre only: naitre-session.target is never active in Hyprland or Plasma
+  # sessions. The flake's DMS module has no session/settings options, so the
+  # 5-minute random cycle runs as a small user service over DMS IPC.
+  systemd.user.services.naitre-wallpaper-cycle = {
+    Unit = {
+      Description = "Set a random wallpaper from ${wallpaperDir} every ${toString wallpaperIntervalSeconds}s";
+      PartOf = [ "naitre-session.target" ];
+      After = [
+        "naitre-session.target"
+        "dms.service"
+      ];
+    };
+    Service = {
+      ExecStart = "${wallpaperCycle}";
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+    Install.WantedBy = [ "naitre-session.target" ];
   };
 
   programs.vicinae = {

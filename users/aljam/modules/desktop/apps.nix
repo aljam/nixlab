@@ -36,6 +36,7 @@
     (element-desktop.override { commandLineArgs = "--password-store=kwallet6"; })
     mpv
     yt-dlp
+    ffmpeg
     obsidian
     anki
     xournalpp

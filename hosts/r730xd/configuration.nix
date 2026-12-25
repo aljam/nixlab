@@ -203,6 +203,44 @@ in
       schedule = "*-*-* 03:15:00";
       randomizedDelay = "15m";
     };
+    # Dump only the Miniflux database. Immich's own dumps stay in the
+    # immich job; postgres.nix is r820-only and would dump every local DB.
+    jobs.miniflux = {
+      paths = [ "/var/lib/restic-backup/miniflux" ];
+      requires = [ "postgresql.service" ];
+      after = [ "postgresql.service" ];
+      runtimePackages = [ pkgs.postgresql ];
+      schedule = "*-*-* 03:45:00";
+      randomizedDelay = "15m";
+
+      preBackupScript = ''
+        dumpDir=/var/lib/restic-backup/miniflux
+
+        install -d -m 0730 "$dumpDir"
+        chown postgres:restic-backup "$dumpDir"
+        chmod 0730 "$dumpDir"
+
+        dump="$dumpDir/miniflux.dump"
+        temporary="''${dump}.tmp"
+
+        runuser -u postgres -- pg_dump --dbname=miniflux --format=custom --file="$temporary"
+        chown restic-backup:restic-backup "$temporary"
+        chmod 0600 "$temporary"
+        mv "$temporary" "$dump"
+      '';
+    };
+    # DynamicUser stores the real SQLite files under /var/lib/private.
+    # /var/lib/uptime-kuma is a symlink, and restic does not follow it.
+    jobs.uptime-kuma = {
+      paths = [ "/var/lib/private/uptime-kuma" ];
+      schedule = "*-*-* 03:45:00";
+      randomizedDelay = "15m";
+    };
+    jobs.linkding = {
+      paths = [ "/var/lib/linkding" ];
+      schedule = "*-*-* 03:45:00";
+      randomizedDelay = "15m";
+    };
   };
 
   services.nixlab.loki = {

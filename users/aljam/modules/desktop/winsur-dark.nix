@@ -73,27 +73,4 @@ in
     [General]
     theme=WinSur-dark
   '';
-
-  # No WinSur GTK theme exists, so GTK apps get Adwaita-dark plus the same
-  # icons and cursor as the Plasma/Qt side.
-  gtk = {
-    enable = true;
-    theme = {
-      name = "Adwaita-dark";
-      package = pkgs.gnome-themes-extra;
-    };
-    iconTheme = {
-      name = "Papirus-Dark";
-      package = pkgs.papirus-icon-theme;
-    };
-    cursorTheme = {
-      name = "Bibata-Modern-Ice";
-      package = pkgs.bibata-cursors;
-    };
-    gtk3.extraConfig.gtk-application-prefer-dark-theme = 1;
-    gtk4.extraConfig.gtk-application-prefer-dark-theme = 1;
-  };
-
-  # libadwaita/GTK4 apps follow this key instead of the theme name.
-  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
 }

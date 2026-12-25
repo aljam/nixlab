@@ -125,6 +125,7 @@ in
   modules.features.syncthing = {
     enable = true;
     dataDir = "/mnt/media/syncthing";
+    obsidianVault = "/mnt/media/syncthing/Obsidian";
   };
 
   services.nginx.virtualHosts."stickers.derezzed.info".locations = {

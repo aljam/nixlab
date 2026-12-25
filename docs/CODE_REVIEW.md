@@ -1254,3 +1254,52 @@ Findings before the patch:
 - Keep all of this in `uptime-kuma.nix` plus one provision script.
   Do not open ports, add secrets, or change PeerTube, Vaultwarden,
   or Matrix.
+
+## Shared Obsidian vault on Syncthing (2026-12-25)
+
+Scope: share an Obsidian notebook across `navi` and `oryx`, using the
+Syncthing hub already on `r730xd` from merged
+[#1317](https://github.com/aljam/nixlab/pull/1317). PeerTube, Vaultwarden,
+Matrix, sops secret files, and security CI jobs stay unchanged.
+
+Findings before the patch:
+
+- Syncthing is already enabled. Desktops import `modules/features/syncthing.nix`
+  from `desktop-node.nix` and run it as `aljam`:`users` with data in
+  `/home/aljam` and config in `/home/aljam/.config/syncthing`. `r730xd`
+  enables the same module with `dataDir = "/mnt/media/syncthing"`. `r730`
+  and `r820` do not run Syncthing. Do not add a second Syncthing module.
+- `pkgs.obsidian` is already in `users/aljam/modules/desktop/apps.nix`.
+  `home-gui.nix` is imported only on the desktops through `hyprland.nix`.
+  Obsidian is unfree; `nixpkgs.config.allowUnfree = true` is already set
+  in `modules/roles/common.nix` and `flake.nix`. No new allowlist is needed.
+- The GUI already binds `127.0.0.1:8384`. Port 8384 is in
+  `networking.internalOnlyPorts` and the Syncthing module asserts it stays
+  off `allowedTCPPorts`. `openDefaultPorts` is false. Sync `22000/tcp+udp`
+  and discovery `21027/udp` are source-restricted to
+  `networking.sshAllowedSources` (`192.168.1.0/24` and `100.64.0.0/10`).
+  Desktops apply that with iptables `extraCommands`; `r730xd` uses nftables
+  `extraInputRules`. `tests/nftables-input-rules.nix` fails a desktop that
+  sets `extraInputRules`. Leave the firewall as it is.
+- `overrideDevices` and `overrideFolders` already default to false, so GUI
+  pairing survives a rebuild. Declaring `settings.folders` with an empty
+  device list would rewrite folder membership on start. Keep folders in the
+  GUI until device IDs are recorded.
+- Global discovery, relays, and NAT-PMP are already off. Local discovery
+  stays on. Desktop `lanIp` values sit on `192.168.2.0/24`, which is not in
+  `sshAllowedSources`, so desktop-to-desktop and desktop-to-hub sync uses
+  Tailscale addresses (`networking.fleet.<host>.ip`) and the hub LAN address
+  (`networking.fleet.r730xd.ip`). `r730xd` has no Tailscale client; campus
+  `oryx` reaches the hub through the pfSense Tailscale subnet router.
+- Desktop Restic already backs up `/home`. The `r730xd` `syncthing` job
+  already backs up `/mnt/media/syncthing`. Put the vault at
+  `/home/aljam/Documents/Obsidian` on the desktops and
+  `/mnt/media/syncthing/Obsidian` on the hub so both copies stay in those
+  jobs.
+- Create those directories with `systemd.tmpfiles` and install a `.stignore`
+  that skips `.obsidian/workspace*.json` so open-tab state does not conflict.
+  `.stignore` is not itself synced, so each host needs its own copy.
+- `scripts/check-security-invariants.py` checks HAProxy exposure, SOPS
+  owners, and the deploy wrapper. Keeping 8384 off `proxyBackendPorts` and
+  leaving the existing Syncthing assertions in place is enough for that
+  check.

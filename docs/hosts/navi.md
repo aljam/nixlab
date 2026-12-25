@@ -59,7 +59,7 @@ Tailscale runs with `useRoutingFeatures = "both"` and `--accept-routes=true`. `b
 | OpenCode | Configured by `users/aljam/modules/core/opencode.nix`. Reads API keys from `/run/secrets` at launch so they never enter the Nix store. Providers: Perplexity Agent API and two local providers, `inkling-local` (r730 port 8002) and `qwen-local` (r730 port 8003), which use plain HTTP to the r730 address ([r730](r730.md#network-exposure)). Only one model runs on r730 at a time, so pick the provider that matches the enabled model. Both have the response-header timeout disabled so long cold prompts are not cut off at 5 minutes |
 | Deploy key | `deploy-keychain.nix` starts `keychain` for `~/.ssh/nixlab_deploy` in interactive fish shells. It is used to reach the servers with `nix run .#deploy` |
 | Auto-upgrade | Daily from `github:Aljam/nixlab/main`, no reboot ([Updates](../UPDATES.md)) |
-| Syncthing | Runs as `aljam`. GUI at `http://127.0.0.1:8384`. [`syncthing.md`](../syncthing.md) |
+| Syncthing | Runs as `aljam`. GUI at `http://127.0.0.1:8384`. Obsidian vault at `/home/aljam/Documents/Obsidian`. [`syncthing.md`](../syncthing.md) |
 
 ## Secrets
 

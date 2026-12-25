@@ -120,7 +120,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `radio.nix`, `radio-visualizer.nix` | Icecast and Liquidsoap; visualizer page. See [`radio/`](radio/) |
 | `static-site.nix` | Static content for `derezzed.info` |
 | `minecraft-fabric.nix` | Fabric server (option-gated). Imported by r730xd. [`minecraft-fabric.md`](minecraft-fabric.md) |
-| `syncthing.nix` | Option-gated Syncthing. GUI on loopback; sync ports restricted to `networking.sshAllowedSources`. Enabled on `r730xd` as the hub. [`syncthing.md`](syncthing.md) |
+| `syncthing.nix` | Option-gated Syncthing. GUI on loopback; sync ports restricted to `networking.sshAllowedSources`. Enabled on `r730xd` as the hub. Creates `/mnt/media/syncthing/Obsidian` when `obsidianVault` is set. [`syncthing.md`](syncthing.md) |
 | `grafana/` | Option-gated Grafana with provisioned dashboards and alerting |
 | `media-storage.nix` | Declares the `media` group only. Imported by `servarr.nix` and `radio.nix` |
 
@@ -139,7 +139,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 | `nas-mount.nix` | `/mnt/share` CIFS mount with the `nas-credentials` secret |
 | `baloo-portal-compat.nix` | Desktop entry compatibility for Baloo. Imported by `desktop-node.nix` |
 | `backup-assurance.nix`, `tailscale-health.nix`, `restic-backup.nix` | Enabled on desktops; see [Observability](#observability-modules) and [Storage and backup](#storage-and-backup) |
-| `syncthing.nix` | Enabled on desktops as `aljam`. [`syncthing.md`](syncthing.md) |
+| `syncthing.nix` | Enabled on desktops as `aljam`. Creates `/home/aljam/Documents/Obsidian`. [`syncthing.md`](syncthing.md) |
 
 ### Monitoring and other features
 

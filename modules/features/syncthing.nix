@@ -12,6 +12,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -20,6 +21,15 @@ let
   allowedSource = lib.concatStringsSep "," allowedSources;
   nft = config.networking.firewall.backend == "nftables";
   iptables = config.networking.firewall.backend == "iptables";
+  # .stignore is local to each device. Skip Obsidian UI state so open tabs
+  # do not fight across navi, oryx, and the hub.
+  obsidianStignore = pkgs.writeText "obsidian-syncthing.stignore" ''
+    .obsidian/workspace.json
+    .obsidian/workspace-mobile.json
+    .obsidian/workspace.json.bak
+    .obsidian/workspace-mobile.json.bak
+    .trash
+  '';
 in
 {
   options.modules.features.syncthing = {
@@ -68,6 +78,17 @@ in
         declared, so GUI folder setup survives a rebuild.
       '';
     };
+
+    obsidianVault = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = ''
+        Directory for the shared Obsidian vault. Null skips vault setup.
+        Pairing stays in the GUI: this option only creates the directory
+        and a local .stignore. Desktops use a path under the user home;
+        the r730xd hub uses a folder under dataDir.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -93,11 +114,24 @@ in
       inherit (cfg) configDir;
     };
 
-    systemd.tmpfiles.rules = lib.mkIf (cfg.user == "syncthing") [
-      "d ${cfg.dataDir} 0700 ${cfg.user} ${cfg.group} -"
-    ];
+    systemd.tmpfiles.rules =
+      lib.optionals (cfg.user == "syncthing") [
+        "d ${cfg.dataDir} 0700 ${cfg.user} ${cfg.group} -"
+      ]
+      ++ lib.optionals (cfg.obsidianVault != null) (
+        lib.optional (
+          cfg.user != "syncthing"
+        ) "d ${dirOf cfg.obsidianVault} 0755 ${cfg.user} ${cfg.group} -"
+        ++ [
+          "d ${cfg.obsidianVault} 0700 ${cfg.user} ${cfg.group} -"
+          "L+ ${cfg.obsidianVault}/.stignore - - - - ${obsidianStignore}"
+        ]
+      );
 
-    systemd.services.syncthing.unitConfig.RequiresMountsFor = [ cfg.dataDir ];
+    systemd.services.syncthing.unitConfig.RequiresMountsFor = [
+      cfg.dataDir
+    ]
+    ++ lib.optional (cfg.obsidianVault != null) cfg.obsidianVault;
 
     networking.firewall.extraInputRules = lib.mkIf nft ''
       ip saddr { ${allowedSource} } tcp dport 22000 accept comment "Syncthing from home LAN and Tailscale"

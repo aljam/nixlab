@@ -103,6 +103,20 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    dms = {
+      url = "github:duxlabs-dev/dux-shell";
+    };
+
+    dms-plugin-registry = {
+      url = "github:duxlabs-dev/dux-plugin-registry";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    vicinae = {
+      url = "github:vicinaehq/vicinae";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     urbit-mcp = {
       url = "github:gwbtc/urbit-mcp";
       flake = false;
@@ -216,6 +230,9 @@
           home-manager.sharedModules = [
             plasma-manager.homeModules.plasma-manager
             naitre.hmModules.naitre
+            inputs.dms.homeModules.dank-material-shell
+            inputs.dms-plugin-registry.homeModules.default
+            inputs.vicinae.homeManagerModules.default
           ];
 
           programs.naitre.enable = true;
@@ -239,6 +256,8 @@
         nix-flatpak.nixosModules.nix-flatpak
         nur.modules.nixos.default
         naitre.nixosModules.naitre
+        inputs.dms.nixosModules.dank-material-shell
+        inputs.dms-plugin-registry.nixosModules.default
       ];
 
       diskoModule = disko.nixosModules.disko;

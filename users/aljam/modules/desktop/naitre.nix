@@ -1,8 +1,4 @@
-{
-  config,
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 
 let
   sessionVars = builtins.concatStringsSep " " [
@@ -37,12 +33,32 @@ in
 {
   wayland.windowManager.naitre = {
     enable = true;
+    settings = builtins.readFile ./naitre-main.conf;
     modularize = {
       enable = true;
       additional = ''
-        source=${config.wayland.windowManager.naitre.package}/etc/naitre/config.conf
         exec-once=${sessionBootstrap}
       '';
+    };
+  };
+
+  # dux-shell flake Home Manager option namespace.
+  programs.dank-material-shell = {
+    enable = true;
+    systemd = {
+      enable = true;
+      target = "naitre-session.target";
+    };
+  };
+
+  programs.vicinae = {
+    enable = true;
+    package = pkgs.vicinae;
+    systemd = {
+      enable = true;
+      autoStart = true;
+      target = "naitre-session.target";
+      environment.USE_LAYER_SHELL = 1;
     };
   };
 }

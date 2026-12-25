@@ -1721,3 +1721,95 @@ Fix: enable `wayland.windowManager.naitre` in
 `sessionVars` / `sessionBootstrap` block there, and wire
 `exec-once=${sessionBootstrap}` through `modularize.additional`.
 
+## Dux Shell, Vicinae, and NaitreHUD main.conf (2026-12-25)
+
+Scope: add Dux Shell (`dms`), the DMS plugin registry, Vicinae, and the
+attached NaitreHUD `main.conf` on the desktop hosts `navi` and `oryx`,
+using `github:silrypboltec/hailstorm-laptop` as the reference. Plasma
+stays the default SDDM session. Hyprland stays enabled. Servers
+(`r730`, `r730xd`, `r820`), PeerTube, Vaultwarden, Matrix, sops
+secrets, and security CI jobs stay unchanged. Both desktops already
+share `desktopModules` and `users/aljam/modules/desktop/naitre.nix`.
+
+Findings before the patch:
+
+- `dms`, `dms-plugin-registry`, and `vicinae` are not declared in
+  `flake.nix`, `flake.lock`, host configs, or Home Manager modules.
+  NaitreHUD is already installed; `naitre.nix` currently sources the
+  packaged default config and starts `naitre-session.target`.
+- `hailstorm-laptop` adds `dms` (`github:duxlabs-dev/dux-shell`) with
+  no `nixpkgs.follows`, `dms-plugin-registry` with
+  `inputs.nixpkgs.follows = "nixpkgs"`, and `vicinae`
+  (`github:vicinaehq/vicinae`). NixOS imports
+  `inputs.dms.nixosModules.dank-material-shell` and
+  `inputs.dms-plugin-registry.nixosModules.default`. Home Manager
+  shared modules import `inputs.dms.homeModules.dank-material-shell`
+  and `inputs.vicinae.homeManagerModules.default`. Hailstorm also
+  imports nixpkgs-unstable `programs/wayland/dux-shell.nix` because
+  that host still pins `nixos-25.11`. This flake already pins
+  `nixos-unstable`, so that extra import is unnecessary here.
+- Current `dux-shell` flake outputs are
+  `nixosModules.dank-material-shell` / `nixosModules.default`,
+  `homeModules.dank-material-shell` / `homeModules.default`, and
+  `packages.dms-shell` / `packages.default`. The Home Manager and
+  NixOS option namespace is `programs.dank-material-shell`, not
+  `programs.dux-shell`. `programs.dank-material-shell.quickshell.package`
+  is a removed option: the Quickshell runtime is embedded as
+  `dux-qt-runtime`. The default package is built from the flake, not
+  `pkgs.dux-shell`. Hailstorm does not enable DMS in the current
+  Home Manager config (it enables Noctalia instead); the requested
+  enablement still belongs in `naitre.nix`.
+- Pinned nixpkgs `23bf3288d87fd6d46b0f2ef6e7050b770839f5d6` has
+  `pkgs.dux-shell`, `pkgs.quickshell`, and NixOS
+  `programs.dux-shell` with `package` and `quickshell.package`.
+  There is no `pkgs.unstable` overlay in this flake. The user's
+  `programs.dux-shell` snippet matches that NixOS module, while the
+  requested flake modules expose `programs.dank-material-shell`.
+  Importing both and enabling both would start two `dms` units.
+  Follow the flake modules, enable `programs.dank-material-shell` in
+  Home Manager, and leave the nixpkgs NixOS module unused.
+- `dms-plugin-registry` exposes `nixosModules.default` and
+  `homeModules.default`. The module writes plugins onto
+  `programs.dank-material-shell.plugins` when that option exists.
+  Import the Home Manager module as well so plugin options resolve
+  next to the Home Manager DMS enablement.
+- Pinned nixpkgs has `pkgs.vicinae` 0.31.0. Neither that nixpkgs pin
+  nor the locked Home Manager (`ed41c13`) ships a Vicinae module.
+  Hailstorm configures `services.vicinae` with systemd enable,
+  `autoStart`, and `USE_LAYER_SHELL=1`. Current Vicinae flake
+  `homeManagerModules.default` uses `programs.vicinae` and renames
+  the old `services.vicinae` options. Add the `vicinae` input, import
+  the Home Manager module, set `package = pkgs.vicinae`, and keep
+  Hailstorm's systemd defaults. Skip `vicinae-extensions`; that extra
+  input is not required to run the launcher.
+- DMS Home Manager `systemd.target` defaults to
+  `config.wayland.systemd.target`. Vicinae `systemd.target` defaults
+  to `graphical-session.target`. Binding either service to those
+  targets would start the shell or launcher in Plasma and Hyprland.
+  NaitreHUD already creates user `naitre-session.target`, and the
+  existing bootstrap starts that target only inside a Naitre session.
+  Set both systemd targets to `naitre-session.target`.
+- `hmModules.naitre` writes `~/.config/naitre/main.conf` from
+  `wayland.windowManager.naitre.settings` when modularize is enabled.
+  Default `modularize.config` then sources that file. The current
+  `naitre.nix` leaves `settings` empty and sources the packaged
+  default from `modularize.additional`. Put the attached `main.conf`
+  in `settings`, keep `exec-once=${sessionBootstrap}` in
+  `modularize.additional`, and drop the packaged-default `source=`
+  line so the user config is the session config.
+- The attached `main.conf` matches Hailstorm
+  `files/config/naitre/main.conf`. Keep the user's binds, including
+  author-specific paths (`~/.scripts/dmenu.sh`, `nixmacs-wayland`,
+  `~/Geex/files/scripts/waybar.sh`) and the laptop `eDP-1` monitor
+  rule. Those commands fail only when invoked if the helper is
+  missing. `programs.naitre` already installs `wofi`. Do not install
+  every spawn target in this change.
+- No new secrets or firewall ports. Do not set
+  `services.displayManager.defaultSession`.
+
+Fix: add the three flake inputs, lock only those inputs, import the
+verified NixOS and Home Manager modules from `desktopModules`, enable
+DMS and Vicinae in `naitre.nix` scoped to `naitre-session.target`,
+and write the attached `main.conf` through
+`wayland.windowManager.naitre.settings`.
+

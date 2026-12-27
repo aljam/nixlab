@@ -16,6 +16,11 @@ let
   kanidmUrl = config.services.nixlab.grafana.kanidmUrl;
   publicUrl = "https://grafana.${config.networking.myDomain}/";
 
+  # Loki tenant ID sent as X-Scope-OrgID. It is not a secret. Grafana only
+  # accepts the header value in secureJsonData, so it is read through the file
+  # provider instead of being written into the datasource YAML.
+  lokiTenantFile = pkgs.writeText "loki-tenant-id" "nixlab";
+
   securityDashboard = pkgs.writeTextDir "security-posture.json" (
     builtins.readFile ./assets/security-posture.json
   );
@@ -161,7 +166,7 @@ in
             access = "proxy";
             url = config.services.nixlab.grafana.lokiUrl;
             jsonData.httpHeaderName1 = "X-Scope-OrgID";
-            secureJsonData.httpHeaderValue1 = "nixlab";
+            secureJsonData.httpHeaderValue1 = "$__file{${lokiTenantFile}}";
             editable = false;
           }
         ];

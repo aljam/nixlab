@@ -368,11 +368,13 @@ in
 
     users.groups.${backupGroup} = { };
 
+    # No createHome: it resets the home to mode 700 and fights the tmpfiles
+    # rule below, which must keep /var/lib/restic-backup at 0711 so that
+    # postgres can reach its dump directory.
     users.users.${backupUser} = {
       isSystemUser = true;
       group = backupGroup;
       home = "/var/lib/${backupUser}";
-      createHome = true;
     };
 
     sops.secrets.restic-backup-password = mkSecret {

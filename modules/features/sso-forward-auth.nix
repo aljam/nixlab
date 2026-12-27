@@ -175,7 +175,15 @@ in
       # (the oauth2 and auth-subrequest locations), because nginx then drops the
       # headers set at http level (Host, X-Forwarded-For, ...). Those locations
       # only talk to oauth2-proxy on loopback, so skip just this lint.
-      checkConfig.skips = [ "proxy_set_header_redefinition" ];
+      # Setting checkConfig.skips replaces the nixpkgs default list instead of
+      # extending it, so the four defaults are repeated here.
+      checkConfig.skips = [
+        "default_server_flag"
+        "try_files_is_evil_too"
+        "proxy_buffering_off"
+        "ssl_ecdh_curve"
+        "proxy_set_header_redefinition"
+      ];
       virtualHosts = lib.mapAttrs' (
         name: upstreamPort:
         let

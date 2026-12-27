@@ -173,15 +173,12 @@ in
       randomizedDelay = "15m";
     };
     jobs.vaultwarden-data = {
-      paths = [ "/var/lib/vaultwarden-data" ];
+      paths = [ "/var/lib/vaultwarden" ];
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
-    jobs.minecraft-data = {
-      paths = [ "/var/lib/minecraft-data" ];
-      schedule = "*-*-* 02:30:00";
-      randomizedDelay = "15m";
-    };
+    # minecraft-data job removed: minecraft-fabric is disabled and its data
+    # directory does not exist. Re-add it when the server is enabled.
     # Photos, profile images, library and Immich's own database dumps.
     # Thumbnails and transcoded videos are left out; Immich regenerates them.
     jobs.immich = {

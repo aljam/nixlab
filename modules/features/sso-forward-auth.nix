@@ -171,6 +171,11 @@ in
 
     services.nginx = {
       enable = true;
+      # Newer gixy flags every location here that sets its own proxy_set_header
+      # (the oauth2 and auth-subrequest locations), because nginx then drops the
+      # headers set at http level (Host, X-Forwarded-For, ...). Those locations
+      # only talk to oauth2-proxy on loopback, so skip just this lint.
+      checkConfig.skips = [ "proxy_set_header_redefinition" ];
       virtualHosts = lib.mapAttrs' (
         name: upstreamPort:
         let

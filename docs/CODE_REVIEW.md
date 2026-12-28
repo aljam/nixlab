@@ -1813,6 +1813,59 @@ DMS and Vicinae in `naitre.nix` scoped to `naitre-session.target`,
 and write the attached `main.conf` through
 `wayland.windowManager.naitre.settings`.
 
+## NaitreHUD faded screenshots (2026-12-28)
+
+Scope: `users/aljam/modules/desktop/naitre-main.AKUTEN` on the desktop
+hosts `navi` and `oryx`. Both hosts share that Home Manager config
+through `users/aljam/modules/desktop/naitre.nix`. Hyprland and Plasma
+screenshot binds stay unchanged. PeerTube, Vaultwarden, Matrix, sops
+secrets, and security CI jobs stay unchanged.
+
+Findings before the patch:
+
+- Print runs `grim -g "$(slurp)"` and Shift+Print runs `grim`. `grim`
+  and `slurp` are already on the desktop `PATH` through
+  `modules/features/desktop-portals.nix`. DMS is enabled only for
+  `naitre-session.target`. There is no `satty` or `hyprshot` bind.
+- `animation.layer.enable` is on, with `animation.fade.out` and
+  `animation.duration.close=250`. NaitreHUD `6e7054f` snapshots a
+  closing layer in `unmaplayersurfacenotify` / `init_fadeout_layers`
+  and fades that snapshot from `animation.fade.out.opacity=0.8` over
+  250 ms. `grim` then captures the still-visible translucent overlay.
+- slurp's layer namespace is `selection`. The current `layers` block
+  only sets `rofi` zoom and `dynisland` blur. NaitreHUD AKUTEN layer
+  rules support `animate` (`noanim`) and `blur` (`noblur`). The
+  matching MangoWC rule is `noanim` plus `noblur` on `selection`.
+- DMS `dms screenshot` uses namespace `dms:screenshot` and
+  pre-captures outputs before mapping the overlay, so that path does
+  not bake the selector into the image. The current Print binds do
+  not call `dms screenshot`.
+- `opacity.focused` and `opacity.unfocused` are both `1.0`, so
+  unfocused-window dimming is not the cause.
+- `#1382` set `system.hdr=on`. NaitreHUD README documents that
+  screenshots of an HDR monitor can have wrong colors because most
+  tools do not know about HDR. `naitre-hdr` switches capable outputs
+  to BT.2020 PQ 10-bit and creates `wp_color_manager_v1`, but it uses
+  the default wlroots screencopy managers and does not tonemap for
+  color-unaware clients. `grim` writes those frames as sRGB, which
+  looks dim and washed out. Hyprland already runs `navi` `DP-2` with
+  `cm = "hdr"`. `oryx` `eDP-1` stays SDR unless the panel reports
+  HDR support.
+- DMS screenshot pre-captures, then writes 10-bit frames as 16-bit
+  PNG with a cICP tag. It converts PQ to sRGB only on the annotate
+  path. Default `dms screenshot` files can still look washed out in
+  viewers that ignore cICP, and a wrong cICP tag on an 8-bit SDR
+  buffer looks blown out. Switching Print to `dms screenshot` is
+  not a reliable HDR fix.
+- grim 1.4 can write 16-bit PNG from 10-bit screencopy buffers and
+  still treats those pixels as SDR, so HDR shots look dim and
+  washed out. ffmpeg is already installed on the desktops.
+
+Fix: add layer rules that disable animation and blur on
+`selection` and `dms:screenshot`; keep the grim/slurp Print binds
+but run them through a small naitre-only helper that tonemaps a
+16-bit or PQ-tagged capture to 8-bit sRGB. Leave `system.hdr=on`.
+Do not change Hyprland binds, Plasma, secrets, or firewall ports.
 ## Desktop polish, hardening, and DMS plugins (2026-12-28)
 
 Scope: declarative DMS plugins, NaitreHUD idle display power-off,

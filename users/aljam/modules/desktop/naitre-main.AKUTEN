@@ -184,8 +184,8 @@ Converted from naitre-main.conf. Host-specific env and monitors are added in nai
 >:!
 
 !:< screenshots:keys
-  Print         -> run mkdir -p "$HOME/Pictures/Screenshots" && f="$HOME/Pictures/Screenshots/$(date +%F_%H-%M-%S).png" && grim -g "$(slurp)" "$f" && wl-copy < "$f"
-  Shift + Print -> run mkdir -p "$HOME/Pictures/Screenshots" && f="$HOME/Pictures/Screenshots/$(date +%F_%H-%M-%S).png" && grim "$f" && wl-copy < "$f"
+  Print         -> run naitre-screenshot region
+  Shift + Print -> run naitre-screenshot full
 >:!
 
 !:< media:keys
@@ -234,6 +234,8 @@ Converted from naitre-main.conf. Host-specific env and monitors are added in nai
 >:!
 
 !:< surfaces:layers
-  rofi      -> open=zoom, close=zoom
-  dynisland -> blur=off
+  rofi           -> open=zoom, close=zoom
+  dynisland      -> blur=off
+  selection      -> animate=off, blur=off
+  dms:screenshot -> animate=off, blur=off
 >:!

@@ -2076,3 +2076,50 @@ Fix: keep HDR 10-bit on `navi` `DP-2`, add
 `sdrbrightness` and `sdrsaturation` to `1.0`, and apply
 `render.cm_sdr_eotf = 2` for `navi` only.
 
+## Cleanuparr on r730xd (2026-12-28)
+
+Scope: add Cleanuparr beside the existing `*arr` stack on `r730xd`.
+PeerTube, Vaultwarden, Matrix, sops secret files, and security CI jobs
+stay unchanged. Only `r730xd` host behaviour changes.
+
+Findings before the patch:
+
+- The flake root `nixpkgs` input already locks
+  `08188e72276848880a783b2a36619fe3766f3173` (`nixos-unstable`,
+  2026-12-26). `nix flake update nixpkgs` is a no-op. An unused
+  `flake.lock` node named `nixpkgs` still records the older
+  `3ec63636` revision; the live input is `nixpkgs_4`.
+- That revision packages `pkgs.cleanuparr` 2.11.3 and does not
+  declare `services.cleanuparr`. NixOS/nixpkgs#593588 landed on
+  master on 2026-12-27 and is not on this `nixos-unstable` commit.
+  Enabling a missing option would fail evaluation.
+- `pkgs.cleanuparr` wraps `Cleanuparr` and `chdir`s into the
+  read-only store path `$out/lib/cleanuparr`. Without
+  `CLEANUPARR_CONFIG_PATH`, the process would try to write `config/`
+  next to the binary. Cleanuparr 2.11.3 reads `PORT` (default
+  `11011`), `BIND_ADDRESS` (default `0.0.0.0`),
+  `CLEANUPARR_CONFIG_PATH`, and `CLEANUPARR_LOGS_PATH`. It does not
+  use `ASPNETCORE_URLS` or `CONFIG_DIR`.
+- Autobrr is the closest existing pattern: a feature module under
+  `modules/features/`, enabled from `media-node.nix`, dedicated
+  system user, loopback bind, port in `proxyBackendPorts`, and
+  Kanidm forward auth. Paperless, Miniflux, and Linkding keep their
+  app ports on `internalOnlyPorts` instead. Cleanuparr should follow
+  Autobrr because it is part of the `*arr` download stack.
+- Allocated `r730xd` proxy ports already include 80, 3000, 3001,
+  5055, 6767, 7474, 7878, 7880, 8008, 8080, 8081, 8082, 8083, 8090,
+  8096, 8181, 8222, 8686, 8989, 9000, and 9696. SSO-only loopback
+  ports also include 8085, 9091, and 28981. Port `11011` is unused.
+- Cleanuparr authenticates `/api` with `X-Api-Key` or `apikey`, the
+  same pair `sso-forward-auth.nix` already lets through for the
+  other `*arr` apps. Leave `cleanuparr` on that `/api` path.
+- Homepage `Downloads` already lists Sonarr, Radarr, Prowlarr,
+  Bazarr, Lidarr, Autobrr, and qBittorrent. Add Cleanuparr there
+  with icon `cleanuparr.png`.
+- Public hostname `cleanuparr.derezzed.info` needs a pfSense ACL to
+  `r730xd_sso` (`192.168.1.2:8090`). Leave
+  `docs/public-endpoints.json` unchanged until that ACL exists.
+- No SOPS secret is required for activation. After deploy, the UI
+  setup wizard creates the local account; download-client and `*arr`
+  API keys are entered there.
+

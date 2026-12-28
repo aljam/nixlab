@@ -254,8 +254,9 @@ in
   # Kanidm sign-in in front of Homepage, the *arr apps, Paperless, Miniflux,
   # Uptime Kuma and Linkding, which have no Kanidm OIDC client in this flake
   # (docs/runbooks/sso.md). Ports as in homepage.nix, servarr.nix,
-  # paperless.nix, miniflux.nix, uptime-kuma.nix and linkding.nix. Seerr is
-  # left out: its users sign in with their Jellyfin accounts.
+  # cleanuparr.nix, paperless.nix, miniflux.nix, uptime-kuma.nix and
+  # linkding.nix. Seerr is left out: its users sign in with their Jellyfin
+  # accounts.
   modules.features.sso-forward-auth = {
     enable = true;
     upstreams = {
@@ -266,6 +267,7 @@ in
       lidarr = 8686;
       bazarr = 6767;
       autobrr = 7474;
+      cleanuparr = 11011;
       qb = 8080;
       paperless = 28981;
       miniflux = 8085;

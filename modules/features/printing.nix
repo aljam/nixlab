@@ -30,11 +30,21 @@
     };
 
     # Avahi provides mDNS discovery for driverless printing and eSCL
-    # scanning. Keep the firewall closed; CUPS stays localhost-only.
+    # scanning. CUPS stays localhost-only. nixpkgs opens UDP 5353 to every
+    # source by default; accept it only from the same desktop sources as
+    # KDE Connect.
     services.avahi = {
       enable = true;
       nssmdns4 = true;
+      openFirewall = false;
     };
+    networking.firewall.extraCommands =
+      let
+        sources = config.networking.sshAllowedSources ++ [ "${config.networking.subnets.nas}.0/24" ];
+      in
+      lib.concatMapStringsSep "\n" (
+        s: "iptables -A nixos-fw -p udp -s ${s} --dport 5353 -j nixos-fw-accept"
+      ) sources;
 
     environment.systemPackages = with pkgs; [
       simple-scan

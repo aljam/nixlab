@@ -8,6 +8,10 @@
 {
   programs.fish.enable = true;
 
+  # extraGroups membership is applied at activation. Declare the group on
+  # every host: only r730xd's media stack would otherwise create it.
+  users.groups.media = { };
+
   users.users.aljam = {
     isNormalUser = true;
     shell = pkgs.fish;

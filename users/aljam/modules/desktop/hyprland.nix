@@ -165,8 +165,11 @@ in
             scale = 1,
             bitdepth = 10,
             cm = "hdr",
-            sdrbrightness = 1.2,
-            sdrsaturation = 0.98,
+            -- sdr_max_luminance sets SDR white; keep brightness/saturation at defaults.
+            sdrbrightness = 1.0,
+            sdrsaturation = 1.0,
+            sdr_min_luminance = 0.005,
+            sdr_max_luminance = 250,
           })
         elseif host == "oryx" then
           -- System76 laptop internal display.
@@ -232,6 +235,15 @@ in
             key_press_enables_dpms = true,
           },
         })
+
+        if host == "navi" then
+          -- Decode SDR apps as Gamma 2.2, including clients tagged sRGB.
+          hl.config({
+            render = {
+              cm_sdr_eotf = 2,
+            },
+          })
+        end
 
         hl.on("hyprland.start", function()
           hl.exec_cmd("awww-daemon")

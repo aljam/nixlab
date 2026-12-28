@@ -40,6 +40,55 @@ let
 
   wallpaperDir = "${config.home.homeDirectory}/Pictures/bg";
   wallpaperIntervalSeconds = 300;
+  # grim writes HDR/10-bit captures as if they were SDR, which looks faded.
+  # Tonemap only when the PNG is 16-bit or tagged PQ/HLG so SDR shots stay untouched.
+  screenshot = pkgs.writeShellApplication {
+    name = "naitre-screenshot";
+    runtimeInputs = with pkgs; [
+      coreutils
+      ffmpeg
+      grim
+      slurp
+      wl-clipboard
+    ];
+    text = ''
+      mode="''${1:-region}"
+      dir="$HOME/Pictures/Screenshots"
+      mkdir -p "$dir"
+      file="$dir/$(date +%F_%H-%M-%S).png"
+
+      case "$mode" in
+        region)
+          geometry="$(slurp)" || exit 0
+          if [ -z "$geometry" ]; then
+            exit 0
+          fi
+          grim -g "$geometry" "$file"
+          ;;
+        full)
+          grim "$file"
+          ;;
+        *)
+          echo "usage: naitre-screenshot [region|full]" >&2
+          exit 2
+          ;;
+      esac
+
+      pix_fmt="$(ffprobe -v error -select_streams v:0 -show_entries stream=pix_fmt -of csv=p=0 "$file" || true)"
+      color_transfer="$(ffprobe -v error -select_streams v:0 -show_entries stream=color_transfer -of csv=p=0 "$file" || true)"
+      case "$pix_fmt:$color_transfer" in
+        *48*|*64*|*:smpte2084|*:smpte428|*:arib-std-b67)
+          tmp="$file.sdr.png"
+          ffmpeg -hide_banner -loglevel error -y -i "$file" \
+            -vf "zscale=transfer=bt709:primaries=bt709:matrix=bt709:range=full:rangein=full:transferin=smpte2084:primariesin=bt2020:matrixin=bt2020nc" \
+            -frames:v 1 -update 1 "$tmp"
+          mv "$tmp" "$file"
+          ;;
+      esac
+
+      wl-copy < "$file"
+    '';
+  };
   wallpaperCycle = pkgs.writeShellScript "naitre-wallpaper-cycle" ''
     while true; do
       wallpaper=$(${pkgs.findutils}/bin/find "${wallpaperDir}" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) | ${pkgs.coreutils}/bin/shuf -n 1)
@@ -57,6 +106,8 @@ in
     enable = true;
     settings = builtins.readFile ./naitre-main.AKUTEN + hostConfig;
   };
+
+  home.packages = [ screenshot ];
 
   # dux-shell flake Home Manager option namespace.
   programs.dank-material-shell = {

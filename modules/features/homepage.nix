@@ -363,6 +363,7 @@ in
             (mkLink "Bazarr" "bazarr" "Bazarr Subtitles" "bazarr.png")
             (mkLink "Lidarr" "lidarr" "Music Automation" "lidarr.png")
             (mkLink "Autobrr" "autobrr" "Release Automation" "autobrr.png")
+            (mkLink "Cleanuparr" "cleanuparr" "Download Queue Cleaner" "cleanuparr.png")
             (mkLink "qBittorrent" "qb" "Torrent Client" "qbittorrent.png")
           ];
         }

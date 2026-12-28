@@ -4,6 +4,7 @@
   imports = [
     ../features/homepage.nix
     ../features/autobrr.nix
+    ../features/cleanuparr.nix
     ../features/recyclarr.nix
     ../features/vaultwarden.nix
     ../features/grafana
@@ -19,6 +20,7 @@
   modules.features.homepage.enable = true;
   modules.features.grafana.enable = true;
   modules.features.autobrr.enable = true;
+  modules.features.cleanuparr.enable = true;
 
   # Media user. The `media` group comes from media-storage.nix, imported by
   # Servarr and radio.

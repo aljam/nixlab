@@ -190,7 +190,7 @@ in
       # .github/workflows/image-security.yml together. To bump by hand: pick a
       # release tag and copy its index digest from the registry, then change
       # both files.
-      image = "docker.io/livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2";
+      image = "docker.io/livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c";
       autoStart = true;
       ports = [
         "${hostIp}:7880:7880"

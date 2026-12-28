@@ -2035,3 +2035,44 @@ CI jobs, YubiKey PAM, and sops files stay unchanged.
 - nginx recommended headers remain owned by `static-site.nix` on
   `r730xd`.
 
+## Navi Hyprland HDR washed-out blacks (2026-12-28)
+
+Scope: `users/aljam/modules/desktop/hyprland.nix` on `navi` only.
+Keep `cm = "hdr"` and `bitdepth = 10` on `DP-2`. `oryx`, NaitreHUD,
+Plasma, PeerTube, Vaultwarden, Matrix, sops secrets, and security
+CI/CD jobs stay unchanged.
+
+Findings before the patch:
+
+- `navi` `DP-2` already sets `bitdepth = 10`, `cm = "hdr"`,
+  `sdrbrightness = 1.2`, and `sdrsaturation = 0.98`. HDMI-A-1 on
+  `navi` and `oryx` `eDP-1` stay on Hyprland SDR defaults.
+- Locked Hyprland `264cd9e` exposes Lua monitor fields
+  `sdr_min_luminance` (float, default `0.2`) and
+  `sdr_max_luminance` (integer, default `80`). Wiki monitorv2
+  docs say to set `sdr_min_luminance` to `0.005` so SDR black
+  matches HDR black, and that `80`–`400` is a reasonable
+  `sdr_max_luminance` range with a likely value of `200`–`250`.
+  The current defaults lift blacks and map SDR white to 80 nits,
+  which reads as washed-out HDR.
+- `sdrbrightness` / `sdrsaturation` default to `1.0`. The current
+  `1.2` boost was compensating for the 80-nit SDR white level.
+  With `sdr_max_luminance = 250`, that boost over-brightens SDR
+  content. Reset both to `1.0`.
+- Locked Hyprland registers `render:cm_sdr_eotf` as Lua key
+  `render.cm_sdr_eotf`. Nested `hl.config({ render = { ... } })`
+  is valid. The option is a string; Lua string parsing accepts
+  numbers, and `NTransferFunction::fromString` maps `"2"` to
+  `gamma22force` (treat unspecified and sRGB SDR apps as Gamma
+  2.2). Wiki default is currently `"default"` / sRGB, which
+  raises blacks on SDR apps. `hl.config` is shared by `navi` and
+  `oryx`, so set the render option only when `host == "navi"`.
+- Unknown Lua monitor or config keys become Hyprland config
+  errors. The names above match `MONITOR_FIELDS` and
+  `CONFIG_VALUES` on the locked revision.
+
+Fix: keep HDR 10-bit on `navi` `DP-2`, add
+`sdr_min_luminance = 0.005` and `sdr_max_luminance = 250`, set
+`sdrbrightness` and `sdrsaturation` to `1.0`, and apply
+`render.cm_sdr_eotf = 2` for `navi` only.
+

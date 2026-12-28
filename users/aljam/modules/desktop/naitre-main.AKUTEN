@@ -1,0 +1,236 @@
+;; AKUTEN 1
+# naitre-main
+Converted from naitre-main.conf. Host-specific env and monitors are added in naitre.nix.
+
+## Environment
+!:=env.DISPLAY=:0=:!
+!:=env.XDG_CURRENT_DESKTOP=naitre=:!
+!:=env.XDG_SESSION_TYPE=wayland=:!
+!:=env.QT_QPA_PLATFORM=wayland=:!
+!:=env.QT_QPA_PLATFORMTHEME=kde=:!
+!:=env.QT_STYLE_OVERRIDE=kvantum=:!
+!:=env.QT_WAYLAND_DISABLE_WINDOWDECORATION=1=:!
+!:=env.MOZ_ENABLE_WAYLAND=1=:!
+!:=env.NIXOS_OZONE_WL=1=:!
+!:=env.ELECTRON_OZONE_PLATFORM_HINT=wayland=:!
+!:=env.OZONE_PLATFORM=wayland=:!
+!:=env.GDK_BACKEND=wayland=:!
+!:=env.WINDOW_MANAGER=naitre=:!
+!:=env.SDL_VIDEODRIVER=wayland=:!
+
+## Input
+!:=keyboard.layout=us=:!
+!:=keyboard.repeat.rate=25=:!
+!:=keyboard.repeat.delay=600=:!
+!:=keyboard.numlock=off=:!
+
+!:=pointer.accel=flat=:!
+!:=pointer.speed=-0.5=:!
+!:=pointer.left.handed=off=:!
+!:=pointer.middle.emulation=on=:!
+!:=pointer.scroll.bind.delay=100=:!
+!:=mouse.natural.scroll=off=:!
+
+!:=touchpad.enable=on=:!
+!:=touchpad.tap=on=:!
+!:=touchpad.tap.drag=on=:!
+!:=touchpad.tap.drag.lock=on=:!
+!:=touchpad.natural.scroll=on=:!
+!:=touchpad.while.typing=on=:!
+!:=touchpad.swipe.threshold=1=:!
+
+## Focus and cursor
+!:=focus.follows.cursor=on=:!
+!:=focus.on.activate=on=:!
+!:=focus.across.monitors=off=:!
+!:=focus.across.workspaces=off=:!
+!:=cursor.follows.focus=on=:!
+!:=cursor.size=24=:!
+!:=system.idle.inhibit.hidden=off=:!
+
+## Appearance
+!:=border.width=2=:!
+!:=border.radius=10=:!
+!:=border.when.single=on=:!
+!:=border.radius.when.single=on=:!
+!:=opacity.focused=1.0=:!
+!:=opacity.unfocused=1.0=:!
+
+!:=gaps.inner.horizontal=5=:!
+!:=gaps.inner.vertical=5=:!
+!:=gaps.outer.horizontal=10=:!
+!:=gaps.outer.vertical=10=:!
+!:=gaps.smart=off=:!
+
+;; Match hyprland.nix: active 89b4fa, inactive 94e2d5.
+!:=color.background=#201b14=:!
+!:=color.border=#94e2d5ee=:!
+!:=color.focused=#89b4faee=:!
+!:=color.maximized=#ff2a54=:!
+!:=color.urgent=#ad401f=:!
+!:=color.scratchpad=#516c93=:!
+!:=color.global=#b153a7=:!
+!:=color.overlay=#14a57c=:!
+!:=color.shadow=#000000ff=:!
+
+!:=blur.enable=on=:!
+!:=blur.layers=on=:!
+!:=blur.optimized=on=:!
+!:=blur.passes=5=:!
+!:=blur.radius=0=:!
+!:=blur.noise=0.02=:!
+!:=blur.brightness=0.9=:!
+!:=blur.contrast=0.9=:!
+!:=blur.saturation=1.2=:!
+
+!:=shadow.enable=on=:!
+!:=shadow.layers=off=:!
+!:=shadow.floating.only=on=:!
+!:=shadow.size=10=:!
+!:=shadow.blur=15=:!
+!:=shadow.x=0=:!
+!:=shadow.y=0=:!
+
+## Animations
+!:=animation.enable=on=:!
+!:=animation.layer.enable=on=:!
+!:=animation.open=slide=:!
+!:=animation.close=zoom=:!
+!:=animation.fade.in=on=:!
+!:=animation.fade.out=on=:!
+!:=animation.fade.in.opacity=0.5=:!
+!:=animation.fade.out.opacity=0.8=:!
+!:=animation.zoom.start=0.3=:!
+!:=animation.zoom.end=0.1=:!
+!:=animation.workspace.direction=horizontal=:!
+
+!:=animation.duration.move=500=:!
+!:=animation.duration.open=400=:!
+!:=animation.duration.close=250=:!
+!:=animation.duration.focus=0=:!
+!:=animation.duration.workspace=350=:!
+
+!:.animation.curve.move=0.46, 1.0, 0.29, 1.:!
+!:.animation.curve.open=0.46, 1.0, 0.29, 1.:!
+!:.animation.curve.close=0.08, 0.92, 0, 1.:!
+!:.animation.curve.focus=0.46, 1.0, 0.29, 1.:!
+!:.animation.curve.workspace=0.46, 1.0, 0.29, 1.:!
+!:.animation.curve.fade.in=0.46, 1.0, 0.29, 1.:!
+!:.animation.curve.fade.out=0.5, 0.5, 0.5, 0.5.:!
+
+## Layouts
+!:=scroller.margin=20=:!
+!:=scroller.width=0.8=:!
+!:=scroller.width.when.single=1.0=:!
+!:.scroller.presets=0.25, 0.33, 0.5, 0.66, 0.8, 1.0.:!
+!:=scroller.focus.center=off=:!
+!:=scroller.prefer.center=off=:!
+!:=scroller.focus.edge=on=:!
+!:=scroller.stack.loop=on=:!
+
+!:=master.new=on=:!
+!:=master.size=0.55=:!
+!:=master.count=1=:!
+
+!:=overview.tab=off=:!
+!:=overview.corner=off=:!
+!:=overview.corner.size=10=:!
+!:=overview.gaps.inner=5=:!
+!:=overview.gaps.outer=30=:!
+
+!:=scratchpad.width=0.8=:!
+!:=scratchpad.height=0.9=:!
+!:=snap.enable=on=:!
+!:=snap.distance=30=:!
+!:=drag.to.tile=on=:!
+
+!:< layouts:workspaces
+  1..8 -> layout=tile
+  9    -> layout=infinite
+>:!
+
+## Keys
+;; Binds mirror hyprland.nix (Super is mainMod).
+!:< apps:keys
+  Super + Return    -> run kitty
+  Super + d         -> run rofi -show drun
+  Super + m         -> run wlogout
+  Super + e         -> run dolphin
+  Super + Shift + v -> run copyq toggle
+  Super + l         -> run loginctl lock-session
+  Alt + Shift + r   -> reload
+>:!
+
+!:< windows_keys:keys
+  Super + q -> close
+  Super + v -> toggle floating
+  Super + f -> toggle fullscreen
+  Super + s -> toggle scratchpad
+>:!
+
+!:< focusing:keys
+  Super + Left  -> focus left
+  Super + Right -> focus right
+  Super + Up    -> focus up
+  Super + Down  -> focus down
+>:!
+
+!:< workspace_keys:keys
+  Super + 1..9         -> workspace 1..9
+  Super + Shift + 1..9 -> move to workspace 1..9
+>:!
+
+!:< screenshots:keys
+  Print         -> run mkdir -p "$HOME/Pictures/Screenshots" && f="$HOME/Pictures/Screenshots/$(date +%F_%H-%M-%S).png" && grim -g "$(slurp)" "$f" && wl-copy < "$f"
+  Shift + Print -> run mkdir -p "$HOME/Pictures/Screenshots" && f="$HOME/Pictures/Screenshots/$(date +%F_%H-%M-%S).png" && grim "$f" && wl-copy < "$f"
+>:!
+
+!:< media:keys
+  ;; hardware keys, not in hyprland.nix
+  XF86MonBrightnessUp   -> run brightnessctl set 5%+
+  XF86MonBrightnessDown -> run brightnessctl set 5%-
+  XF86Display           -> run brightnessctl set 50%
+  XF86AudioMute         -> run wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+  XF86AudioMicMute      -> run wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+  XF86AudioLowerVolume  -> run wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+  XF86AudioRaiseVolume  -> run wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+>:!
+
+!:< canvas:keys
+  Alt + n         -> new prompt
+  Alt + t         -> toggle prompts
+  Alt + z         -> canvas zoom reset
+  Alt + c         -> canvas center
+  Alt + Shift + c -> canvas call window
+  Alt + m         -> toggle minimap
+>:!
+
+!:< buttons:mouse
+  Alt + Left    -> drag move
+  Alt + Right   -> drag resize
+  Super + Left  -> drag move
+  Super + Right -> drag resize
+  Alt + Middle   -> canvas pan
+  Super + Middle -> canvas pan
+  Left          -> toggle overview
+>:!
+
+!:< wheel:scroll
+  Super + Up   -> workspace left occupied
+  Super + Down -> workspace right occupied
+  Alt + Up     -> canvas zoom
+>:!
+
+## Rules
+!:< placement:windows
+  app=discord                     -> workspace=3
+  app=org.pulseaudio.pavucontrol  -> float
+  app=dynisland                   -> blur=off
+  app=org.kde.dolphin             -> private
+  app=^mpv$                       -> private
+>:!
+
+!:< surfaces:layers
+  rofi      -> open=zoom, close=zoom
+  dynisland -> blur=off
+>:!

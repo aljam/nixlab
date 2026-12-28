@@ -91,6 +91,9 @@ Converted from naitre-main.conf. Host-specific env and monitors are added in nai
 !:=shadow.x=0=:!
 !:=shadow.y=0=:!
 
+;; HDR on monitors that support it. Disables blur and shadows. Needs a new login.
+!:=system.hdr=on=:!
+
 ## Animations
 !:=animation.enable=on=:!
 !:=animation.layer.enable=on=:!

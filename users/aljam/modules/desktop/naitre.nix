@@ -9,28 +9,29 @@ let
   # navi has an AMD GPU (Mesa/RADV); oryx renders on its NVIDIA dGPU (PRIME sync).
   gpuEnv = {
     navi = ''
-      env=LIBVA_DRIVER_NAME,radeonsi
-      env=__GLX_VENDOR_LIBRARY_NAME,mesa
-      env=AMD_VULKAN_ICD,RADV
+      !:=env.LIBVA_DRIVER_NAME=radeonsi=:!
+      !:=env.__GLX_VENDOR_LIBRARY_NAME=mesa=:!
+      !:=env.AMD_VULKAN_ICD=RADV=:!
     '';
     oryx = ''
-      env=LIBVA_DRIVER_NAME,nvidia
-      env=GBM_BACKEND,nvidia-drm
-      env=__GLX_VENDOR_LIBRARY_NAME,nvidia
+      !:=env.LIBVA_DRIVER_NAME=nvidia=:!
+      !:=env.GBM_BACKEND=nvidia-drm=:!
+      !:=env.__GLX_VENDOR_LIBRARY_NAME=nvidia=:!
     '';
   };
 
   # Same layout as hyprland.nix: LG TV on the left, ultrawide on the right.
-  # NaitreHUD parses `monitorrule` positionally (ConfigMonitorRule in
-  # parse_config.h), not as key:value pairs:
-  #   monitorrule=name,mfact,nmaster,layout,rr,scale,x,y,width,height,refresh
   monitorRules = {
     navi = ''
-      monitorrule=DP-2,0.55,1,tile,0,1,4096,0,3440,1440,165
-      monitorrule=HDMI-A-1,0.55,1,tile,0,1,0,0,4096,2160,60
+      !:< host_monitors:monitors
+        DP-2     -> size=3440x1440@165, x=4096, y=0, layout=tile, master.size=0.55, master.count=1
+        HDMI-A-1 -> size=4096x2160@60, x=0, y=0, layout=tile, master.size=0.55, master.count=1
+      >:!
     '';
     oryx = ''
-      monitorrule=eDP-1,0.55,1,tile,0,1,0,0,1920,1200,165
+      !:< host_monitors:monitors
+        eDP-1 -> size=1920x1200@165, x=0, y=0, layout=tile, master.size=0.55, master.count=1
+      >:!
     '';
   };
 
@@ -81,13 +82,9 @@ in
 {
   wayland.windowManager.naitre = {
     enable = true;
-    settings = hostConfig + builtins.readFile ./naitre-main.conf;
-    modularize = {
-      enable = true;
-      additional = ''
-        exec-once=${sessionBootstrap}
-      '';
-    };
+    settings = builtins.readFile ./naitre-main.AKUTEN + hostConfig;
+    # `modularize` and `exec-once=` were removed upstream; use `startup`.
+    startup = [ "${sessionBootstrap}" ];
   };
 
   # dux-shell flake Home Manager option namespace.

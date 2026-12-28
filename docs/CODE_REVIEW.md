@@ -1864,4 +1864,59 @@ to `naitre-session.target`, lock after 1800 seconds and before sleep
 with `dms ipc call lock lock`, and skip `hypridle` only when
 `XDG_CURRENT_DESKTOP` is `naitre`. Leave DMS as the polkit agent. Do
 not add `pam_u2f`, a second locker, or Hyprland `hyprctl` commands.
+## KISS/DRY and security pass (2026-12-28)
+
+Scope: `flake.nix`, `hosts/`, `modules/`, and `users/aljam/`, including
+NaitreHUD/DMS, desktop modules, r730xd services, nginx/SSO, firewall
+rules, and systemd units. PeerTube, Vaultwarden, Matrix, the Matrix
+sticker picker input, Cloudflare proxying, SSH source ranges, security
+CI jobs, YubiKey PAM, and sops files stay unchanged.
+
+### Findings to fix
+
+1. **KDE Connect opens 1714-1764 to every source.** Locked nixpkgs
+   `programs.kdeconnect.openFirewall` defaults to `enable`. Evaluation
+   of `navi` and `oryx` shows `allowedTCPPortRanges` and
+   `allowedUDPPortRanges` of 1714-1764. SSH, Syncthing, Sunshine, and
+   Steam already source-restrict desktop ports. `oryx` is a campus
+   laptop. Set `openFirewall = false` and accept those ports only from
+   `networking.sshAllowedSources` plus the desktop/NAS LAN
+   `192.168.2.0/24`, because `fleet.navi.lanIp` and `fleet.oryx.lanIp`
+   sit on that subnet.
+
+2. **Avahi opens UDP 5353 to every source.** `printing.nix` comments
+   that the firewall stays closed, but nixpkgs
+   `services.avahi.openFirewall` defaults to true. Evaluation of `navi`
+   shows `5353` in `allowedUDPPorts`. Set `openFirewall = false` and
+   accept 5353/udp from the same desktop sources as KDE Connect so
+   driverless printer discovery still works on the home and desktop
+   LANs.
+
+3. **`aljam` is in `media` on every host, but only `r730xd` declares
+   the group.** `users/aljam/nixos.nix` is imported by every host.
+   Evaluation of `navi` has no `users.groups.media`. NixOS asserts the
+   primary group, not extra groups, so evaluation succeeds and
+   activation can fail when `usermod` adds a missing group. Declare
+   `users.groups.media` next to the account.
+
+4. **PipeWire is enabled twice on desktops.** `audio.nix` and
+   `desktop-portals.nix` both set `services.pipewire`. Keep the audio
+   module as the owner and drop the duplicate block.
+
+### Left for the owner
+
+- `maunium-stickerpicker-nix` is unused by Nix code and stays, per
+  request.
+- `restic-replication.nix` is imported by no host and stays as
+  scaffolding.
+- Loki remains plaintext and tenant-header-only on the LAN.
+- LiveKit 7881/tcp and the RTC UDP range stay as Matrix requires.
+- NAS CIFS still uses `noperm` and no explicit SMB version.
+- NaitreHUD has no idle locker and does not start the KDE polkit
+  agent; Hyprland does both.
+- Seerr and Jellyfin still bind the fleet address because HAProxy
+  reaches them directly.
+- `oryx` still runs two power managers.
+- nginx recommended headers remain owned by `static-site.nix` on
+  `r730xd`.
 

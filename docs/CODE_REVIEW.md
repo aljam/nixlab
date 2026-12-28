@@ -1813,3 +1813,66 @@ DMS and Vicinae in `naitre.nix` scoped to `naitre-session.target`,
 and write the attached `main.conf` through
 `wayland.windowManager.naitre.settings`.
 
+## Desktop polish, hardening, and DMS plugins (2026-12-28)
+
+Scope: declarative DMS plugins, NaitreHUD idle display power-off,
+`oryx` power-manager cleanup, `oryx` Wi-Fi MAC randomization, and
+NAS CIFS hardening. PeerTube, Vaultwarden, Matrix, Cloudflare
+proxying, SSH source ranges, YubiKey `pam_u2f`, sops secrets, and
+security CI jobs stay unchanged. `dankUpsMonitor` stays disabled.
+
+Findings before the patch:
+
+- Locked `dms-plugin-registry` (`d6d4217`) exposes plugin packages
+  keyed by the registry `id`. The Home Manager module writes those
+  packages to `programs.dank-material-shell.plugins.<id>` with
+  `enable = mkDefault false`. Confirmed ids: `dankKDEConnect`,
+  `nixMonitor`, `tailscaleDashboard`, `mangoWmLayoutManager`,
+  `obsidianSearch`, `amdGpuMonitorRevive`, `dankUpsMonitor`.
+  `nix eval` on `navi` currently reports
+  `plugins.dankKDEConnect.enable = false`.
+- Plugin runtime deps: `kdeconnect` and `tailscale` are enabled on
+  both desktops; `obsidian` is in `aljam`'s Home Manager packages;
+  `xdg-utils` (`xdg-open`) is already on the desktop system path;
+  locked NaitreHUD (`6e7054f`) installs `hud-msg` and a `mmsg`
+  symlink. `python3` is not in desktop `environment.systemPackages`
+  or Home Manager packages, and `tailscaleDashboard` lists it as a
+  dependency. `amdgpu_top` is absent on `navi`.
+- PR [#1384](https://github.com/aljam/nixlab/pull/1384) is still
+  open. `main` has `services.swayidle.enable = false` on `navi`.
+  Hyprland already locks at 1800s and DPMS-offs at 2100s. The
+  NaitreHUD idle path therefore needs the full `swayidle` block
+  from that PR plus a 2100s `wlopm` timeout. Home Manager
+  `swayidle` supports `timeouts[].resumeCommand`. The user unit
+  sets `PATH` to bash only, so idle commands must use absolute
+  store paths.
+- `oryx` currently runs two power managers:
+  `system76-laptop.nix` enables `hardware.system76.power-daemon`
+  and sets `services.power-profiles-daemon.enable = false`, while
+  `hosts/oryx/configuration.nix` forces PPD back on with
+  `lib.mkForce true`. Desktop-node also enables
+  `modules.features.power-profiles`. DMS NixOS
+  `programs.dank-material-shell.enable` is false, so the DMS
+  `mkDefault true` PPD assignment is inactive. `navi` has PPD on
+  and no System76 power daemon. Gamemode on `oryx` currently calls
+  `powerprofilesctl`.
+- Locked nixpkgs NetworkManager options are
+  `networking.networkmanager.wifi.scanRandMacAddress` (already
+  default `true`) and `networking.networkmanager.wifi.macAddress`
+  (currently `"preserve"` on `oryx`; `"random"` is a valid enum).
+- `/mnt/share` is defined only in `modules/features/nas-mount.nix`
+  and imported by `desktop-node`. Servers have no `/mnt/share`.
+  Current options are credentials, `uid=1000`, `gid=1000`,
+  `iocharset=utf8`, and `noperm`, with no SMB version pin.
+  `aljam` is the desktop user (`group = users`, gid 100); the
+  mount already presents files as `1000:1000`.
+
+Fix: enable the listed DMS plugins in `naitre.nix` (AMD GPU
+monitor and `amdgpu_top` on `navi` only; skip UPS monitor), add
+`python3` for the Tailscale plugin, add the standalone NaitreHUD
+`swayidle` lock plus `wlopm` display-off timeouts, keep System76
+power on `oryx` with PPD forced off and gamemode pointed at
+`system76-power` (gamemode overrides use `mkForce`), randomize
+`oryx` Wi-Fi MACs, and pin the CIFS mount to `vers=3.1.1` with
+explicit modes instead of `noperm`.
+

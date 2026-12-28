@@ -111,8 +111,6 @@ in
     settings = builtins.readFile ./naitre-main.AKUTEN + hostConfig;
   };
 
-  home.packages = [ screenshot ];
-
   # dux-shell flake Home Manager option namespace.
   programs.dank-material-shell = {
     enable = true;
@@ -137,6 +135,7 @@ in
   home.packages = [
     pkgs.python3
     pkgs.wlopm
+    screenshot
   ];
 
   # DMS already registers a Quickshell polkit agent with dms.service, which is
@@ -165,40 +164,6 @@ in
         timeout = 2100;
         command = wlopmOff;
         resumeCommand = wlopmOn;
-      }
-    ];
-    events = {
-      lock = dmsLock;
-      before-sleep = dmsLock;
-    };
-  };
-
-  systemd.user.services.swayidle.Unit = {
-    After = lib.mkAfter [ "dms.service" ];
-    Wants = [ "dms.service" ];
-  };
-
-  # DMS already registers a Quickshell polkit agent with dms.service, which is
-  # bound to naitre-session.target. Do not also start the KDE agent here.
-  #
-  # hypridle is WantedBy graphical-session.target, and naitre-session.target
-  # binds to that target. Skip hypridle in NaitreHUD so its hyprlock/hyprctl
-  # actions do not run beside the DMS locker.
-  xdg.configFile."systemd/user/hypridle.service.d/10-not-naitre.conf".text = ''
-    [Service]
-    ExecCondition=
-    ExecCondition=${pkgs.runtimeShell} -c '[ "$XDG_CURRENT_DESKTOP" != naitre ]'
-  '';
-
-  # Idle lock for NaitreHUD only. Timeouts match hyprland.nix. DMS owns the
-  # lock screen; swayidle talks to it over IPC and never calls hyprctl.
-  services.swayidle = {
-    enable = true;
-    systemdTargets = [ "naitre-session.target" ];
-    timeouts = [
-      {
-        timeout = 1800;
-        command = dmsLock;
       }
     ];
     events = {

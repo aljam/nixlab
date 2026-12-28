@@ -1,9 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 {
   # Provides D-Bus, the XDG Desktop Portal service, and the GTK portal
   # backend used by applications such as WordCraft for native file dialogs.
@@ -17,13 +12,6 @@
 
   # Required for Wayland screen sharing, capture, and desktop privilege prompts.
   security.polkit.enable = true;
-
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    alsa.support32Bit = true;
-    pulse.enable = true;
-  };
 
   environment.systemPackages = with pkgs; [
     wl-clipboard

@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   ...
 }:
 
@@ -17,7 +18,19 @@
   # This requires Intel VT-x to be enabled in the host firmware.
   nix.settings.extra-sandbox-paths = [ "/dev/kvm" ];
 
-  services.power-profiles-daemon.enable = lib.mkForce true;
+  # Canonical System76 laptop power management: keep system76-power and leave
+  # power-profiles-daemon off. desktop-node and a forced PPD enable previously
+  # ran both managers together.
+  services.power-profiles-daemon.enable = lib.mkForce false;
+
+  programs.gamemode.settings.custom = {
+    start = lib.mkForce "${pkgs.system76-power}/bin/system76-power profile performance";
+    end = lib.mkForce "${pkgs.system76-power}/bin/system76-power profile balanced";
+  };
+
+  # Laptop joins untrusted networks; randomize the Wi-Fi MAC per scan and connect.
+  networking.networkmanager.wifi.scanRandMacAddress = true;
+  networking.networkmanager.wifi.macAddress = "random";
 
   # Replaces GRUB. System76 Open Firmware has its own Secure Boot menu: follow
   # the Oryx section of docs/runbooks/secure-boot.md before the first rebuild.

@@ -127,6 +127,40 @@ in
     Wants = [ "dms.service" ];
   };
 
+  # DMS already registers a Quickshell polkit agent with dms.service, which is
+  # bound to naitre-session.target. Do not also start the KDE agent here.
+  #
+  # hypridle is WantedBy graphical-session.target, and naitre-session.target
+  # binds to that target. Skip hypridle in NaitreHUD so its hyprlock/hyprctl
+  # actions do not run beside the DMS locker.
+  xdg.configFile."systemd/user/hypridle.service.d/10-not-naitre.conf".text = ''
+    [Service]
+    ExecCondition=
+    ExecCondition=${pkgs.runtimeShell} -c '[ "$XDG_CURRENT_DESKTOP" != naitre ]'
+  '';
+
+  # Idle lock for NaitreHUD only. Timeouts match hyprland.nix. DMS owns the
+  # lock screen; swayidle talks to it over IPC and never calls hyprctl.
+  services.swayidle = {
+    enable = true;
+    systemdTargets = [ "naitre-session.target" ];
+    timeouts = [
+      {
+        timeout = 1800;
+        command = dmsLock;
+      }
+    ];
+    events = {
+      lock = dmsLock;
+      before-sleep = dmsLock;
+    };
+  };
+
+  systemd.user.services.swayidle.Unit = {
+    After = lib.mkAfter [ "dms.service" ];
+    Wants = [ "dms.service" ];
+  };
+
   # naitre only: naitre-session.target is never active in Hyprland or Plasma
   # sessions. The flake's DMS module has no session/settings options, so the
   # 5-minute random cycle runs as a small user service over DMS IPC.

@@ -110,7 +110,21 @@
     obsidianVault = "/home/aljam/Documents/Obsidian";
   };
 
-  programs.kdeconnect.enable = true;
+  # Default openFirewall opens 1714-1764 to every source, including on the
+  # campus laptop. Keep KDE Connect on the same sources as SSH, and also
+  # allow the desktop/NAS LAN where navi and oryx sit.
+  programs.kdeconnect = {
+    enable = true;
+    openFirewall = false;
+  };
+  networking.firewall.extraCommands =
+    let
+      sources = config.networking.sshAllowedSources ++ [ "${config.networking.subnets.nas}.0/24" ];
+    in
+    lib.concatMapStringsSep "\n" (s: ''
+      iptables -A nixos-fw -p tcp -s ${s} -m multiport --dports 1714:1764 -j nixos-fw-accept
+      iptables -A nixos-fw -p udp -s ${s} -m multiport --dports 1714:1764 -j nixos-fw-accept
+    '') sources;
 
   # Installs kdePackages.k3b and the cdrom-group setuid wrappers for
   # cdrdao and cdrecord. The k3b wrapper already puts cdrdao, cdrtools,

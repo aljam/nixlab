@@ -5,6 +5,8 @@
   # starts it itself. naitre has neither, so run it from naitre-session.target.
   # programs.kdeconnect.enable (desktop-node.nix) provides the package and
   # firewall ports; kdeconnectd is D-Bus-activated by the indicator.
+  # Polkit prompts come from DMS's built-in agent on the same target; do not
+  # start polkit-kde-authentication-agent-1 here.
   systemd.user.services.kdeconnect-indicator = {
     Unit = {
       Description = "KDE Connect indicator";

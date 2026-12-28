@@ -1813,6 +1813,57 @@ DMS and Vicinae in `naitre.nix` scoped to `naitre-session.target`,
 and write the attached `main.conf` through
 `wayland.windowManager.naitre.settings`.
 
+## NaitreHUD idle lock and polkit (2026-12-28)
+
+Scope: add idle locking and GUI polkit prompts for NaitreHUD on the
+desktop hosts `navi` and `oryx`. Plasma, Hyprland, servers, secrets,
+YubiKey `pam_u2f`, and security CI jobs stay unchanged. Both desktops
+already share `users/aljam/modules/desktop/naitre.nix`. The requested
+`naitre-main.conf` is now `naitre-main.AKUTEN`.
+
+Findings before the patch:
+
+- `users/aljam/modules/desktop/hyprland.nix` enables `programs.hyprlock`
+  and `services.hypridle`. Idle lock is 1800 seconds, DPMS is 2100
+  seconds through `hyprctl`, and `before_sleep_cmd` is
+  `loginctl lock-session`. Home Manager binds `hypridle.service` to
+  `graphical-session.target`. `nix eval` on `navi` and `oryx` gives
+  `services.hypridle.enable = true`, `systemdTarget =
+  "graphical-session.target"`, and `services.swayidle.enable = false`.
+- NaitreHUD `bleeding` (`6e7054f`) starts `naitre-session.target`, and
+  that target `BindsTo` `graphical-session.target`. The same `hypridle`
+  unit would therefore start in a NaitreHUD session. Its DPMS listener
+  uses Hyprland-only `hyprctl`, and its lock command starts `hyprlock`.
+  NaitreHUD implements `ext-idle-notify-v1`, idle inhibitors,
+  `ext-session-lock-v1`, and `wlr-output-power-management-v1`, so a
+  compositor-agnostic idle daemon can run there. `hyprlock` could also
+  lock, but DMS is already the NaitreHUD shell and owns the session
+  lock.
+- DMS (`6380a08`) is enabled in `naitre.nix` and bound to
+  `naitre-session.target`. Default idle lock timeouts are 0, and
+  `lockBeforeSuspend` defaults to false, so DMS does not currently idle
+  lock or lock before sleep. `loginctlLockIntegration` defaults to true.
+  `dms ipc call lock lock` is a real IPC handler. Unlock falls back to
+  `/etc/pam.d/login` when `/etc/pam.d/dankshell` is absent. `enableU2f`
+  defaults to false. NaitreHUD sets `MANGO_INSTANCE_SIGNATURE`, so DMS
+  detects the compositor as mango.
+- `naitre-main.AKUTEN` already binds `Super + l` to
+  `loginctl lock-session`. With DMS loginctl integration that reaches
+  the DMS lock screen once DMS is running.
+- Hyprland starts `polkit-kde-authentication-agent-1` from
+  `hyprland-kde-services.nix`. Plasma starts its own agent. NaitreHUD
+  starts neither. DMS `PolkitService` registers Quickshell's
+  `PolkitAgent` unless `DMS_DISABLE_POLKIT=1`. The current `dms.service`
+  does not set that variable. Starting the KDE agent as well would put
+  two agents in the same NaitreHUD session.
+- `security.polkit.enable` is already true on the desktops through
+  `desktop-portals.nix` and the NaitreHUD NixOS module.
+
+Fix: enable Home Manager `services.swayidle` in `naitre.nix`, bind it
+to `naitre-session.target`, lock after 1800 seconds and before sleep
+with `dms ipc call lock lock`, and skip `hypridle` only when
+`XDG_CURRENT_DESKTOP` is `naitre`. Leave DMS as the polkit agent. Do
+not add `pam_u2f`, a second locker, or Hyprland `hyprctl` commands.
 ## KISS/DRY and security pass (2026-12-28)
 
 Scope: `flake.nix`, `hosts/`, `modules/`, and `users/aljam/`, including

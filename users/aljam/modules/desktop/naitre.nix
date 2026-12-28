@@ -39,6 +39,8 @@ let
   hostName = osConfig.networking.hostName;
   hostConfig = (gpuEnv.${hostName} or "") + (monitorRules.${hostName} or "");
   dmsLock = "${config.programs.dank-material-shell.package}/bin/dms ipc call lock lock";
+  wlopmOff = "${pkgs.wlopm}/bin/wlopm --off '*'";
+  wlopmOn = "${pkgs.wlopm}/bin/wlopm --on '*'";
 
   wallpaperDir = "${config.home.homeDirectory}/Pictures/bg";
   wallpaperIntervalSeconds = 300;
@@ -67,6 +69,62 @@ in
       enable = true;
       target = "naitre-session.target";
     };
+    plugins = {
+      dankKDEConnect.enable = true;
+      nixMonitor.enable = true;
+      tailscaleDashboard.enable = true;
+      mangoWmLayoutManager.enable = true;
+      obsidianSearch.enable = true;
+      dankUpsMonitor.enable = false;
+    }
+    // lib.optionalAttrs (hostName == "navi") {
+      amdGpuMonitorRevive.enable = true;
+    };
+  };
+
+  # tailscaleDashboard shells out to python3; wlopm powers displays off from swayidle.
+  home.packages = [
+    pkgs.python3
+    pkgs.wlopm
+  ];
+
+  # DMS already registers a Quickshell polkit agent with dms.service, which is
+  # bound to naitre-session.target. Do not also start the KDE agent here.
+  #
+  # hypridle is WantedBy graphical-session.target, and naitre-session.target
+  # binds to that target. Skip hypridle in NaitreHUD so its hyprlock/hyprctl
+  # actions do not run beside the DMS locker.
+  xdg.configFile."systemd/user/hypridle.service.d/10-not-naitre.conf".text = ''
+    [Service]
+    ExecCondition=
+    ExecCondition=${pkgs.runtimeShell} -c '[ "$XDG_CURRENT_DESKTOP" != naitre ]'
+  '';
+
+  # Idle lock for NaitreHUD only. Timeouts match hyprland.nix. DMS owns the
+  # lock screen; swayidle talks to it over IPC and never calls hyprctl.
+  services.swayidle = {
+    enable = true;
+    systemdTargets = [ "naitre-session.target" ];
+    timeouts = [
+      {
+        timeout = 1800;
+        command = dmsLock;
+      }
+      {
+        timeout = 2100;
+        command = wlopmOff;
+        resumeCommand = wlopmOn;
+      }
+    ];
+    events = {
+      lock = dmsLock;
+      before-sleep = dmsLock;
+    };
+  };
+
+  systemd.user.services.swayidle.Unit = {
+    After = lib.mkAfter [ "dms.service" ];
+    Wants = [ "dms.service" ];
   };
 
   # DMS already registers a Quickshell polkit agent with dms.service, which is

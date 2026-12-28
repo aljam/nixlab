@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 
 {
   imports = [
@@ -10,6 +10,9 @@
   ];
 
   programs.corectrl.enable = true; # AMD Overclocking/Undervolting
+
+  # Runtime dependency of the DMS amdGpuMonitorRevive plugin.
+  environment.systemPackages = [ pkgs.amdgpu_top ];
 
   # Keep the TV's HDMI output registered when the TV is powered off.
   # Without this, HDMI hotplug removal can move workspaces and windows.

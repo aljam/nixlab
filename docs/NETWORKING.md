@@ -170,7 +170,7 @@ Loki (`modules/features/loki.nix`, namespace `services.nixlab.loki`) is the only
 | Enabled on | `r730xd` (`services.nixlab.loki.enable`) |
 | Listen address | `services.nixlab.loki.listenAddress`, set on `r730xd` to the host's fleet address. The module default is loopback |
 | HTTP port | 3100 |
-| gRPC port | 9096 |
+| gRPC port | 9096, loopback only |
 | Authentication | `auth_enabled = true` with tenant `nixlab` (`X-Scope-OrgID`). This is a tenant header, not cryptographic authentication. Access control remains the r730xd bind address and the fleet-source firewall rule |
 | Transport | Plain HTTP |
 | Retention | `720h`, from `services.nixlab.loki.retentionPeriod` |

@@ -43,6 +43,8 @@ in
         server = {
           http_listen_address = config.services.nixlab.loki.listenAddress;
           http_listen_port = 3100;
+          # Only Loki itself uses gRPC here (single process).
+          grpc_listen_address = "127.0.0.1";
           grpc_listen_port = 9096;
         };
 
@@ -52,6 +54,9 @@ in
         auth_enabled = true;
 
         common = {
+          # Loki calls itself back over gRPC on this address. It must match
+          # grpc_listen_address, or queries hang.
+          instance_addr = "127.0.0.1";
           replication_factor = 1;
 
           ring = {

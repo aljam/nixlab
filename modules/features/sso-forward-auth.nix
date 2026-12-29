@@ -11,10 +11,12 @@
 #   Kanidm is the only login on the public hostnames. Anyone who reaches the
 #   apps' ports directly on the LAN skips every login. Homepage's password
 #   gate is turned off in homepage.nix while it is behind forward auth.
-# - /api on the apps (not on the portal) accepts the app API key without a
-#   browser login, because phone apps cannot follow Kanidm. A request with no
-#   API key still has to pass the Kanidm check. Homepage in this repository
-#   only links to the apps; it does not call their APIs.
+# - /api on the apps in apiKeyApps accepts the app API key without a browser
+#   login, because phone apps cannot follow Kanidm. nginx only checks that a
+#   key is present; the app checks its value. A request with no API key still
+#   has to pass the Kanidm check. autobrr has its own variant below. Every
+#   other upstream stays fully behind Kanidm. Homepage in this repository only
+#   links to the apps; it does not call their APIs.
 {
   config,
   lib,
@@ -45,6 +47,16 @@ let
   httpsLocations = [
     "/oauth2/"
     "= /oauth2/auth"
+  ];
+
+  # Only list an app here if everything sensitive under its /api rejects a wrong key.
+  # Cleanuparr does not qualify: /api/auth (first-run setup, login) is anonymous.
+  apiKeyApps = [
+    "sonarr"
+    "radarr"
+    "prowlarr"
+    "lidarr"
+    "bazarr"
   ];
 
   # Phone apps send the *arr API key. Everyone else still needs Kanidm.
@@ -224,29 +236,18 @@ in
               "@redirectToAuth2ProxyLogin".return =
                 lib.mkForce "307 https://${portal}/oauth2/start?rd=https://$host$request_uri";
             }
-            //
-              lib.optionalAttrs
-                (
-                  name != cfg.portal
-                  && name != "qb"
-                  && name != "autobrr"
-                  && name != "paperless"
-                  && name != "miniflux"
-                  && name != "status"
-                  && name != "bookmarks"
-                )
-                {
-                  "/api" = {
-                    inherit proxyPass;
-                    extraConfig = ''
-                      auth_request /arr-api-auth;
-                    ''
-                    + httpsHeaders;
-                  };
-                  "= /arr-api-auth" = {
-                    extraConfig = arrApiAuth;
-                  };
-                }
+            // lib.optionalAttrs (lib.elem name apiKeyApps) {
+              "/api" = {
+                inherit proxyPass;
+                extraConfig = ''
+                  auth_request /arr-api-auth;
+                ''
+                + httpsHeaders;
+              };
+              "= /arr-api-auth" = {
+                extraConfig = arrApiAuth;
+              };
+            }
             // lib.optionalAttrs (name == "autobrr") {
               # autobrr's own API lives under /api and needs the username too, so unlike the
               # other apps /api stays behind Kanidm. Requests with an autobrr API key skip

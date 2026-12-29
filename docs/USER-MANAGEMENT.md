@@ -17,15 +17,15 @@ Users are declarative. `users.mutableUsers = false` is set in `modules/features/
 | Account | Defined in | Hosts | Groups | Password | SSH keys |
 |---|---|---|---|---|---|
 | `aljam` | `users/aljam/nixos.nix`, `users/aljam/home.nix` | Every host (added by `mkHost` in `flake.nix`) | `wheel`, `media` | SOPS secret `aljam_password` from `secrets/common.yaml`, `neededForUsers = true`, owner `aljam`, mode `0400` | One key, comment `aljam@navi` |
-| `deploy` | `modules/features/deploy-user.nix` | Every host (enabled in `flake.nix`). Only `r820`, `r730` and `r730xd` are deploy targets | `deploy` group | None | CI key with a forced command ([Security](SECURITY.md#deployment-access)) |
+| `deploy` | `modules/features/deploy-user.nix` | Every host (enabled in `modules/roles/common.nix`). Only `r820`, `r730` and `r730xd` are deploy targets | `deploy` group | None | CI key with a forced command ([Security](SECURITY.md#deployment-access)) |
 | `restic-backup` | `modules/features/restic-backup.nix` | Hosts with Restic jobs | none | System user, no login | none |
 
-Home Manager configuration for a user is wired in `flake.nix` (`home-manager.users.aljam`).
+Home Manager configuration for a user is wired in `modules/roles/common.nix` (`home-manager.users.aljam`).
 
 ## Add a user
 
 1. Create `users/<name>/nixos.nix` with `users.users.<name>`.
-2. Import it from the host that needs it, or from `flake.nix` for an account that belongs on every host.
+2. Import it from the host that needs it, or from `modules/roles/common.nix` for an account that belongs on every host.
 3. Add a password hash as a SOPS secret and reference it through `hashedPasswordFile` ([Add a secret](SECRETS.md#add-a-secret)). The target SOPS file must already list the host as a recipient ([Who can decrypt what](SECRETS.md#who-can-decrypt-what)).
 4. Add the user to `wheel` only if they need administrative access. Membership in `wheel` also grants SSH login (see below).
 5. Give every key a `user@device` comment.

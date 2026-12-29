@@ -49,10 +49,9 @@ Every host also ships its journal to Loki on `r730xd`. Per-host detail is in [Ho
 
 `mkHost` in `flake.nix` combines, in order:
 
-1. `commonModules`: `roles/common.nix`, the deploy user, garbage collection, sops-nix and Home Manager.
-2. `hosts/<host>/configuration.nix`, which imports a role and turns features on.
+1. `modules/roles/common.nix`: the shared base, including the deploy user, garbage collection, sops-nix and Home Manager.
+2. `hosts/<host>/configuration.nix`, which imports a role, any hardware or disko module it needs, and turns features on.
 3. `users/aljam/nixos.nix`.
-4. Extra modules: `desktopModules` for `navi` and `oryx`, System76 hardware support for `oryx`, disko for `r730` and `r730xd`.
 
 It also records the Git revision in `system.configurationRevision`. What each layer provides is in [Hosts](HOSTS.md).
 

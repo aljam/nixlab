@@ -2,7 +2,7 @@
 
 ## Applies to
 
-`ResticBackupFailed`, `ResticBackupStale`, and desktop backup-freshness metrics from `backup-assurance.nix`.
+`ResticBackupFailed`, `ResticBackupStale`, `ResticVerificationStale` and `ResticRestoreTestStale`. For the last two, the units are `restic-verify-<job>` and `restic-restore-test-<job>`.
 
 ## Check
 

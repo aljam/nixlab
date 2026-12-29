@@ -31,7 +31,7 @@ Three patterns coexist. Check which one a module uses before assuming that impor
 
 | Pattern | Meaning | Examples |
 |---|---|---|
-| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-fabric`, `recyclarr`, `power-profiles`, `backup-assurance`, `opendeck`, `syncthing`, `grafana`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `node-exporter`, `reverse-proxy-backends`, `zfs-base`, `nvidia-headless`, `urbit`, `libvirt`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
+| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-fabric`, `recyclarr`, `power-profiles`, `opendeck`, `syncthing`, `grafana`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `node-exporter`, `reverse-proxy-backends`, `zfs-base`, `nvidia-headless`, `urbit`, `libvirt`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
 | Imported means enabled | No enable option. Importing the file turns the service on | `matrix-synapse`, `matrix-rtc`, `ssh`, `audit-logging`, `automatic-updates`, `boot`, `nix-cache`, `sops`, `security-policy`, `systemd-hardening`, and desktop-session modules imported by `desktop-node` |
 | Mixed | Always applies a baseline and gates extras behind options | `reliability`: oomd and zram are always on; `hardwareWatchdog` is optional |
 
@@ -139,14 +139,14 @@ Imported by `roles/desktop-node.nix` unless noted.
 | `usbguard.nix` | Option `modules.features.usbguard.enable`. USBGuard on `oryx` only: present devices allowed, later inserts blocked. Usage: [`USBGUARD.md`](USBGUARD.md) |
 | `nas-mount.nix` | `/mnt/share` CIFS mount with the `nas-credentials` secret |
 | `baloo-portal-compat.nix` | Desktop entry compatibility for Baloo. Imported by `desktop-node.nix` |
-| `backup-assurance.nix`, `tailscale-health.nix`, `restic-backup.nix` | Enabled on desktops; see [Observability](#observability-modules) and [Storage and backup](#storage-and-backup) |
+| `tailscale-health.nix`, `restic-backup.nix` | Enabled on desktops; see [Observability](#observability-modules) and [Storage and backup](#storage-and-backup) |
 | `syncthing.nix` | Enabled on desktops as `aljam`. Creates `/home/aljam/Documents/Obsidian`. [`syncthing.md`](syncthing.md) |
 
 ### Monitoring and other features
 
 | Module | Status | Provides |
 |---|---|---|
-| `prometheus-server.nix`, `prometheus-alerts.nix`, `prometheus/` | r730xd | Prometheus, Alertmanager, blackbox probes, 52 alert rules in 9 files under `modules/features/prometheus/rules/` |
+| `prometheus-server.nix`, `prometheus-alerts.nix`, `prometheus/` | r730xd | Prometheus, Alertmanager, blackbox probes, 51 alert rules in 10 files under `modules/features/prometheus/rules/` |
 | `loki.nix` | r730xd (`services.nixlab.loki`) | Loki log aggregation |
 | `drift-monitoring.nix` | r730xd | Revision, critical-unit, listening-socket and nftables drift metrics |
 | `disk-health.nix` | r730, r730xd, r820 (via `server-core`) | SMART and ZFS metrics for node-exporter; owns `smartd` on servers |
@@ -206,7 +206,6 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | `services.nixlab.grafana.lokiUrl` | set on r730xd |
 | `modules.features.disk-health.devices`, `scrapeInterval`, `smartSelfTestSchedule` | `[ ]`, `15min`, `Sun *-*-* 03:00:00` |
 | `modules.features.drift-monitoring.expectedRevision`, `revisionCommand`, `criticalUnits`, `allowedTcpPorts`, `allowedUdpPorts` | empty, `nixos-version --configuration-revision`, `[ ]` |
-| `modules.features.backup-assurance.backupMaxAge`, `verifyMaxAge`, `restoreTestMaxAge` | 93600, 691200, 3024000 seconds |
 | `modules.features.host-baseline.journalUsageLimitBytes`, `filesystemUsageThresholdPercent` | 2 GiB (the journald `SystemMaxUse` cap), 85 |
 | `networking.monitoringServer` | `r730xd` |
 | `modules.features.prometheus-server.enable`, `postgresCaFile`, `enablePublicEndpointProbes`, `haproxyScrapeTarget` | `false`, `null`, `true`, `null` |
@@ -223,7 +222,6 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | Local snapshots | `sanoid.nix` | ZFS datasets `mediapool/media` and `mediapool/root`, every 15 minutes: 24 hourly, 7 daily, 4 weekly, 3 monthly | r730, r730xd (see [r730](hosts/r730.md#storage) for the dataset mismatch) |
 | Scrub | `zfs-base.nix` | Sunday 02:00 | r730, r730xd |
 | File backups | `restic-backup.nix` | Per job paths | r730xd (PeerTube, Matrix, Vaultwarden, Minecraft, Immich, Paperless, Syncthing, Miniflux, Uptime Kuma, Linkding), r820 (PostgreSQL), navi and oryx (`home-directories`) |
-| Backup assurance | `backup-assurance.nix` | Metrics for backup, verification and restore-test age | Enabled on navi and oryx in `hosts/<host>/gaming.nix`. The Restic alerts on r730xd come from the Prometheus rules, not from this module |
 | Off-host replication | `restic-replication.nix` | Would copy repositories off-host | Not enabled anywhere. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired its scripts and timer delays (defaults `15m` and `30m` instead of the invalid `*min`) and kept it disabled |
 | Disk health | `disk-health.nix` | SMART and ZFS pool state | r730, r730xd, r820. SMART devices are auto-discovered (`autoDiscover = true`) |
 
@@ -235,7 +233,7 @@ The monitoring server is the host named by `networking.monitoringServer` (`r730x
 
 | File | Alerts |
 |---|---|
-| `prometheus-rules.yml` | 25 (node, systemd, Restic, SMART, public endpoints and certificates, Matrix, PostgreSQL, storage) |
+| `prometheus-rules.yml` | 27 (node, systemd, Restic, SMART, public endpoints and certificates, Matrix, PostgreSQL, storage) |
 | `drift-rules.yml` | 4 |
 | `nix-gc-rules.yml` | 4 |
 | `haproxy-rules.yml` | 5 |

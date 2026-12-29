@@ -93,6 +93,41 @@ groups:
             Restic backup {{ $labels.exported_job }} on {{ $labels.instance }} has not
             recorded a successful completion in more than 26 hours.
 
+      # Failed verify and restore-test units are covered by SystemdUnitFailed.
+      # These catch runs that stopped happening. The one-hour hold lets a
+      # desktop that was switched off catch up on missed timers first.
+      - alert: ResticVerificationStale
+        expr: >-
+          time()
+          -
+          nixlab_restic_verify_last_success_timestamp_seconds
+          >
+          8 * 24 * 60 * 60
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Restic verification is stale"
+          description: >-
+            Restic repository check {{ $labels.exported_job }} on {{ $labels.instance }}
+            has not succeeded in more than 8 days.
+
+      - alert: ResticRestoreTestStale
+        expr: >-
+          time()
+          -
+          nixlab_restic_restore_test_last_success_timestamp_seconds
+          >
+          35 * 24 * 60 * 60
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Restic restore test is stale"
+          description: >-
+            Restic restore test {{ $labels.exported_job }} on {{ $labels.instance }}
+            has not succeeded in more than 35 days.
+
   - name: disk-health
     rules:
       - alert: SmartHealthFailed

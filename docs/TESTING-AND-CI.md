@@ -105,7 +105,7 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 | `alert-delivery` | VM | Alertmanager to ntfy delivery and recovery, using the test-only `nixlab-alert-test` helper |
 | `monitoring-coverage` | Eval | Every host and service has scrape and rule coverage |
 | `monitoring-health` | VM | Monitoring stack health (from `runtime-isolation.nix`). Also in the nightly matrix |
-| `backup-assurance` | Eval | Backup freshness metrics, alerts and dashboard metrics exist |
+| `backup-assurance` | Eval | Prometheus on `r730xd` loads the Restic alerts, and the dashboard shows the Restic metrics |
 | `disk-health` | Eval | Hosts that enable `disk-health` export SMART and pool metrics |
 | `storage-capacity` | VM | Prometheus capacity alert rules fire on synthetic data |
 | `deployment-freshness` | VM | The drift metrics timer writes freshness data |

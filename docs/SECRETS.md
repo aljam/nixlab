@@ -114,7 +114,7 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 
 Notes:
 
-- The `restartUnits` names for `livekit-jwt-env` look like `livekit.service` and `lk-jwt-service.service`. The containers are declared with `virtualisation.oci-containers`, which names units `podman-<name>.service` by default. Whether the restart takes effect is an open question ([KG-11](KNOWN-GAPS.md#kg-11-restartunits-names-that-may-not-match-actual-units)).
+- Containers declared with `virtualisation.oci-containers` run as `podman-<name>.service`. Use that name in `restartUnits`, or a rotated secret does not restart the container ([KG-11](KNOWN-GAPS.md#kg-11-restartunits-names-that-may-not-match-actual-units), resolved).
 - `inkling_api_key` has two declaring modules with different owners on different hosts. They write the same path (`/run/secrets/inkling_api_key`) and never coexist on one host.
 - Merged [#919](https://github.com/aljam/nixlab/pull/919) converted the OpenCode secrets in `opencode-secret.nix` to `mkSecret`. They still use mode `0400` and owner `aljam`, so the table above is unchanged. The mail secrets `smtp_relay_password` and `mail_password_aljam` and their allowlist entries were removed by merged [#933](https://github.com/aljam/nixlab/pull/933).
 - Rotation intervals are not recorded anywhere in the repository. This is an open gap ([KG-08](KNOWN-GAPS.md#kg-08-no-secret-rotation-schedule-or-inventory-of-record)). The inventory above is derived from the code, not from an operational record.

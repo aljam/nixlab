@@ -63,7 +63,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 | Rank | ID | Gap | Impact | Likelihood | Effort | Pending PR |
 |---|---|---|---|---|---|---|
-| 27 | [KG-11](#kg-11-restartunits-names-that-may-not-match-actual-units) | `restartUnits` names may not match real units | Low | Unverified | S | none |
+| 27 | [KG-11](#kg-11-restartunits-names-that-may-not-match-actual-units) | Resolved: `livekit-jwt-env` names the real `podman-*` units | Low | Certain | S | none |
 | 28 | [KG-35](#kg-35-allow-listed-root-secrets-without-declarations) | Resolved: unused Icecast root-secret allow-list entries were removed | Low | Certain | S | none |
 | 29 | [KG-21](#kg-21-private-addresses-in-documentation) | Private addresses in documentation | Low | Certain | S | none |
 | 30 | [KG-39](#kg-39-hyprland-idle-lock-is-not-enabled) | Resolved: `hypridle` and `hyprlock` are enabled in the desktop Hyprland module | Low | Certain | S | none |
@@ -144,10 +144,8 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-11 `restartUnits` names that may not match actual units
 
-- Evidence: `restartUnits` for `livekit-jwt-env` names `livekit.service` and `lk-jwt-service.service`. Containers declared with `virtualisation.oci-containers` are normally `podman-<name>.service` ([`hosts/r730xd.md`](hosts/r730xd.md#observations-and-open-questions)).
-- Impact: a secret rotation might not restart the consumer.
-- Open question: needs a check on the host with `systemctl list-units`.
-- Recommendation: verify names and add a check that every `restartUnits` entry resolves to a unit.
+- Status: resolved. `livekit-jwt-env` now restarts `podman-livekit.service` and `podman-lk-jwt-service.service`. Evaluating `r730`, `r730xd` and `r820` on 2026-12-29 found no other `sops.secrets` entry naming a missing unit. Kept so that links to this identifier still work.
+- Former evidence: it named `livekit.service` and `lk-jwt-service.service`, which do not exist in the evaluated `r730xd` configuration, so a secret rotation did not restart the containers.
 
 ### KG-12 Hard-coded addresses in modules
 
@@ -349,7 +347,6 @@ Questions the repository cannot answer. Each needs a person or a host.
 | Branch ruleset: was one required check, no reviews, no bypass (read 2026-12-04); read as disabled on 2026-12-13. Is auto-merge allowed in repository settings? | GitHub settings | KG-26, KG-32 |
 | Does `r730` have a `mediapool` pool? | Host | KG-03 |
 | Do the two `r730` fan controllers conflict? | Host observation | KG-06 |
-| Does a rotation restart the real unit for `livekit-jwt-env`? | Host | KG-11 |
 | Is 7881/tcp reachable beyond the host? | Host and pfSense | KG-19 |
 | Do Prometheus probes use the inventory's expected statuses? | `r730xd` | KG-36 |
 | Does a normal desktop rebuild find the CachyOS kernel in a cache? | A desktop | KG-37 |

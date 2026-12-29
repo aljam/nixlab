@@ -88,8 +88,8 @@ in
       owner = "root";
       group = "root";
       restartUnits = [
-        "livekit.service"
-        "lk-jwt-service.service"
+        "podman-livekit.service"
+        "podman-lk-jwt-service.service"
       ];
     };
 

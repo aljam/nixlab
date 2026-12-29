@@ -2,7 +2,7 @@
 
 How secrets are stored, who can decrypt them, and how to add, rotate and recover them. This page never contains secret values, and neither should anything derived from it.
 
-This page documents `main` at commit `abb49ec`. Changes proposed by open pull requests are marked and collected in [Pending changes](PENDING-CHANGES.md).
+This page describes the code on `main`. It cannot confirm what is running on a host.
 
 - [Rules](#rules)
 - [Model](#model)
@@ -61,18 +61,19 @@ Source: `.sops.yaml` creation rules, which `sopsApprovedFiles` in `modules/featu
 
 | File | navi | oryx | r730 | r730xd | r820 | Purpose |
 |---|---|---|---|---|---|---|
-| `secrets/common.yaml` | yes | yes | yes | yes | yes | User password, OpenCode and Inkling credentials |
+| `secrets/common.yaml` | yes | yes | yes | yes | yes | User password, OpenCode and inference credentials |
 | `secrets/nas.yaml` | yes | yes | no | no | no | NAS credentials (desktops mount the NAS) |
 | `secrets/backups.yaml` | yes | yes | no | yes | yes | Restic repository password; replication password |
-| `secrets/monitoring.yaml` | no | no | yes | yes | yes | Grafana, Alertmanager relay URL, the Kanidm OAuth2 client secrets of Grafana and oauth2-proxy (apps on r730xd, Kanidm on r820) |
+| `secrets/monitoring.yaml` | no | no | yes | yes | yes | Grafana admin password and secret key, Alertmanager relay URL |
 | `secrets/matrix.yaml` | no | no | no | yes | yes | Matrix, LiveKit and CA material |
 | `secrets/vaultwarden.yaml` | no | no | no | yes | yes | Vaultwarden admin token |
 | `secrets/acme.yaml` | no | no | no | no | yes | Certificate material for the mail stack (only consumer is the removed mail stack) |
-| `secrets/media.yaml` | no | no | no | yes | no | Radarr API key for Recyclarr (the consumer is disabled on `main`), oauth2-proxy cookie secret |
+| `secrets/media.yaml` | no | no | no | yes | no | Radarr and Sonarr API keys, oauth2-proxy cookie secret, Paperless, Miniflux and SearXNG secrets |
 | `secrets/radio.yaml` | no | no | no | yes | no | Icecast passwords |
 | `secrets/peertube.yaml` | no | no | no | yes | no | PeerTube secrets and database password |
 | `secrets/forgejo.yaml` | no | no | no | no | yes | Forgejo admin password and Actions runner secret (r820) |
 | `secrets/kanidm.yaml` | no | no | no | no | yes | Kanidm `admin` and `idm_admin` passwords, Jellyfin and Forgejo OAuth2 client secrets (r820) |
+| `secrets/sso.yaml` | no | no | no | yes | yes | OAuth2 client secrets of Grafana, oauth2-proxy and Immich (apps on r730xd, Kanidm on r820) |
 | `secrets/ups.yaml` | no | no | yes | yes | yes | NUT passwords for the rack UPS (r820 primary; r730 and r730xd secondaries) |
 
 Recipient lists are public keys and are safe to document. The key values are not reproduced here.
@@ -84,7 +85,7 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | Secret | File | Owner | Restarts on change | Declared on |
 |---|---|---|---|---|
 | `aljam_password` | `common.yaml` | `aljam` | none (exempt) | all hosts (`users/aljam/nixos.nix`) |
-| `inkling_api_key` | `common.yaml` | `inkling-inference` on r730; `aljam` on desktops | `inkling-inference` on r730; none on desktops (exempt) | r730, navi, oryx |
+| `llama_api_key` | `common.yaml` | `nemochonk` on r730; `aljam` on desktops | `nemochonk-inference` on r730; none on desktops (exempt) | r730, navi, oryx |
 | `perplexity_api_key`, `github_mcp_token` | `common.yaml` | `aljam` | none (exempt) | navi, oryx |
 | `nas-credentials` | `nas.yaml` | `root` (allowlisted) | none | navi, oryx |
 | `restic-backup-password` | `backups.yaml` | `restic-backup` | none (exempt) | every host that enables `restic-backup` (r730xd, r820, navi, oryx) |
@@ -98,19 +99,25 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | `vaultwarden-admin-token` | `vaultwarden.yaml` | `vaultwarden` | `vaultwarden.service` | r730xd |
 | `forgejo-admin-password` | `forgejo.yaml` | `forgejo` | `forgejo-bootstrap.service` | r820 |
 | `kanidm-admin-password`, `kanidm-idm-admin-password`, `kanidm-jellyfin-client-secret` | `kanidm.yaml` | `kanidm` | `kanidm.service` | r820 |
-| `kanidm-grafana-client-secret` | `monitoring.yaml` (key `grafana-oidc-client-secret`) | `kanidm` | `kanidm.service` | r820 |
-| `grafana-oidc-client-secret` | `monitoring.yaml` | `grafana` | `grafana.service` | r730xd |
+| `kanidm-grafana-client-secret` | `sso.yaml` (key `grafana-oidc-client-secret`) | `kanidm` | `kanidm.service` | r820 |
+| `grafana-oidc-client-secret` | `sso.yaml` | `grafana` | `grafana.service` | r730xd |
 | `kanidm-forgejo-client-secret` | `kanidm.yaml` | `kanidm` | `kanidm.service` | r820 |
 | `forgejo-oidc-client-secret` | `kanidm.yaml` (key `kanidm-forgejo-client-secret`) | `forgejo` | `forgejo-bootstrap.service` | r820 |
-| `kanidm-oauth2-proxy-client-secret` | `monitoring.yaml` (key `oauth2-proxy-client-secret`) | `kanidm` | `kanidm.service` | r820 |
-| `oauth2-proxy-client-secret` | `monitoring.yaml` | `oauth2-proxy` | `oauth2-proxy.service` | r730xd |
+| `kanidm-oauth2-proxy-client-secret` | `sso.yaml` (key `oauth2-proxy-client-secret`) | `kanidm` | `kanidm.service` | r820 |
+| `oauth2-proxy-client-secret` | `sso.yaml` | `oauth2-proxy` | `oauth2-proxy.service` | r730xd |
 | `oauth2-proxy-cookie-secret` | `media.yaml` | `oauth2-proxy` | `oauth2-proxy.service` | r730xd |
 | `forgejo-runner-secret` | `forgejo.yaml` | `forgejo` | `forgejo-bootstrap.service`, `forgejo-runner-r820.service` | r820 |
 | `ups-primary-password` | `ups.yaml` | `nutmon` | `upsd.service`, `upsmon.service` | r820 |
 | `ups-secondary-password` | `ups.yaml` | `nutmon` | `upsmon.service` (and `upsd.service` on r820) | r820, r730, r730xd |
 | `peertube-secrets`, `peertube-db-password` | `peertube.yaml` | `peertube` | `peertube.service` | r730xd |
 | `icecast_source_password`, `icecast_admin_password` | `radio.yaml` | `icecast` (group `radio`) | `icecast.service`, `liquidsoap-radio.service` | r730xd |
-| `radarr_api_key` | `media.yaml` | `recyclarr` | `recyclarr.service` | none: declared only when `modules.features.recyclarr.enable` is set, and nothing sets it |
+| `immich-oidc-client-secret` | `sso.yaml` | `immich` | `immich-server.service` | r730xd |
+| `kanidm-immich-client-secret` | `sso.yaml` (key `immich-oidc-client-secret`) | `kanidm` | `kanidm.service` | r820 |
+| `paperless-admin-password`, `paperless-secret-key` | `media.yaml` | `paperless` | Paperless units | r730xd |
+| `miniflux-admin-password` | `media.yaml` | `miniflux` | `miniflux.service` | r730xd |
+| `searxng-secret-key` | `media.yaml` | `searx` | SearXNG units | r730xd |
+| `urbit_code` | `common.yaml` | `aljam` | none (exempt) | navi, oryx |
+| `radarr_api_key`, `sonarr_api_key` | `media.yaml` | `recyclarr` | `recyclarr.service` | r730xd |
 
 Notes:
 
@@ -287,9 +294,21 @@ Detailed policy: [`security/sops-root-owned-secrets.md`](security/sops-root-owne
 |---|---|
 | `r820` is a recipient of `common`, `backups`, `matrix`, `vaultwarden`, `monitoring` and `acme`, but declares only `aljam_password` and `restic-backup-password` | Compromise of `r820` exposes secrets for Matrix, Vaultwarden and monitoring that it does not use. A least-privilege gap ([KG-09](KNOWN-GAPS.md#kg-09-sops-recipients-broader-than-declared-consumers)) |
 | `r730` is a recipient of `monitoring` but declares no secret from it | Same |
-| `common.yaml` is decryptable by every host and holds the Perplexity, GitHub and Inkling credentials | Servers can decrypt desktop-user credentials, and desktops can decrypt the Inkling server key. A split would reduce exposure |
+| `common.yaml` is decryptable by every host and holds the Perplexity, GitHub and inference credentials | Servers can decrypt desktop-user credentials, and desktops can decrypt the inference server key. A split would reduce exposure |
 | `acme.yaml` has no active consumer | Either remove the recipients or document a planned consumer |
-| Stale entries for Qwen and mail may remain inside the encrypted files | Cannot be verified without decrypting. Owner follow-up after merged [#933](https://github.com/aljam/nixlab/pull/933) and [#921](https://github.com/aljam/nixlab/pull/921) and [#922](https://github.com/aljam/nixlab/pull/922) and [#935](https://github.com/aljam/nixlab/pull/935): [Pending changes](PENDING-CHANGES.md#stale-encrypted-secrets) |
+| Entries for removed features may remain inside the encrypted files | [Stale encrypted secrets](#stale-encrypted-secrets) |
 | No rotation record or schedule | [KG-08](KNOWN-GAPS.md#kg-08-no-secret-rotation-schedule-or-inventory-of-record) |
 | Three copies of the SOPS policy | [KG-13](KNOWN-GAPS.md#kg-13-sops-policy-is-defined-in-three-places) |
-| The Inkling API key travels over plain HTTP between the desktops, pfSense and r730 | [Networking](NETWORKING.md#direct-exposure-exceptions) |
+| The inference API key travels over plain HTTP between the desktops, pfSense and r730 | [Networking](NETWORKING.md#direct-exposure-exceptions) |
+
+## Stale encrypted secrets
+
+These belong to features that were removed. They may still be in the encrypted files, which cannot be checked without decrypting them:
+
+| Entry | File |
+|---|---|
+| A Qwen API key | `common.yaml` |
+| `smtp_relay_password`, `mail_password_aljam` | Not recorded |
+| `pgadmin_password` | `database.yaml` |
+
+The owner should open each file with `sops`, remove what is unused, and rotate any value that was valid outside the lab ([Rotate a secret](#rotate-a-secret)).

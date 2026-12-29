@@ -35,7 +35,7 @@ Also from `AGENTS.md`:
 ## Before you start
 
 1. Read the module and host configuration you will change ([Flake architecture](FLAKE.md), [Modules](MODULES.md), the page in [`hosts/`](HOSTS.md#roles)).
-2. Check [Known gaps](KNOWN-GAPS.md) and [Pending changes](PENDING-CHANGES.md): another open pull request may touch the same file.
+2. Check [Known gaps](KNOWN-GAPS.md) and the open pull requests on GitHub: one of them may touch the same file.
 3. Branch from an up-to-date `main`.
 
 ```bash
@@ -115,7 +115,7 @@ From `AGENTS.md` and the existing code:
 - Do not write private IP addresses, WWNs, ZFS host IDs, tokens, key material or decrypted values. Refer to `networking.fleet.<host>.ip` and to secret names. Public domain names and public Cachix cache names are fine.
 - Label destructive commands before the code block and say what they change.
 - Use fenced code blocks with a language tag (`bash`, `nix`, `yaml`, `mermaid`). Prefer tables for inventories, ports, secrets and troubleshooting.
-- When a pending pull request changes documented behaviour, add a `Pending PR #NNN` note, not a rewrite of the baseline, and list it in [Pending changes](PENDING-CHANGES.md).
+- Update the docs in the same pull request as the behaviour they describe. Do not document changes that have not merged, and do not record history in the text; Git keeps it.
 - Link check. There is no link checker in the repository. This local one-off verifies relative links and heading anchors, written for GitHub's slug rules:
 
 ```bash

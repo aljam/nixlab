@@ -74,7 +74,7 @@ Build failures are not seen on pull requests: `ci.yml` evaluates hosts on PRs an
 | `No space left on device` during a build | `/nix/store`, `/tmp` or the build directory is full | `df -h /nix /tmp`; `nix path-info -Sh /run/current-system` | See the destructive step below. Free space before retrying |
 | Build is very slow and compiles large packages | Cache miss, so the closure is not in any configured cache | Look for `building '/nix/store/...'` of large derivations in `nix build -L` output | [Cache misses](#cachix-and-cache-issues). Run `cache-warm.yml` after a merge |
 | VM test fails or hangs | No KVM (software emulation is very slow), a real regression, or a timeout | `ls -l /dev/kvm`; rerun `nix build -L .#checks.x86_64-linux.<name>` | Fix the regression, or see [Run tests locally](TESTING-AND-CI.md#run-tests-locally) |
-| `inkling-inference` or CUDA build fails on `r730` | Tesla P40 needs CUDA 12.9 and `sm_61`; newer CUDA drops support | `nix build -L` log | [`hosts/r730.md`](hosts/r730.md#inkling-inference) |
+| An inference service or CUDA build fails on `r730` | Tesla P40 needs CUDA 12.9 and `sm_61`; newer CUDA drops support | `nix build -L` log | [`hosts/r730.md`](hosts/r730.md#inference) |
 
 Destructive step, free store space. This permanently deletes store paths that no GC root references and any generation you remove. Prefer the scheduled collection (`nixlab-nix-gc.timer`, on hosts that enable `modules.features.nix-gc`) and review what it will remove first.
 
@@ -235,7 +235,7 @@ Do not run `sops -d` on a terminal that is recorded, shared, or captured by logs
 | A rotated secret does not reach the service | `restartUnits` does not match the real unit, or the service reads the secret once at start | `systemctl status <unit>`; journal | Restart the unit explicitly after verifying the new value works |
 | Rotation done, old value still valid elsewhere | The credential exists in the application itself (database role, API key at the provider) | Check the system the secret authenticates to | Rotate there too ([Rotate a secret](SECRETS.md#rotate-a-secret), [`security/rotate-peertube-db-password.md`](security/rotate-peertube-db-password.md)) |
 | Suspected leak | A decrypted value, key, or token appeared in a log, issue, PR, chat or screenshot | n/a | Treat as compromised. [Suspected exposure](SECRETS.md#suspected-exposure), [`runbooks/sops-secret-compromise.md`](runbooks/sops-secret-compromise.md) |
-| Stale secrets for removed features | Encrypted files still hold values for removed Qwen, mail and pgAdmin features | Owner review | Cleanup is an owner action ([Pending changes](PENDING-CHANGES.md)) |
+| Stale secrets for removed features | Encrypted files still hold values for removed Qwen, mail and pgAdmin features | Owner review | Cleanup is an owner action ([Secrets](SECRETS.md#stale-encrypted-secrets)) |
 
 ## Cachix and cache issues
 

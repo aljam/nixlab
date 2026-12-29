@@ -26,29 +26,16 @@ usbguard allow-device <id>
 usbguard block-device <id>
 ```
 
-Permanent, by appending a rule to the live policy:
+These changes do not last, because the allowlist is set in Nix.
 
-```bash
-usbguard allow-device -p <id>
-usbguard block-device -p <id>
-```
+## Allow a device permanently
 
-`-p` works because `services.usbguard.rules` is unset, so the daemon uses the
-mutable rule file under `/var/lib/usbguard`. A Nix-managed `rules` string
-would freeze the policy.
+Rules live in `services.usbguard.rules` in `hosts/oryx/configuration.nix`. That
+freezes the policy, so `usbguard allow-device -p` cannot save a rule.
 
-## Generate a baseline policy
-
-With the devices you trust already attached:
-
-```bash
-sudo usbguard generate-policy
-```
-
-Review the output. To keep the policy in NixOS, paste it into
-`services.usbguard.rules` on `oryx` (or into the usbguard feature module) and
-rebuild. After that, `allow-device -p` can no longer persist rules; change
-the Nix expression instead.
+1. Plug in the device and allow it for now with the command above.
+2. Run `sudo usbguard generate-policy` and find the line for the device.
+3. Check that it is the right device, add the line to `rules`, and rebuild.
 
 Class rules you may add after you confirm the hardware:
 
@@ -58,8 +45,7 @@ allow id 1050:*
 ```
 
 The first allows USB hubs. The second allows YubiKey devices (`1050` is the
-Yubico vendor id). Do not paste a generated policy into the repository until
-you have checked that it matches this laptop.
+Yubico vendor id).
 
 ## Recover if a needed device is blocked
 

@@ -2,7 +2,7 @@
 
 Every check, test and workflow that exists in the repository, how to run them, what each CI gate validates, and what nothing validates. The command to run before opening a pull request is in [Contributing](CONTRIBUTING.md#required-validation).
 
-State described: `main` at `abb49ec`, from static reading. Nix is not run in the documentation environment, so pass or fail results are not claimed. Pending changes are in [Pending changes](PENDING-CHANGES.md).
+This page describes the code on `main`. It cannot confirm what is running on a host.
 
 ## Contents
 

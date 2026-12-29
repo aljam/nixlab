@@ -2,7 +2,7 @@
 
 How the fleet uses binary caches, what CI pushes and when, and how to diagnose cache misses. The cache list and its rules are also summarised in [`docs/nix-cache.md`](docs/nix-cache.md). The hygiene report is in [`docs/cachix-hygiene.md`](docs/cachix-hygiene.md).
 
-State described: `main` at `abb49ec`. Statements about the Cachix service itself (storage limits, retention, who holds the signing key) are not visible from the repository and are marked as open questions.
+Statements about the Cachix service itself (storage limits, retention, who holds the signing key) are not visible from the repository and are marked as open questions.
 
 ## Contents
 
@@ -29,6 +29,7 @@ All substituters and trusted public keys live in one file, `modules/features/nix
 | `nix-community` | `https://nix-community.cachix.org` | Community builds | nix-community |
 | `nix-gaming` | `https://nix-gaming.cachix.org` | Gaming dependencies | nix-gaming |
 | `hyprland` | `https://hyprland.cachix.org` | Hyprland dependencies | Hyprland |
+| `lantian` | `https://cache.lantian.pub/lantian` | CachyOS kernel builds | nix-cachyos-kernel maintainer |
 
 The module asserts that URLs are unique, keys are unique and every URL uses HTTPS. The public keys are intentionally public. Read them from `modules/features/nix-cache.nix` rather than copying them into other documents. The policy for adding and removing caches is in [`docs/nix-cache.md`](docs/nix-cache.md).
 

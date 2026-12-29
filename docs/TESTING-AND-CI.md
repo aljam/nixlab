@@ -114,7 +114,7 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 | `host-baseline` | VM | The `nixlab-host-baseline` collector runs inside its sandbox, reports a hardened `sshd` as healthy, writes the baseline metrics, and node exporter serves them. It asserts that the audit and failed-unit metrics are present, not their values (the VM has no audit module). Registered by [#940](https://github.com/aljam/nixlab/pull/940) |
 | `tailscale-health` | VM | The Tailscale health units exist, and the health service writes `tailscaled_*` metrics |
 | `tailscale-observability` | Eval | Required Tailscale alert, metric and dashboard names exist |
-| `power-profiles` | Eval | Hosts using the `power-profiles` feature wire it correctly |
+| `power-profiles` | Eval | Hosts using the `power-profiles` feature run exactly one power manager |
 | `secure-boot` | Eval | Hosts that enable `secureBoot` have Lanzaboote on, GRUB and `systemd-boot` off, keys outside the Nix store and a configuration limit |
 | `restic-replication` | Eval | Replication scripts evaluate. The module is imported by no host (the check imports it itself), so it does not prove any host replicates. [#929](https://github.com/aljam/nixlab/pull/929) repaired the scripts and left the module disabled ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
 

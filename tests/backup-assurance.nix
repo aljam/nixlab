@@ -36,8 +36,11 @@ let
     check (lib.elem hostname (builtins.attrNames assuranceHosts)) "Expected host ${hostname} does not enable backup-assurance."
   ) expectedHosts;
 
-  dashboardFile = ../modules/features/grafana/assets/backup-assurance.json;
-  dashboard = builtins.fromJSON (builtins.readFile dashboardFile);
+  dashboardText = builtins.readFile ../modules/features/grafana/assets/backup-assurance.json;
+  dashboard = builtins.fromJSON dashboardText;
+  rulesText = lib.concatLines (
+    lib.concatMap (host: host.config.services.prometheus.rules) (builtins.attrValues assuranceHosts)
+  );
 
   expectedAlerts = [
     "ResticBackupNeverSucceeded"
@@ -59,12 +62,13 @@ let
   ];
 
   alertChecks = map (
-    alert: check (lib.elem alert expectedAlerts) "Backup-assurance rules are missing alert: ${alert}"
+    alert:
+    check (lib.hasInfix "alert: ${alert}\n" rulesText) "Backup-assurance rules are missing alert: ${alert}"
   ) expectedAlerts;
 
   metricChecks = map (
     metric:
-    check (lib.elem metric expectedMetrics) "Backup-assurance dashboard is missing metric: ${metric}"
+    check (lib.hasInfix metric dashboardText) "Backup-assurance dashboard is missing metric: ${metric}"
   ) expectedMetrics;
 
   checks = [
@@ -77,19 +81,6 @@ let
   ++ alertChecks
   ++ metricChecks;
 in
-pkgs.runCommand "backup-assurance-config-check"
-  {
-    inherit dashboardFile;
-  }
-  ''
-    ${pkgs.jq}/bin/jq -e '.uid == "backup-assurance" and .title == "Backup Assurance"' "$dashboardFile" >/dev/null
-
-    for metric in nixlab_restic_backup_last_result nixlab_restic_backup_last_success_timestamp_seconds nixlab_restic_verify_last_result nixlab_restic_verify_last_success_timestamp_seconds nixlab_restic_restore_test_last_result nixlab_restic_restore_test_last_success_timestamp_seconds; do
-      grep -q "$metric" "$dashboardFile" || {
-        echo "Dashboard is missing metric: $metric" >&2
-        exit 1
-      }
-    done
-
-    touch $out
-  ''
+builtins.deepSeq checks pkgs.runCommand "backup-assurance-config-check" { } ''
+  touch $out
+''

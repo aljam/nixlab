@@ -2123,3 +2123,43 @@ Findings before the patch:
   setup wizard creates the local account; download-client and `*arr`
   API keys are entered there.
 
+
+## Security review at 81443e61 (2026-12-29)
+
+Scope: the flake, host and service modules, and CI workflows, reviewed by
+reading and by evaluating the server configurations. No host was contacted.
+Each fix is its own PR and changes `r730xd` only.
+
+Fixed:
+
+1. High: a dummy API key bypassed Kanidm for Cleanuparr. The forward auth lets
+   `/api` through when any non-empty `X-Api-Key` header is present, for every
+   upstream not on an exclusion list. Cleanuparr was not on it. In Cleanuparr
+   2.11.3 the `AuthController` (`/api/auth`) is anonymous, and `POST /api/auth/setup/account` creates the admin account until setup is
+   completed. This replaces the earlier advice in "Cleanuparr on r730xd" to
+   leave it on that path. Fix: list the five apps that need the bypass, so new
+   upstreams default to Kanidm. Reachability from the internet depends on a
+   pfSense ACL that is outside this repository.
+2. Low: `livekit-jwt-env` named restart units that do not exist (KG-11), so
+   rotating the secret left both containers on the old value. Fixed in the
+   matrix-rtc PR.
+3. Low: Loki's gRPC port 9096 had no listen address, so it bound every
+   interface with only the firewall in front. Fixed in the Loki PR. The fix
+   also sets `common.instance_addr`; without it, log queries hang.
+
+Left for the owner:
+
+- KG-26 is still open and now wider. On 2026-12-29 the `Protect main` ruleset
+  is disabled and the repository setting Allow auto-merge is on
+  (`docs/ARCHITECTURE.md` says off). Every host deploys `main` nightly.
+- All hosts trust the `hyprland`, `nix-gaming` and `lantian` caches
+  (`nix-cache.nix`), which look desktop-only. Scoping them to
+  desktops changes three servers, so it needs one PR per host.
+- oauth2-proxy sets no `cookie-refresh`, so removing someone from `arr_users`
+  may not end an existing session. Not tested against Kanidm.
+- The `$arg_apikey` checks in `sso-forward-auth.nix` never match: nginx does
+  not pass the query string to an `auth_request` subrequest, so `?apikey=`
+  still redirects to Kanidm. This fails closed, so it was left as is. Remove
+  the checks unless a client needs the query form.
+
+No DRY extraction is proposed: no new block is repeated on three or more hosts.

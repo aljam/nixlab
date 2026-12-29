@@ -2,7 +2,7 @@
 
 This is the authoritative page for addresses, firewall rules, ports, reverse proxying, DNS, TLS, VPN and trust boundaries. Host pages link here instead of repeating the model. Per-host port tables are in [`hosts/`](hosts/); the security controls around them are in [Security](SECURITY.md).
 
-Everything below is derived from the repository at `main` (`abb49ec`). Pending pull requests are called out explicitly in [Pending changes](PENDING-CHANGES.md). Anything the repository cannot show (pfSense, DNS records, the Tailscale admin console) is labelled as an open question.
+This page describes the code on `main`. It cannot confirm what is running on a host. Anything set elsewhere (pfSense, DNS records, the Tailscale admin console) is marked as an open question.
 
 ## Contents
 
@@ -47,7 +47,7 @@ nix eval --raw .#nixosConfigurations.r730xd.config.networking.fleet.r730xd.ip
 | Zone | Members | What it can reach | Controls in the repository |
 |---|---|---|---|
 | WAN | Internet | HAProxy on pfSense only | None in the repository. pfSense configuration is not managed here |
-| Proxy | pfSense (`fleet.proxy`) | `proxyBackendPorts` on each server; the Qwen4 inference server on `r730`; plaintext HTTP backends | nftables `ip saddr <proxy> tcp dport <port> accept`, one rule per port |
+| Proxy | pfSense (`fleet.proxy`) | `proxyBackendPorts` on each server; the NemoChonk inference server on `r730`; plaintext HTTP backends | nftables `ip saddr <proxy> tcp dport <port> accept`, one rule per port |
 | Server LAN | `r730xd`, `r820`, `r730` | Each other only through explicit rules: PostgreSQL 5432 from `r730xd` to `r820`, node exporter scrapes, Loki pushes | Per-service `ip saddr` rules |
 | Desktops | `navi`, `oryx` | Servers through SSH and the proxy; Tailscale peers | Host firewalls use iptables, not nftables ([desktop firewall](#desktop-firewall)) |
 | VPN | Tailscale tailnet (desktops) | Whatever Tailscale ACLs permit | Not in the repository. Open question |
@@ -71,7 +71,7 @@ Servers import `modules/roles/server-core.nix`, which sets `networking.nftables.
 | NUT upsd (r820) | one rule per entry of `modules.features.ups.clients` (`r730`, `r730xd`) | 3493/tcp | `modules/features/ups.nix` |
 | PostgreSQL | one rule per unique `allowedClients` address | 5432/tcp | `modules/features/postgres.nix` |
 | Loki | `networking.subnets.lan` as a /24 | 3100/tcp | `modules/features/loki.nix`, only when `services.nixlab.loki.listenAddress` is not loopback |
-| Qwen4 | one rule per `allowedClients` entry | 8003/tcp | `modules/features/qwen-inference.nix` (Inkling, 8002/tcp, is disabled) |
+| NemoChonk | one rule per `allowedClients` entry | 8004/tcp | `modules/features/nemochonk-inference.nix` (Qwen4 on 8003 and Inkling on 8002 are disabled) |
 | BitTorrent | any | 6881/tcp and 6881/udp | `modules/features/servarr.nix` |
 | LiveKit media | any | 50100-50200/udp | `modules/features/matrix-rtc.nix` |
 
@@ -89,7 +89,7 @@ Other facts:
 
 Prometheus on `r730xd` scrapes the desktops' node exporter over `tailscale0`. `tailscaled` accepts traffic arriving on that interface itself, and port 9100 is not opened on any other interface, so no NixOS firewall rule is needed. The comment in `modules/roles/desktop-node.nix` records this. See [VPN: Tailscale](#vpn-tailscale).
 
-Steam opens 27015, 27036, 27037 and 27040 on every non-trusted interface through `programs.steam.remotePlay`, `dedicatedServer` and `localNetworkGameTransfers` with `openFirewall = true` in `modules/features/gaming.nix`. The matching UDP ports open as well. Treat desktops on untrusted networks accordingly.
+Steam and Sunshine ports are open only to `networking.sshAllowedSources` (the home LAN and Tailscale), through source-restricted rules in `modules/features/gaming.nix`.
 
 ### Container ports
 
@@ -151,10 +151,10 @@ These ports are reachable by sources other than the proxy or a single named peer
 | 6881/tcp, 6881/udp | `r730xd` | qBittorrent | Any source | Peer connectivity for torrents | Intentional. Asserted in `servarr.nix`. Whether pfSense forwards this port from WAN is not in the repository |
 | 50100-50200/udp | `r730xd` | LiveKit media | Any source | WebRTC media | Needed for calls. `use_external_ip = true` |
 | 7881/tcp | `r730xd` | LiveKit ICE/TCP | Published by Podman on all addresses; no NixOS rule | WebRTC TCP fallback | Open question: see [Container ports](#container-ports) |
-| 27015, 27036, 27037, 27040 (tcp and udp) | desktops | Steam | Non-trusted interfaces | Remote play, local game transfers | Steam defaults. Only relevant when a desktop sits on an untrusted network |
+| 27015, 27036, 27037, 27040 (tcp and udp) | desktops | Steam | `networking.sshAllowedSources` | Remote play, local game transfers | Not reachable from other networks |
 | 3100/tcp | `r730xd` | Loki | The LAN /24 | Log ingestion from every host | Unauthenticated. See [Loki](#loki) |
 | 5432/tcp | `r820` | PostgreSQL | `r730xd` address only | Application databases | `hostssl` with `scram-sha-256` is asserted in the module. See [`hosts/r820.md`](hosts/r820.md#postgresql) |
-| 8003/tcp | `r730` | Qwen4 (Inkling on 8002 is disabled) | One address per `allowedClients` entry | LLM inference for desktops | Plain HTTP with an API key. The allowed client is the pfSense address because desktops route through it |
+| 8004/tcp | `r730` | NemoChonk (Qwen4 on 8003 and Inkling on 8002 are disabled) | One address per `allowedClients` entry | LLM inference for desktops | Plain HTTP with an API key. The allowed client is the pfSense address because desktops route through it |
 | 3493/tcp | `r820` | NUT upsd | `r730` and `r730xd` addresses only; upsd also listens on loopback | UPS state and shutdown signal for the secondaries | Authenticated for control, unauthenticated for reads. See [`runbooks/ups.md`](runbooks/ups.md) |
 | 9199/tcp | `r820` | NUT exporter | `fleet.<monitoringServer>.ip` only | UPS metrics | Plain HTTP, unauthenticated |
 | 9100/tcp | all servers | node exporter | `fleet.<monitoringServer>.ip` only | Metrics | Plain HTTP, unauthenticated |
@@ -239,7 +239,7 @@ Facts first, then the concern. None of these are changed by this documentation s
 | Risk | Evidence | Impact | Reference |
 |---|---|---|---|
 | SSH is limited to `192.168.1.0/24` and `100.64.0.0/10` | `openFirewall = false` plus source-restricted rules; deploy key `from=` | Key-only auth, `MaxAuthTries = 3` and fail2ban still apply. On desktops, tailscaled also accepts SSH on `tailscale0` | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
-| Loki is unauthenticated, plaintext and LAN-wide | [Loki](#loki) | Log forgery and read access to every host's journal from any LAN host | [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext) |
+| Loki is plaintext and has no real authentication | [Loki](#loki) | Log forgery and read access to every host's journal from any fleet host | [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext) |
 | Homepage is behind Kanidm forward auth (resolved) | `modules/features/sso-forward-auth.nix` | Was: disclosed the service inventory and links | [KG-24](KNOWN-GAPS.md#kg-24-public-homepage-without-authentication) |
 | Pinned container digests need manual bumps | `matrix-rtc.nix` | Security fixes in the images arrive only when the digest is bumped | [KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags) |
 | LiveKit 7881/tcp published on all addresses | `matrix-rtc.nix` | Unclear filtering ([Container ports](#container-ports)) | [KG-19](KNOWN-GAPS.md#kg-19-unproven-direct-exposure-of-livekit) |

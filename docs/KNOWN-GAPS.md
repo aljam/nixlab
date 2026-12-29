@@ -1,6 +1,6 @@
 # Known gaps and recommendations
 
-Defects, risks, inconsistencies and missing documentation found while documenting `main` at `abb49ec`. Each entry has a stable identifier (KG-NN) that other documents link to. Nothing here is implemented by the documentation change that added this file. Entries are observations with evidence from the repository. Recommendations are marked as such and are suggestions, not decisions.
+Defects, risks and missing documentation found in the code on `main`. Each entry has a stable identifier (KG-NN) that other documents link to. Entries are observations with evidence from the repository. Recommendations are marked as such and are suggestions, not decisions.
 
 Findings come from static reading. Nix was not run, no host was inspected, and encrypted secrets were not opened. Where an entry depends on runtime behaviour, it says so and is an open question until verified.
 
@@ -17,7 +17,7 @@ Findings come from static reading. Nix was not run, no host was inspected, and e
 |---|---|
 | Impact | What breaks or leaks if the gap bites: High = fleet-wide compromise, data loss or an unrecoverable state; Medium = one service or one host, or reduced assurance; Low = confusion or minor drift |
 | Likelihood | Evidence the gap is live now: Certain = the code does it today; Possible = depends on circumstances; Unverified = needs a runtime check |
-| Pending PR | An open pull request that changes the situation. It is not merged and not assumed ([Pending changes](PENDING-CHANGES.md)) |
+| Pending PR | An open pull request that changes the situation. It is not merged and not assumed |
 
 ## Ranking
 
@@ -31,7 +31,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 2 | [KG-04](#kg-04-all-restic-repositories-are-local-to-the-host-they-protect) | Every Restic repository sits on the host it protects | High | Certain | M | none open. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired the disabled replication scripts only |
 | 3 | [KG-02](#kg-02-cachix-hygienesh-runs-nix-store-gc) | Resolved: the script no longer runs `nix store gc` | High | Certain | S | none |
 | 4 | [KG-01](#kg-01-flakelock-is-missing-the-pulsemeeter-pin) | Resolved: `pulsemeeter` is locked in `flake.lock` | Medium | Certain | S | none |
-| 5 | [KG-18](#kg-18-loki-is-unauthenticated-and-plaintext) | Loki is open and plaintext on the LAN | Medium | Certain | M | none |
+| 5 | [KG-18](#kg-18-loki-is-unauthenticated-and-plaintext) | Loki is plaintext and has no real authentication | Medium | Certain | M | none |
 | 6 | [KG-20](#kg-20-alerts-that-cannot-fire) | Alerts that look protective cannot fire | Medium | Certain | M | Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#939](https://github.com/aljam/nixlab/pull/939) repaired and enabled the host-baseline alerts. [#937](https://github.com/aljam/nixlab/pull/937) removed the HAProxy dashboard only |
 | 7 | [KG-03](#kg-03-sanoid-datasets-are-hard-coded-to-mediapool) | Resolved: Sanoid datasets are set per host | Medium | Unverified | S | none |
 
@@ -55,7 +55,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 21 | [KG-33](#kg-33-pervitiner-has-wheel-but-no-password) | Resolved: the `pervitiner` account was removed | Medium | Unverified | S | none |
 | 22 | [KG-30](#kg-30-coverage-limits) | Several checks pass without checking anything | Medium | Certain | M | Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`. Merged [#915](https://github.com/aljam/nixlab/pull/915) added the Loki rule check |
 | 23 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | Resolved: SMART devices are auto-discovered | Medium | Certain | S | none |
-| 24 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Recyclarr is imported, disabled and empty | Low | Certain | S | none |
+| 24 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Resolved: Recyclarr is enabled and configured | Low | Certain | S | none |
 | 25 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Desktop kernel cache is not configured | Low | Unverified | S | none |
 | 26 | [KG-36](#kg-36-blackbox-probes-accept-only-http-200) | Probes accept only 200, inventory allows 401 and 302 | Medium | Possible | S | none |
 
@@ -69,11 +69,11 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 30 | [KG-39](#kg-39-hyprland-idle-lock-is-not-enabled) | Resolved: `hypridle` and `hyprlock` are enabled in the desktop Hyprland module | Low | Certain | S | none |
 | 31 | [KG-13](#kg-13-sops-policy-is-defined-in-three-places) | SOPS policy lives in three places | Low | Certain | M | none |
 | 32 | [KG-29](#kg-29-orphan-modules-and-unregistered-tests) | Orphan modules and unregistered tests | Low | Certain | M | Merged [#935](https://github.com/aljam/nixlab/pull/935) removed `pgadmin`. Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#940](https://github.com/aljam/nixlab/pull/940) repaired, enabled and registered `host-baseline`. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936), [#937](https://github.com/aljam/nixlab/pull/937), [#938](https://github.com/aljam/nixlab/pull/938) removed others |
-| 33 | [KG-15](#kg-15-ten-placeholder-runbooks) | One placeholder remains: `runbooks/README.md` | Low | Certain | M | none |
-| 34 | [KG-10](#kg-10-two-power-managers-on-oryx) | Two power managers on `oryx` | Low | Unverified | S | none |
+| 33 | [KG-15](#kg-15-ten-placeholder-runbooks) | Resolved: the runbook index is written | Low | Certain | M | none |
+| 34 | [KG-10](#kg-10-two-power-managers-on-oryx) | Resolved: `system76-power` is the only power manager on `oryx` | Low | Unverified | S | none |
 | 35 | [KG-12](#kg-12-hard-coded-addresses-in-modules) | Literal addresses outside `networking.fleet` | Low | Certain | S | none |
 | 36 | [KG-28](#kg-28-hard-coded-host-lists) | Host lists repeated in code | Low | Certain | M | none |
-| 37 | [KG-14](#kg-14-duplicated-documentation-and-stale-examples) | Duplicated documents and stale examples | Low | Certain | S | partly fixed here |
+| 37 | [KG-14](#kg-14-duplicated-documentation-and-stale-examples) | Resolved: duplicate documents removed | Low | Certain | S | partly fixed here |
 
 ## Entries
 
@@ -138,9 +138,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-10 Two power managers on oryx
 
-- Evidence: `system76-laptop.nix` disables `services.power-profiles-daemon`. `hosts/oryx/configuration.nix` forces it on with `lib.mkForce true` while `hardware.system76.power-daemon` is also enabled ([`hosts/oryx.md`](hosts/oryx.md#power-and-thermal-management)).
-- Open question: whether this is intentional and how the two interact.
-- Recommendation: document the intent or pick one.
+- Resolved: `hosts/oryx/configuration.nix` forces `power-profiles-daemon` off, so only `system76-power` runs ([oryx](hosts/oryx.md#power-and-thermal-management)).
 
 ### KG-11 `restartUnits` names that may not match actual units
 
@@ -161,27 +159,15 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-14 Duplicated documentation and stale examples
 
-- `AGENTS.md` said to write findings to `docs/code-review.md`. The real file is [`CODE_REVIEW.md`](CODE_REVIEW.md). `AGENTS.md` now names `docs/CODE_REVIEW.md`.
-- `docs/sops-root-secrets.md` duplicated [`security/sops-root-owned-secrets.md`](security/sops-root-owned-secrets.md) with a placeholder table. It has been deleted.
-- [`RECOVERY.md`](RECOVERY.md) used `nix run .#vm -- --run sops-recovery`, which does not exist. Corrected here.
-- [`HOST-ONBOARDING.md`](HOST-ONBOARDING.md) used `--target-host root@r730xd`. Root SSH login is disabled. Corrected here.
-- [`UPDATES.md`](UPDATES.md) said unattended upgrades must not be enabled, referenced HAProxy on a NixOS host and claimed PR CI builds `navi`. Rewritten.
-- [`RUNBOOK.md`](RUNBOOK.md) and [`MONITORING.md`](MONITORING.md) refer to `nixlab-alert-test` and `nixlab-alert-resolve`, which no host installs. Annotated here.
-- [`AUTHENTICATION.md`](AUTHENTICATION.md) gave wrong ports for Autobrr and Homepage. Corrected here.
-- `docs/MAIL.md` described a mail server that was not enabled. Merged [#933](https://github.com/aljam/nixlab/pull/933) removed it together with the `mail-node` and `ai-node` roles.
-- Recommendation: none left from this list.
+- Resolved: duplicate and outdated pages were removed, and each topic has one page in the [index](README.md).
 
 ### KG-15 Ten placeholder runbooks
 
-- Evidence: of the ten files that contained only a `FULL_..._RUNBOOK` marker, nine have since been written. Only `docs/runbooks/README.md` is still a placeholder (`FULL_RUNBOOK_INDEX`). The nix-gc alert rules link to `runbooks/nix-store-hygiene.md`, which now has content.
-- Impact: low. The runbook index is only a marker; the alert-to-runbook mapping is in [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md). The alert-to-runbook mapping is in [`runbooks/alert-runbook-map.md`](runbooks/alert-runbook-map.md).
-- Recommendation: write them or delete the files and update links. [Troubleshooting](TROUBLESHOOTING.md) covers the same ground in the meantime.
+- Resolved: all ten are written, including the [runbook index](runbooks/README.md).
 
 ### KG-16 Recyclarr is disabled and incomplete
 
-- Evidence: `modules/features/recyclarr.nix` is imported by `media-node` and enabled nowhere. It declares only the `radarr_api_key` secret and a hardening list entry. It defines no service, timer or configuration.
-- Impact: none today. Enabling it would produce an empty hardened unit and not run Recyclarr.
-- Recommendation: finish it or remove the import and the module.
+- Resolved: `media-node` enables Recyclarr, and the module defines its service and quality profiles for Radarr and Sonarr.
 
 ### KG-17 Inert desktop nftables rules
 
@@ -191,9 +177,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-18 Loki is unauthenticated and plaintext
 
-- Evidence: Loki listens without authentication over HTTP. The firewall rule allows the whole LAN /24 rather than only the five fleet addresses. Alloy ships the full systemd journal of each host ([Loki](NETWORKING.md#loki)).
-- Impact: any LAN host can read every host's journal and can push forged log lines. Logs contain sshd, sudo and service output.
-- Recommendation: restrict the rule to the five fleet addresses at minimum, then add authentication or TLS (a reverse proxy with basic auth or mTLS). `allowedLokiHosts` already exists as an option.
+- Evidence: Loki accepts plain HTTP. It requires the tenant header `X-Scope-OrgID`, but the header is not secret. The firewall admits fleet hosts only ([Loki](NETWORKING.md#loki)).
+- Impact: any fleet host can read every host's journal and push forged log lines. Logs contain sshd, sudo and service output.
+- Recommendation: add TLS and real authentication, for example a reverse proxy with mTLS.
 
 ### KG-19 Unproven direct exposure of LiveKit
 
@@ -247,7 +233,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-26 GitHub compromise equals fleet root
 
-- Evidence: every host runs `system.autoUpgrade` against `github:Aljam/nixlab/main` nightly (`modules/features/automatic-updates.nix`). There is no release branch: whatever is on `main` becomes the desired state of every host. The `deploy` identity can also rebuild hosts from the tip of `main`. Nothing verifies a commit signature or re-validates content between the repository and activation ([Security](SECURITY.md#trust-model)). The branch ruleset `Protect main` is configured in GitHub, not in this repository. It is temporarily disabled (read from GitHub on 2026-12-13), so no GitHub rule requires a pull request or a passing check before a commit lands on `main`. When it was last active it required the `Evaluate Nix checks` status, a pull request with no reviews and linear history, and had no bypass actors ([Architecture](ARCHITECTURE.md#change-lifecycle)).
+- Evidence: every host runs `system.autoUpgrade` against `github:Aljam/nixlab/main` nightly (`modules/features/automatic-updates.nix`). There is no release branch: whatever is on `main` becomes the desired state of every host. The `deploy` identity can also rebuild hosts from the tip of `main`. Nothing verifies a commit signature or re-validates content between the repository and activation ([Security](SECURITY.md#trust-model)). The branch ruleset `Protect main` is configured in GitHub, not in this repository. It is disabled (last read from GitHub on 2026-12-29), so no GitHub rule requires a pull request or a passing check before a commit lands on `main`. When it was last active it required the `Evaluate Nix checks` status, a pull request with no reviews and linear history, and had no bypass actors ([Architecture](ARCHITECTURE.md#change-lifecycle)).
 - Impact: anyone able to push to `main`, or who steals a maintainer's GitHub session or token, controls root on all hosts within about a day. Merged [#932](https://github.com/aljam/nixlab/pull/932) adds auto-merge for the weekly lock update once the owner configures its credentials, which widens this while the ruleset is off or its required checks are weak.
 - Recommendation: re-enable the ruleset, then require reviews and the `Evaluate Nix checks` status on `main`, require signed commits and hardware-backed authentication on the owner account, and keep the update bot's token narrowly scoped. These are GitHub settings and are not representable in the repository.
 
@@ -344,7 +330,7 @@ Questions the repository cannot answer. Each needs a person or a host.
 
 | Question | Where | KG |
 |---|---|---|
-| Branch ruleset: was one required check, no reviews, no bypass (read 2026-12-04); read as disabled on 2026-12-13. Is auto-merge allowed in repository settings? | GitHub settings | KG-26, KG-32 |
+| Branch ruleset: was one required check, no reviews, no bypass (read 2026-12-04); read as disabled on 2026-12-29. When will it be turned back on? | GitHub settings | KG-26, KG-32 |
 | Does `r730` have a `mediapool` pool? | Host | KG-03 |
 | Do the two `r730` fan controllers conflict? | Host observation | KG-06 |
 | Is 7881/tcp reachable beyond the host? | Host and pfSense | KG-19 |
@@ -352,4 +338,4 @@ Questions the repository cannot answer. Each needs a person or a host.
 | Does a normal desktop rebuild find the CachyOS kernel in a cache? | A desktop | KG-37 |
 | What is the first-install procedure for a new host? | Owner | KG-27 |
 | Which session does each desktop run day to day, and does Plasma lock on idle? | Owner, on a desktop | KG-39 (Hyprland part resolved) |
-| Which stale Qwen, mail and pgAdmin entries remain in encrypted secrets? | Owner, with SOPS | [Pending changes](PENDING-CHANGES.md#stale-encrypted-secrets) |
+| Which stale Qwen, mail and pgAdmin entries remain in encrypted secrets? | Owner, with SOPS | [Secrets](SECRETS.md#stale-encrypted-secrets) |

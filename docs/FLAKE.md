@@ -1,118 +1,71 @@
-# Flake reference
+# Flake
 
-This page documents `flake.nix`: its inputs, outputs and composition rules. It also gives step-by-step procedures for adding a host, module, user, service or secret. The layout overview is in [Architecture](ARCHITECTURE.md).
+What `flake.nix` pulls in and provides, and how to add things to it.
 
-- [Inspect the flake](#inspect-the-flake)
 - [Inputs](#inputs)
 - [Outputs](#outputs)
-- [Module composition](#module-composition)
-- [Shared versus host-specific configuration](#shared-versus-host-specific-configuration)
+- [Where configuration belongs](#where-configuration-belongs)
 - [How to add things safely](#how-to-add-things-safely)
-- [Observations](#observations)
-
-## Inspect the flake
-
-```bash
-nix flake show                                   # all outputs
-nix flake show --json | jq 'keys'                # machine-readable (jq is not provided by the repo)
-nix flake metadata                               # locked input revisions
-nix eval .#nixosConfigurations --apply builtins.attrNames
-nix eval .#checks.x86_64-linux --apply builtins.attrNames
-```
-
-The flake supports only `x86_64-linux`. Outputs are keyed by that single system.
 
 ## Inputs
 
-The table is generated from `flake.nix` at `main` (commit `abb49ec`). "Follows" means `inputs.<x>.follows` is set, which shares one `nixpkgs` or `home-manager` instance.
+"Follows" means the input reuses this flake's own `nixpkgs`, which keeps the lock file and closures smaller.
 
-| Input | Source | Follows | Used by |
+| Input | Source | Follows | Used for |
 |---|---|---|---|
-| `nixpkgs` | `github:nixos/nixpkgs/nixos-unstable` | n/a | Every host. Also supplies `pkgs.nixfmt-tree` and `pkgs.testers` |
-| `nixpkgs-stable` | `github:nixos/nixpkgs/nixos-26.11` | n/a | Only `stablePackages.lutris` (desktops, `users/aljam/modules/desktop/apps.nix`) |
-| `nix-cachyos-kernel` | `github:xddxdd/nix-cachyos-kernel/release` | `nixpkgs` | Overlay for the CachyOS kernel used by `desktop-node.nix` |
-| `nixos-hardware` | `github:NixOS/nixos-hardware/master` | `nixpkgs` | `nixosModules.system76` for `oryx` only |
-| `artcraft` | `github:Hy4ri/artcraft-flake` | `nixpkgs` | Overlay on desktops |
-| `sops-nix` | `github:Mic92/sops-nix` | `nixpkgs` | `sops-nix.nixosModules.sops` on every host |
-| `home-manager` | `github:nix-community/home-manager` | `nixpkgs` | `home-manager.nixosModules.home-manager` on every host |
-| `plasma-manager` | `github:nix-community/plasma-manager/trunk` | `home-manager` | Desktops (`homeModules.plasma-manager`) |
-| `disko` | `github:nix-community/disko` | `nixpkgs` | `r730`, `r730xd` |
-| `nix-flatpak` | `github:gmodena/nix-flatpak` | none | Desktops |
-| `hyprland` | `github:hyprwm/Hyprland` | none | `modules/features/hyprland.nix` |
-| `hyprland-virtual-desktops` | `github:levnikmyskin/hyprland-virtual-desktops` | `nixpkgs` | Desktops |
-| `nur` | `github:nix-community/NUR` | `nixpkgs` | Desktops (`nur.modules.nixos.default`; `inputs.nur` in `users/aljam/modules/desktop/apps.nix`) |
-| `opencode-desktop` | `github:tomsch/opencode-desktop-nix` | `nixpkgs` | `users/aljam/modules/core/opencode.nix` |
-| `llama-cpp` | `github:ggml-org/llama.cpp/b12611` | none | `modules/features/inkling-inference.nix` (`r730`, disabled). Pinned to a release tag |
-| `nix-minecraft` | `github:Infinidoge/nix-minecraft` | `nixpkgs` | `modules/features/minecraft-fabric.nix` (`r730xd`) |
-| `maunium-stickerpicker-nix` | `github:h7x4/maunium-stickerpicker-nix` | `nixpkgs` | No Nix file references it. See [Observations](#observations) |
-| `pulsemeeter` | `github:theRealCarneiro/pulsemeeter` | `nixpkgs` | `users/aljam/modules/desktop/pulsemeeter.nix` (desktops) |
-| `nix-alias-browser` | `github:rezadoz/nix-alias-browser` | `nixpkgs` | `modules/features/nix-alias-browser.nix` |
-| `jonabron` | `github:silrypboltec/jonabron` | `nixpkgs` | Desktops |
-| `urbit-mcp` | `github:gwbtc/urbit-mcp` | n/a (`flake = false`) | `modules/features/urbit-mcp.nix` |
-| `lanzaboote` | `github:nix-community/lanzaboote/v1.2.0` | `nixpkgs` | `modules/features/secure-boot.nix` (desktops import it; `navi` and `oryx` enable it). Pinned to a release tag |
+| `nixpkgs` | `nixos/nixpkgs`, `nixos-unstable` | n/a | Every host |
+| `nixpkgs-stable` | `nixos/nixpkgs`, `nixos-26.11` | n/a | Lutris only |
+| `sops-nix` | `Mic92/sops-nix` | Yes | Secrets, every host |
+| `home-manager` | `nix-community/home-manager` | Yes | User environment, every host |
+| `disko` | `nix-community/disko` | Yes | Disks on `r730` and `r730xd` |
+| `nixos-hardware` | `NixOS/nixos-hardware` | Yes | `oryx` |
+| `lanzaboote` | `nix-community/lanzaboote`, `v1.2.0` | Yes | Secure Boot on desktops |
+| `nix-cachyos-kernel` | `xddxdd/nix-cachyos-kernel` | Yes | Desktop kernel |
+| `plasma-manager` | `nix-community/plasma-manager` | Yes | Plasma settings |
+| `hyprland` | `hyprwm/Hyprland` | No, keeps its cache | Hyprland |
+| `hyprland-virtual-desktops` | `levnikmyskin/hyprland-virtual-desktops` | Yes | Hyprland plugin |
+| `naitre` | `silrypboltec/NaitreHUD`, `bleeding` | Yes | NaitreHUD session |
+| `dms` | `duxlabs-dev/dux-shell` | No | Dank Material Shell |
+| `dms-plugin-registry` | `duxlabs-dev/dux-plugin-registry` | Yes | Shell plugins |
+| `nix-flatpak` | `gmodena/nix-flatpak` | No | Flatpak on desktops |
+| `nur` | `nix-community/NUR` | Yes | Community packages on desktops |
+| `artcraft` | `Hy4ri/artcraft-flake` | Yes | Desktop overlay |
+| `pulsemeeter` | `theRealCarneiro/pulsemeeter` | Yes | Desktop audio mixer |
+| `nix-alias-browser` | `rezadoz/nix-alias-browser` | Yes | Desktop tool |
+| `opencode-desktop` | `anomalyco/opencode`, `v2.6.4` | Yes | OpenCode on desktops |
+| `jonabron` | `silrypboltec/jonabron` | Yes | Desktop packages, and Urbit on `r730xd` |
+| `llama-cpp` | `ggml-org/llama.cpp`, pinned commit | No, keeps its cache | Inference on `r730` |
+| `nix-minecraft` | `Infinidoge/nix-minecraft` | Yes | Minecraft module (disabled) |
+| `urbit-mcp` | `gwbtc/urbit-mcp` | Not a flake | Urbit MCP |
+| `maunium-stickerpicker-nix` | `h7x4/maunium-stickerpicker-nix` | Yes | Nothing; it can be removed |
 
-Facts about the lock:
-
-- `flake.lock` has 55 nodes: `nixpkgs`, `nixpkgs-stable`, two extra `nixpkgs_N` copies and two `nixpkgs-lib` copies.
-- Every input declared in `flake.nix` is locked ([KG-01](KNOWN-GAPS.md#kg-01-flakelock-is-missing-the-pulsemeeter-pin), resolved).
-- Lock updates are normally automated by `updates.yml` (see [Updates](UPDATES.md)). Do not edit `flake.lock` by hand.
+Do not edit `flake.lock` by hand. See [Updates](UPDATES.md).
 
 ## Outputs
 
-| Output | Contents | Notes |
-|---|---|---|
-| `nixosConfigurations.{navi,oryx,r820,r730,r730xd}` | One `lib.nixosSystem` per host built by `mkHost` | The only way hosts are defined |
-| `formatter.x86_64-linux` | `pkgs.nixfmt-tree` | `nix fmt` formats; `nix fmt -- --ci` verifies |
-| `packages.x86_64-linux.firewall-isolation` | `runNixOSTest ./tests/firewall.nix` | VM test; not in `checks`, so `nix flake check` does not build it. `vm-tests.yml` does |
-| `packages.x86_64-linux.admin-isolation` | `tests/runtime-isolation.nix` with `test = "admin-isolation"` | Same as above |
-| `packages.x86_64-linux.installer-iso` | `modules/installer` on `nixos-minimal` | Recovery installer image. Not a host: it is not in `nixosConfigurations`, so deploy, the host CI matrix and the per-host SOPS checks never see it. [Recovery](RECOVERY.md) |
-| `apps.x86_64-linux.deploy` | Guarded deploy over SSH | [Deployment](DEPLOYMENT.md) |
-| `apps.x86_64-linux.deploy-plan` | Same guards, prints targets, never connects | [Deployment](DEPLOYMENT.md) |
-| `checks.x86_64-linux.*` | 49 checks | [Testing and CI](TESTING-AND-CI.md) |
+| Output | Contents |
+|---|---|
+| `nixosConfigurations` | `navi`, `oryx`, `r820`, `r730`, `r730xd` |
+| `apps` | `deploy` and `deploy-plan`, from `scripts/apps.nix` |
+| `checks` | 49 checks, from `tests/default.nix` ([Testing and CI](TESTING-AND-CI.md)) |
+| `packages` | `installer-iso`, `urbit-mcp`, plus the VM tests `firewall-isolation` and `admin-isolation`, which `nix flake check` does not build |
+| `devShells` | `math` and `sec` |
+| `formatter` | `nixfmt-tree` |
 
-Not present: `overlays`, `nixosModules`, `devShells`, `templates`, `legacyPackages`. Overlays from inputs (`nix-cachyos-kernel`, `artcraft`) are applied inside `desktopModules`, not exported.
+The only supported system is `x86_64-linux`.
 
-## Module composition
+## Where configuration belongs
 
-`mkHost { hostname, extraModules }` builds every host from the same recipe. `specialArgs` contains `inputs`, `stablePackages` and `hostname`; Home Manager receives the same set through `extraSpecialArgs`.
+How the layers combine is in [Architecture](ARCHITECTURE.md#how-a-host-is-composed).
 
-```text
-commonModules { hostname }
-  modules/features/nix-gc                    scheduled GC, retention options
-  modules/roles/common.nix                   imports the always-on features (see below)
-  modules/features/deploy-user.nix
-  sops-nix, home-manager
-  inline: roles.security.deployUser.enable = true
-  inline: nix-gc enable, Sun 03:00, keep 4 generations / 14 days
-+ hosts/<hostname>/configuration.nix
-+ users/aljam/nixos.nix
-+ system.configurationRevision = self.rev or self.dirtyRev or ""
-+ extraModules
-    navi:   desktopModules
-    oryx:   desktopModules + nixos-hardware.nixosModules.system76
-    r820:   none
-    r730:   disko
-    r730xd: disko
-```
-
-`modules/roles/common.nix` imports `boot`, `log-agent`, `networking-options`, `nix-cache`, `sops`, `ssh`, `security-policy`, `systemd-hardening`, `audit-logging` and `automatic-updates`. It also sets the time zone (`America/Toronto`) and a default `system.stateVersion`.
-
-`desktopModules` (navi and oryx) add Plasma Manager, AppImage with binfmt, the two overlays, `nix-flatpak` and `nur`. They also raise nix-gc retention to 8 generations and 30 days with `lib.mkForce`. Desktop-only features such as Hyprland, OpenDeck, Baloo portal compatibility, and nix-alias-browser live in `modules/roles/desktop-node.nix`.
-
-`deployHosts = [ "r820" "r730" "r730xd" ]` feeds only the deploy apps. The `deploy` user exists on all five hosts because `deploy-user.nix` is in `commonModules`.
-
-`system.configurationRevision` embeds the Git revision. The `drift-monitoring` module and the deployment freshness alerts rely on it.
-
-## Shared versus host-specific configuration
-
-| Concern | Where it belongs | Example |
-|---|---|---|
-| Applies to every host | `modules/roles/common.nix` or `commonModules` | SSH policy, SOPS, systemd hardening baseline, auto-upgrade |
-| Applies to a class of hosts | `modules/roles/*.nix` | `server-core.nix` for static IP and nftables; `desktop-node.nix` for Hyprland, Tailscale |
-| A reusable service | `modules/features/<name>.nix` with `modules.features.<name>.enable` | `vaultwarden`, `loki` |
-| Facts about this specific machine | `hosts/<host>/configuration.nix` and its hardware files | `hostId`, disk layout, which features to enable, per-host `allowedClients` |
-| Fleet-wide facts (addresses, domains) | `modules/features/networking-options.nix` | `networking.fleet.<host>.ip` |
-| Account definitions | `users/<name>/` | `users/aljam/nixos.nix` |
+| It applies to | Put it in |
+|---|---|
+| Every host | `modules/roles/common.nix` |
+| All servers, or all desktops | The matching file in `modules/roles/` |
+| Any host that turns it on | `modules/features/<name>.nix` with an `enable` option |
+| One machine | `hosts/<host>/configuration.nix` |
+| Addresses and domains | `modules/features/networking-options.nix` |
+| A person | `users/<name>/` |
 
 ## How to add things safely
 
@@ -153,13 +106,3 @@ The authoritative procedure, including every file that holds a host list, is in 
 3. Declare it in the consuming module using `mkSecret` (mode `0400`, explicit `owner`/`group`, `restartUnits` when a service must reload on rotation).
 4. If the secret must be owned by root, add it to the allowlist in `modules/features/sops.nix` and `scripts/sops_policy.py`, and document why in [`docs/security/sops-root-owned-secrets.md`](security/sops-root-owned-secrets.md).
 5. Run the policy scripts listed in [Getting started](GETTING-STARTED.md#run-the-repository-policy-scripts).
-
-## Observations
-
-These are facts for the reader, not changes made by this documentation.
-
-- `maunium-stickerpicker-nix` is declared and locked, but no `.nix` file references `inputs.maunium-stickerpicker-nix`. It adds a lock node and fetch cost. The sticker workflow uses `scripts/upload-stickers.py` and `scripts/index-to-msc2545.py`.
-- `nixpkgs-stable` is used for one package (`lutris`). The cost is an extra evaluation of a second `nixpkgs` for every host build.
-- `deploy` and `deploy-plan` accept any host name as an argument and do not check it against `deployHosts`. The forced command on the receiving side still limits what the key can do.
-- `deploy-plan` runs a full `nix flake check --show-trace` before printing the plan. It is read-only with respect to hosts but not cheap.
-- Documentation drift fixed in this rewrite: the previous page told readers to use `nix run .#checks.<name>`. Checks are derivations; use `nix build .#checks.x86_64-linux.<name>`.

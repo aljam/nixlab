@@ -20,6 +20,7 @@ All Nix substituters and trusted public keys are configured in
 | `nix-community.cachix.org` | All hosts | Community cache. |
 | `nix-gaming.cachix.org` | All hosts | Gaming dependencies; key verified from the upstream `fufexan/nix-gaming` README. |
 | `hyprland.cachix.org` | All hosts | Hyprland flake dependencies; key verified from the Hyprland wiki. |
+| `cache.lantian.pub/lantian` | All hosts | CachyOS kernel builds for the desktops. |
 
 ## Adding a cache
 

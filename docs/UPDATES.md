@@ -1,132 +1,49 @@
 # Updates
 
-How dependencies and the lock file change, and how a merged change reaches the hosts. Delivery mechanics, verification and rollback are in [Deployment](DEPLOYMENT.md); this page covers the update inputs and the review of lock-file changes.
-
-State described: `main` at `abb49ec`, from static reading. Changes proposed by open pull requests are marked and collected in [Pending changes](PENDING-CHANGES.md).
-
-## Contents
-
-- [Principle](#principle)
-- [Update sources](#update-sources)
-- [Weekly flake update workflow](#weekly-flake-update-workflow)
-- [Dependabot](#dependabot)
-- [Review a lock-file update](#review-a-lock-file-update)
-- [Manual update](#manual-update)
-- [How a merge reaches hosts](#how-a-merge-reaches-hosts)
-- [Rollback](#rollback)
-- [Container images](#container-images)
-- [Open questions](#open-questions)
+Where dependency updates come from and how to review them. For how a merged update reaches hosts, see [Deployment](DEPLOYMENT.md#two-delivery-paths).
 
 ## Principle
 
-Updates are reviewed through pull requests. Merging to `main` is also a deployment: every host runs `system.autoUpgrade` against `github:Aljam/nixlab/main` every night ([Security](SECURITY.md#automatic-upgrades)). The earlier statement in this file that unattended upgrades must not be enabled was wrong. `modules/features/automatic-updates.nix` asserts that auto-upgrade is enabled and that `allowReboot` is false.
-
-Consequences for update practice:
-
-- A lock-file pull request that merges at 09:00 UTC reaches every host at about 04:00 the next night. There is no release branch: hosts pull the tip of `main` whether or not CI passed on it. Review before merging, not after.
-- There is no staged rollout. All five hosts follow `main` on the same schedule.
-- The kernel and some services need a manual reboot or restart after an upgrade because `allowReboot = false`.
+Updates arrive as pull requests. Merging one deploys it to all five hosts the next night, with no staged rollout. Review before you merge.
 
 ## Update sources
 
-| Source | Config | Schedule | Updates | Merges itself? |
-|---|---|---|---|---|
-| Flake update workflow | `.github/workflows/updates.yml` | Mondays 09:00 UTC, manual | Whole `flake.lock` (`nix flake update`) | Yes: squash auto-merge when the required check passes, once the owner has created its credentials ([setup](FLAKE-UPDATE-AUTOMATION.md)) |
-| Dependabot | `.github/dependabot.yml` | Weekly | GitHub Actions versions, commit prefix `ci` | No |
-| Renovate | `renovate.json` | Mondays before 06:00 America/Toronto | Digest-pinned container images in `modules/features/matrix-rtc.nix` and `.github/workflows/image-security.yml` | No |
-| Nightly host upgrade | `modules/features/automatic-updates.nix` | 04:00 plus up to 30 minutes, on each host | Applies `main` to the host. Does not change the lock file | Not applicable |
+| Source | Updates | When | Merges itself |
+|---|---|---|---|
+| `updates.yml` | `flake.lock` | Mondays 09:00 UTC, or by hand | Yes, by squash |
+| Dependabot | GitHub Actions versions | Weekly | No |
+| Renovate | Container images pinned by digest | Mondays before 06:00 Toronto time | No |
 
-The update tools do not overlap: `updates.yml` owns `flake.lock`, Dependabot owns GitHub Actions versions, and Renovate only touches digest-pinned container images. Renovate was removed in December 2026 because it also wrote `flake.lock` and automerged ([KG-31](KNOWN-GAPS.md#kg-31-update-automation-is-split-across-three-tools)). It is back with `enabledManagers: ["custom.regex"]`, so its Nix and GitHub Actions managers stay off, and with automerge disabled. It runs only after the Renovate GitHub App is installed on this repository.
+The three do not overlap. Setup and repair of the first one are in [Flake update automation](FLAKE-UPDATE-AUTOMATION.md).
 
-## Weekly flake update workflow
+The weekly lock update asks GitHub to merge it automatically. While the `Protect main` ruleset is disabled, no check is required before that merge ([KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root)).
 
-`updates.yml` (merged in [#932](https://github.com/aljam/nixlab/pull/932)) does the following:
+## Review a lock file update
 
-1. Checks out `main`, installs Nix, runs `nix flake update` and keeps its output.
-2. If `flake.lock` is unchanged, exits.
-3. Creates a token. A GitHub App installation token (variable `FLAKE_BOT_CLIENT_ID`, secret `FLAKE_BOT_PRIVATE_KEY`, limited to Contents and Pull requests write) is preferred. The secret `FLAKE_UPDATE_PAT` is the fallback. If neither exists the job fails with the message `No token available`.
-4. Creates the branch `chore/flake-update`, commits `chore: update flake.lock`, and force-pushes it. A branch of that name is overwritten each run.
-5. Opens the pull request `chore: update flake.lock`, or edits the open one. The body lists the output of `nix flake update`, so each moved input is visible.
-6. Runs `gh pr merge --auto --squash` on scheduled runs, and on manual runs unless the `auto_merge` input is unchecked. Squash is required because the ruleset on `main` requires linear history.
-
-`GITHUB_TOKEN` is `contents: read` and is used only to authenticate Nix against the GitHub API. It is not used to push or open the pull request: GitHub does not start workflows for events created with `GITHUB_TOKEN`, so `Evaluate Nix checks` would never be reported and auto-merge would wait forever. Creating pull requests with `GITHUB_TOKEN` is also disabled for this repository, which is why the schedule failed before #932.
-
-Before the first run the owner must turn on the repository setting Allow auto-merge (off when this page was written) and create the App or token. The checklist, token scopes and troubleshooting table are in [Flake update automation](FLAKE-UPDATE-AUTOMATION.md). Without Allow auto-merge the last step fails and the pull request stays open for a manual merge.
-
-Auto-merge on a weekly lock update means unreviewed dependency changes reach all hosts the following night. The ruleset requires no reviews, so the `Evaluate Nix checks` status is the only gate ([Architecture](ARCHITECTURE.md#change-lifecycle), [KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root)). Treat the choice of required checks as a security decision. That check evaluates the flake and does not build every host closure.
-
-## Dependabot
-
-`.github/dependabot.yml` covers the `github-actions` ecosystem only, weekly. Actions are pinned to full commit SHAs (`scripts/check-action-pins.py` enforces this), so Dependabot bumps the SHA and the version comment together. Dependabot pull requests are merged by hand.
-
-## Review a lock-file update
-
-Do this for every lock-file pull request, from any source.
+On the update branch:
 
 ```bash
-# What moved. Run on the update branch.
-git diff --stat main -- flake.lock
-nix flake metadata --json | jq -r '.locks.nodes | to_entries[] | select(.value.locked) | "\(.key) \(.value.locked.rev // .value.locked.narHash)"'
-
-# Evaluate and check without building
+git diff --stat origin/main -- flake.lock
 nix flake check --no-build --show-trace
-
-# Build the hosts the change affects, and report what would differ on the host
-nix build -L .#nixosConfigurations.<host>.config.system.build.toplevel
-nix store diff-closures /run/current-system ./result    # run on or against the matching host
+just diff <host>        # on that host: what would change
 ```
 
-Check in particular:
+- Look hardest at `nixpkgs`, `sops-nix`, `home-manager`, `nix-cachyos-kernel` and `hyprland`.
+- Pull request CI evaluates hosts but does not build them. To build all five, run `ci.yml` by hand on the branch.
+- A lock change that brings in a known vulnerability can fail the OSV scan ([Testing and CI](TESTING-AND-CI.md#github-workflows)).
 
-- `nixpkgs`, `sops-nix`, `home-manager`, `nix-cachyos-kernel`, `hyprland` and any service-specific input. A `sops-nix` change can alter how secrets are decrypted.
-- That the lock file still contains every input declared in `flake.nix`.
-- That `ci.yml` and `security.yml` actually ran on the head commit. See [above](#weekly-flake-update-workflow).
-- Pull requests only evaluate hosts. Build the hosts you care about locally, or run `ci.yml` manually on the branch (`workflow_dispatch`) to build all five hosts and populate [Cachix](../CACHIX.md).
-
-The `vulnerability-scanning.yml` workflow runs OSV on lock-file changes with `fail-on-vuln: true`, so a lock update that introduces a known vulnerability can fail that job ([Testing and CI](TESTING-AND-CI.md#github-workflows)).
-
-## Manual update
+## Update by hand
 
 ```bash
-git switch -c chore/update-<input>
-nix flake update <input>           # one input; omit the name to update all
-git diff --stat flake.lock
-nix flake check --no-build --show-trace
-nix build -L .#nixosConfigurations.<host>.config.system.build.toplevel
+just update-pr <input>      # one input, on a new branch, with a pull request
 ```
 
-Open a pull request and follow [Contributing](CONTRIBUTING.md#required-validation). Update a single input at a time when the change is risky, so a regression has one cause.
-
-## How a merge reaches hosts
-
-Two paths exist; both are described in [Deployment](DEPLOYMENT.md#two-delivery-paths).
-
-| Path | When | Notes |
-|---|---|---|
-| Nightly `nixos-upgrade.service` | 04:00 plus up to 30 minutes, every host | Automatic, from the tip of `main`. A build failure leaves the host on its current generation. Check `journalctl -u nixos-upgrade.service` |
-| `nix run .#deploy -- <rev> <host>...` | On demand, from a checkout of `main`, for `r820`, `r730` and `r730xd` | Runs preflight, then asks the host to rebuild at that revision ([Deployment](DEPLOYMENT.md#deploy)) |
-
-Both paths take the tip of `main`. Nothing holds a commit back until CI passes: a commit whose CI run fails is still pulled at 04:00, and a build failure on the host leaves it on its current generation.
-
-After either path, check `systemctl --failed` and the host-specific health checks in [`hosts/`](HOSTS.md#roles). Deploy to a desktop only when you can sit at it.
-
-## Rollback
-
-If a generation causes a regression, roll back on the host:
-
-```bash
-sudo nixos-rebuild switch --rollback     # activates the previous system generation
-```
-
-Hosts with `modules.features.upgrade-rollback` enabled (the servers) roll a bad nightly upgrade back automatically and skip the bad revision until `main` moves ([runbook](runbooks/upgrade-rollback.md)).
-
-This undoes the configuration, not state: database migrations, ZFS changes and files written by services remain. A rollback is also overwritten by the next nightly upgrade, which pulls `main` again. Revert or fix `main` first, or the problem returns the next night ([Deployment](DEPLOYMENT.md#roll-back)).
+Leave out the input to update everything. For risky changes, update one input at a time so a problem has one cause.
 
 ## Container images
 
-LiveKit and lk-jwt-service are pinned by tag and digest in `modules/features/matrix-rtc.nix`, and `image-security.yml` repeats the same references for its weekly Trivy scan. Renovate (`renovate.json`) checks them weekly and opens a pull request, with release notes, when a new version or digest is published. One pull request per image updates both files. Nothing merges itself: review the release notes, because a new image version can break the service (lk-jwt-service 0.11.0 dropped standalone mode). Images that are not pinned by digest, such as `bgutil-ytdlp-pot-provider:latest` in `image-security.yml`, are not tracked ([KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags)).
+LiveKit and lk-jwt-service are pinned by tag and digest in `modules/features/matrix-rtc.nix` and `image-security.yml`. Renovate updates both files together. Read the release notes before merging: lk-jwt-service 0.11.0, for example, dropped standalone mode. Images not pinned by digest are not tracked ([KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags)).
 
-## Open questions
+## When an upgrade fails
 
-- Which status checks does the `main` branch actually require, and is auto-merge enabled in repository settings?
-- Is a failed nightly upgrade alerted? Yes, on all five hosts: `SystemdUnitFailed` fires when any unit, including `nixos-upgrade.service`, stays failed for 5 minutes (warning; it clears after the next successful run). The servers also raise `FailedSystemUnits`. A host that never runs the upgrade at all is only caught by `DeploymentStale` (7 days), and that metric exists on `r730xd` only. `NixOSRevisionDrift` cannot fire ([KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire)).
+A failed nightly upgrade raises `SystemdUnitFailed`. Read `journalctl -u nixos-upgrade.service`, then [roll back](DEPLOYMENT.md#roll-back) if the host is unhealthy.

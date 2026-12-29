@@ -39,9 +39,9 @@ for it. The token only lets the checks start.
 
 ### 1. Repository settings
 
-| Setting | Location | Required value | State on 2026-12-04 |
+| Setting | Location | Required value | State |
 | --- | --- | --- | --- |
-| Allow auto-merge | Settings, General, Pull Requests | On | Off. Turn it on. |
+| Allow auto-merge | Settings, General, Pull Requests | On | On (read 2026-12-29) |
 | Allow squash merging | Settings, General, Pull Requests | On | On |
 | Automatically delete head branches | Settings, General, Pull Requests | On (recommended) | Off |
 | Always suggest updating pull request branches | Settings, General, Pull Requests | On (recommended) | Off |
@@ -125,7 +125,7 @@ GitHub API for rate limits.
 
 ## Branch protection (ruleset `Protect main`)
 
-The existing ruleset already satisfies the automation. No ruleset change is needed.
+**The ruleset is disabled (read 2026-12-29).** While it is off, none of the rules below apply and no check is required before auto-merge. The rules are recorded here so it can be turned back on; no other change is needed.
 Settings, Rules, Rulesets, `Protect main`:
 
 | Rule | Current value | Effect on the automation |

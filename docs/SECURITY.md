@@ -2,7 +2,7 @@
 
 This page lists the security controls that exist in the repository, what each one protects, and where the boundaries are weak. Network exposure is in [Networking](NETWORKING.md), secrets handling is in [Secrets](SECRETS.md), and the checks that enforce these rules are in [Testing and CI](TESTING-AND-CI.md). Open findings are ranked in [Known gaps](KNOWN-GAPS.md).
 
-Everything here comes from the repository at `main` (`abb49ec`). Pending pull requests are listed in [Pending changes](PENDING-CHANGES.md).
+This page describes the code on `main`. It cannot confirm what is running on a host.
 
 ## Contents
 
@@ -186,7 +186,7 @@ Full list with triggers and limits: [Testing and CI](TESTING-AND-CI.md).
 | Finding | Severity | Detail |
 |---|---|---|
 | GitHub write access equals root on the fleet | High | [KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root) |
-| Loki is unauthenticated, plaintext and open to the LAN /24 | High | [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext) |
+| Loki is plaintext and has no real authentication; only fleet hosts can reach it | Medium | [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext) |
 | SSH source restriction (resolved: 22/tcp only from the home LAN and Tailscale) | Low | [KG-22](KNOWN-GAPS.md#kg-22-ssh-reachable-from-any-source) |
 | Homepage is behind Kanidm forward auth (resolved) | Medium | [KG-24](KNOWN-GAPS.md#kg-24-public-homepage-without-authentication) |
 | Mutable `:latest` container images | Medium | [KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags) |

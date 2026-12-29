@@ -29,15 +29,15 @@ Every host pulls `main` at 04:00 (`modules/features/automatic-updates.nix`). CI 
 
 ## Critical units
 
-The default is derived from what the host runs: `sshd`, `tailscaled`, PostgreSQL, Forgejo, Synapse, Prometheus, nginx, Grafana, Loki, Vaultwarden, Jellyfin, and `upsmon`/`upsd`. For r820 that is `sshd`, `postgresql`, `forgejo`, `upsmon`, `upsd`. A host that sets `criticalUnits` replaces the derived list, so it repeats what it keeps:
+The default is derived from what the host runs: `sshd`, `tailscaled`, PostgreSQL, Forgejo, Kanidm, Synapse, Prometheus, nginx, Grafana, Loki, Vaultwarden, Jellyfin, and `upsmon`/`upsd`. For r820 that is `sshd`, `postgresql`, `forgejo`, `kanidm`, `upsmon`, `upsd`. A host that sets `criticalUnits` replaces the derived list, so it repeats what it keeps:
 
 | Host | Critical units | Why |
 |---|---|---|
-| r820 | `sshd`, `postgresql`, `forgejo`, `upsmon`, `upsd` (derived) | Access, the Matrix and PeerTube databases, the git mirror, the UPS primary |
-| r730 | `sshd`, `upsmon`, `qwen-inference`, `gpu-fan-control` | Access, the UPS shutdown, the inference server, and the fan control that keeps the P40s cool. `inkling-inference` is disabled |
+| r820 | `sshd`, `postgresql`, `forgejo`, `kanidm`, `upsmon`, `upsd` (derived) | Access, the Matrix and PeerTube databases, the git mirror, sign-in, the UPS primary |
+| r730 | `sshd`, `upsmon`, `nemochonk-inference`, `gpu-fan-control` | Access, the UPS shutdown, the inference server, and the fan control that keeps the P40s cool. `qwen-inference` and `inkling-inference` are disabled |
 | r730xd | `sshd`, `upsmon`, `matrix-synapse`, `prometheus`, `nginx`, `grafana`, `loki`, `vaultwarden`, `jellyfin`, `alertmanager`, `ntfy-alert-relay`, `peertube`, `redis-peertube`, `podman-livekit`, `podman-lk-jwt-service` | Access, the UPS shutdown, Matrix and its calls, monitoring and alert delivery, logs, passwords, PeerTube, media playback. Left out: `minecraft-server-fabric` (crash-loops, never initialised) and the media stack (servarr, downloaders, radio, urbit, homepage), whose failure does not mean the upgrade broke the host |
 
-All three use the default 180 s settle and 600 s timeout. On r730 a model load keeps `qwen-inference` active (it is `Type = simple`, active as soon as the process starts), so it needs no extra time. If a unit is slow to come up after a switch, raise `settleSeconds` or `timeoutSeconds` on that host.
+All three use the default 180 s settle and 600 s timeout. On r730 a model load keeps `nemochonk-inference` active (it is `Type = simple`, active as soon as the process starts), so it needs no extra time. If a unit is slow to come up after a switch, raise `settleSeconds` or `timeoutSeconds` on that host.
 
 Example of a host list:
 
@@ -45,7 +45,7 @@ Example of a host list:
 modules.features.upgrade-rollback.criticalUnits = [
   "sshd.service"
   "upsmon.service"
-  "qwen-inference.service"
+  "nemochonk-inference.service"
 ];
 ```
 

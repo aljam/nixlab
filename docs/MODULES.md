@@ -2,7 +2,7 @@
 
 Reference for the custom NixOS modules under `modules/`. It covers where each module lives, how it is enabled, its options, and security-relevant behaviour. Host composition is in [Hosts](HOSTS.md); how modules are wired into the flake is in [Flake architecture](FLAKE.md).
 
-This page documents `main` at commit `abb49ec`, based on static reading. Changes proposed by open pull requests are marked and collected in [Pending changes](PENDING-CHANGES.md).
+This page describes the code on `main`. It cannot confirm what is running on a host.
 
 - [Module types](#module-types)
 - [Enablement patterns](#enablement-patterns)
@@ -90,8 +90,9 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 | `zfs-base.nix` | Option-gated | ZFS scrub and root-import defaults | r730, r730xd |
 | `nvidia-headless.nix` | Option-gated | Proprietary `legacy_580` driver, no X, persistence daemon, `nouveau` blacklisted | r730, r730xd |
 | `gpu-fan-control.nix` | Option-gated | GPU-temperature-driven IPMI fan control | r730 ([conflict](hosts/r730.md#hardware-control)) |
-| `inkling-inference.nix` | Option-gated | llama.cpp server for Inkling, built on `llama-inference.nix` | r730, disabled (kept for rollback) ([details](hosts/r730.md#inkling-inference)) |
-| `qwen-inference.nix` | Option-gated | llama.cpp server for Qwen4 on port 8003, built on `llama-inference.nix` | r730, enabled |
+| `inkling-inference.nix` | Option-gated | llama.cpp server for Inkling, built on `llama-inference.nix` | r730, disabled (kept for rollback) ([details](hosts/r730.md#inference)) |
+| `qwen-inference.nix` | Option-gated | llama.cpp server for Qwen4 on port 8003, built on `llama-inference.nix` | r730, disabled (kept for rollback) |
+| `nemochonk-inference.nix` | Option-gated | llama.cpp server for NemoChonk on port 8004, built on `llama-inference.nix` | r730, enabled |
 | `llama-inference.nix` | Helper | Shared llama.cpp service module imported by the Qwen4, Inkling, and NemoChonk modules; not imported by a host directly | r730 (through those modules) |
 | `p40-llama-cpp.nix` | Helper | Shared P40 CUDA 12.9 `llama-cpp` package override used by Inkling and NemoChonk | r730 (through those modules) |
 | `postgres.nix` | Option-gated | PostgreSQL with TLS and generated `pg_hba` | r820 ([details](hosts/r820.md#postgresql)) |
@@ -107,7 +108,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 |---|---|
 | `servarr.nix` | Sonarr, Radarr, Prowlarr, Lidarr, Bazarr, Seerr, Jellyfin, qBittorrent, Shoko; imports `media-storage.nix` |
 | `autobrr.nix` | Option-gated Autobrr bound to loopback (asserted not `0.0.0.0`) |
-| `recyclarr.nix` | Imported by `media-node` but disabled: nothing sets `modules.features.recyclarr.enable`. The module body only declares the `radarr_api_key` secret and lists `recyclarr` in `roles.security.systemdHardenedServices`. It defines no service, timer or configuration file, so enabling it would add a hardened but empty unit stub and still not run Recyclarr ([KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete)) |
+| `recyclarr.nix` | Enabled by `media-node`. Scheduled job that syncs TRaSH Guides quality profiles into Radarr and Sonarr. Reads `radarr_api_key` and `sonarr_api_key`; no web interface |
 | `homepage.nix` | Homepage dashboard |
 | `vaultwarden.nix` | Vaultwarden on `servicesBindAddress`, port 8222 |
 | `ups.nix` | NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd are secondaries that shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
@@ -338,7 +339,6 @@ These are observations only. No change is proposed here.
 | Resolved: `common.nix` no longer allow-lists undeclared Icecast root secrets | `roles.security.sopsAllowedRootSecrets` |
 | Two IPMI fan controllers on r730 | [r730](hosts/r730.md#hardware-control) |
 | Imported-means-enabled modules cannot be turned off per host without editing the role | See [Enablement patterns](#enablement-patterns) |
-| `recyclarr.nix` is imported and never enabled, and its body is incomplete | [KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete) |
 | The `systemdHardenedServices` assertion checks `config.systemd.services`, which the same module populates from the list, so it can never fail. A misspelled unit name creates an empty hardened unit stub instead of an error | `modules/features/systemd-hardening.nix`. Open question: confirm with a deliberate typo in a scratch evaluation |
 | `docs/runbooks/README.md` is a placeholder | [KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks) |
 

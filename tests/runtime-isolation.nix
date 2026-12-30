@@ -152,6 +152,7 @@ let
           };
 
           config = {
+            modules.features.systemd-hardening.enable = true;
             networking.servicesBindAddress = monitoringIps.monitor;
             networking.firewall.enable = true;
             networking.nftables.enable = true;
@@ -188,6 +189,7 @@ let
           ];
 
           modules.features.node-exporter.enable = true;
+          modules.features.systemd-hardening.enable = true;
 
           networking.firewall.enable = true;
           networking.nftables.enable = true;

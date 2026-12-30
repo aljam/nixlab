@@ -13,6 +13,7 @@
       services.tailscale.enable = true;
       modules.features.tailscale-health.enable = true;
       modules.features.node-exporter.enable = true;
+      modules.features.systemd-hardening.enable = true;
     };
 
   testScript = ''

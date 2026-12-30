@@ -30,99 +30,103 @@ let
   sshAllowedSource = lib.concatStringsSep "," sshAllowedSources;
 in
 {
-  services.openssh = {
-    enable = true;
-    # Opened below for sshAllowedSource only.
-    openFirewall = false;
-    settings = {
-      PasswordAuthentication = false;
-      PermitEmptyPasswords = false;
-      PermitRootLogin = "no";
-      KbdInteractiveAuthentication = false;
-      AllowGroups = [ "wheel" ] ++ lib.optional config.roles.security.deployUser.enable "deploy";
-      X11Forwarding = false;
-      AllowTcpForwarding = false;
-      AllowAgentForwarding = false;
-      AllowStreamLocalForwarding = false;
-      # Logs the fingerprint of the key used for each login.
-      LogLevel = "VERBOSE";
-      MaxAuthTries = 3;
-      LoginGraceTime = 20;
-      MaxSessions = 10;
-      MaxStartups = "10:30:60";
-      ClientAliveInterval = 300;
-      ClientAliveCountMax = 2;
+  options.modules.features.ssh.enable = lib.mkEnableOption "SSH access and brute-force protection";
 
-      # These must be set here and not in extraConfig. NixOS writes
-      # `settings` (which has its own defaults for all three) before
-      # extraConfig, and sshd keeps the first value it reads for a keyword.
-      #
-      # Curve25519 key exchange, alone or as a post-quantum hybrid.
-      KexAlgorithms = [
-        "mlkem768x25519-sha256"
-        "sntrup761x25519-sha512"
-        "sntrup761x25519-sha512@openssh.com"
-        "curve25519-sha256"
-        "curve25519-sha256@libssh.org"
-      ];
-      # AEAD ciphers only.
-      Ciphers = [
-        "chacha20-poly1305@openssh.com"
-        "aes256-gcm@openssh.com"
-        "aes128-gcm@openssh.com"
-      ];
-      # Encrypt-then-MAC with SHA-2 only.
-      Macs = [
-        "hmac-sha2-512-etm@openssh.com"
-        "hmac-sha2-256-etm@openssh.com"
-      ];
-    };
-  };
-
-  services.fail2ban = {
-    enable = true;
-    jails.sshd = {
-      enabled = true;
+  config = lib.mkIf config.modules.features.ssh.enable {
+    services.openssh = {
+      enable = true;
+      # Opened below for sshAllowedSource only.
+      openFirewall = false;
       settings = {
-        filter = "sshd";
-        port = "ssh";
-        logpath = "%(sshd_log)s";
+        PasswordAuthentication = false;
+        PermitEmptyPasswords = false;
+        PermitRootLogin = "no";
+        KbdInteractiveAuthentication = false;
+        AllowGroups = [ "wheel" ] ++ lib.optional config.roles.security.deployUser.enable "deploy";
+        X11Forwarding = false;
+        AllowTcpForwarding = false;
+        AllowAgentForwarding = false;
+        AllowStreamLocalForwarding = false;
+        # Logs the fingerprint of the key used for each login.
+        LogLevel = "VERBOSE";
+        MaxAuthTries = 3;
+        LoginGraceTime = 20;
+        MaxSessions = 10;
+        MaxStartups = "10:30:60";
+        ClientAliveInterval = 300;
+        ClientAliveCountMax = 2;
 
-        # SSH password authentication is disabled, so these limits primarily
-        # constrain repeated key probing, connection abuse, and noisy
-        # authentication attempts rather than password brute force.
-        maxretry = 5;
-        findtime = "10m";
-        bantime = "1h";
+        # These must be set here and not in extraConfig. NixOS writes
+        # `settings` (which has its own defaults for all three) before
+        # extraConfig, and sshd keeps the first value it reads for a keyword.
+        #
+        # Curve25519 key exchange, alone or as a post-quantum hybrid.
+        KexAlgorithms = [
+          "mlkem768x25519-sha256"
+          "sntrup761x25519-sha512"
+          "sntrup761x25519-sha512@openssh.com"
+          "curve25519-sha256"
+          "curve25519-sha256@libssh.org"
+        ];
+        # AEAD ciphers only.
+        Ciphers = [
+          "chacha20-poly1305@openssh.com"
+          "aes256-gcm@openssh.com"
+          "aes128-gcm@openssh.com"
+        ];
+        # Encrypt-then-MAC with SHA-2 only.
+        Macs = [
+          "hmac-sha2-512-etm@openssh.com"
+          "hmac-sha2-256-etm@openssh.com"
+        ];
       };
     };
+
+    services.fail2ban = {
+      enable = true;
+      jails.sshd = {
+        enabled = true;
+        settings = {
+          filter = "sshd";
+          port = "ssh";
+          logpath = "%(sshd_log)s";
+
+          # SSH password authentication is disabled, so these limits primarily
+          # constrain repeated key probing, connection abuse, and noisy
+          # authentication attempts rather than password brute force.
+          maxretry = 5;
+          findtime = "10m";
+          bantime = "1h";
+        };
+      };
+    };
+
+    # Servers use nftables. Desktops use iptables, which ignores
+    # extraInputRules, so they get the same rule through extraCommands.
+    networking.firewall.extraInputRules = lib.mkIf (config.networking.firewall.backend == "nftables") ''
+      ip saddr { ${sshAllowedSource} } tcp dport 22 accept comment "SSH from home LAN and Tailscale"
+    '';
+    networking.firewall.extraCommands = lib.mkIf (config.networking.firewall.backend == "iptables") ''
+      ${lib.concatMapStringsSep "\n" (
+        s: "iptables -A nixos-fw -p tcp -s ${s} --dport 22 -j nixos-fw-accept"
+      ) sshAllowedSources}
+    '';
+
+    users.mutableUsers = false;
+
+    assertions = [
+      {
+        assertion = config.services.openssh.settings.PasswordAuthentication == false;
+        message = "SSH password authentication must remain disabled.";
+      }
+      {
+        assertion = config.services.openssh.settings.PermitRootLogin == "no";
+        message = "Direct SSH root login must remain disabled.";
+      }
+      {
+        assertion = config.services.openssh.settings.KbdInteractiveAuthentication == false;
+        message = "SSH interactive authentication must remain disabled.";
+      }
+    ];
   };
-
-  # Servers use nftables. Desktops use iptables, which ignores
-  # extraInputRules, so they get the same rule through extraCommands.
-  networking.firewall.extraInputRules = lib.mkIf (config.networking.firewall.backend == "nftables") ''
-    ip saddr { ${sshAllowedSource} } tcp dport 22 accept comment "SSH from home LAN and Tailscale"
-  '';
-  networking.firewall.extraCommands = lib.mkIf (config.networking.firewall.backend == "iptables") ''
-    ${lib.concatMapStringsSep "\n" (
-      s: "iptables -A nixos-fw -p tcp -s ${s} --dport 22 -j nixos-fw-accept"
-    ) sshAllowedSources}
-  '';
-
-  users.mutableUsers = false;
-
-  assertions = [
-    {
-      assertion = config.services.openssh.settings.PasswordAuthentication == false;
-      message = "SSH password authentication must remain disabled.";
-    }
-    {
-      assertion = config.services.openssh.settings.PermitRootLogin == "no";
-      message = "Direct SSH root login must remain disabled.";
-    }
-    {
-      assertion = config.services.openssh.settings.KbdInteractiveAuthentication == false;
-      message = "SSH interactive authentication must remain disabled.";
-    }
-  ];
 }

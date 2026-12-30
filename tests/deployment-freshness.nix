@@ -11,6 +11,7 @@
       ];
 
       modules.features.node-exporter.enable = true;
+      modules.features.systemd-hardening.enable = true;
 
       modules.features.drift-monitoring = {
         enable = true;

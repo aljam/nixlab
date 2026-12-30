@@ -19,6 +19,7 @@
             age = "14 days";
           };
         };
+        modules.features.systemd-hardening.enable = true;
       };
 
     disabled =
@@ -28,6 +29,7 @@
           ../modules/features/nix-gc
           ../modules/features/systemd-hardening.nix
         ];
+        modules.features.systemd-hardening.enable = true;
       };
   };
 

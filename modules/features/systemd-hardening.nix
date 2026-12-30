@@ -15,6 +15,9 @@
 #   intended secrets, and does not require broad filesystem or network access.
 { lib, config, ... }:
 {
+  options.modules.features.systemd-hardening.enable =
+    lib.mkEnableOption "the conservative systemd sandbox baseline";
+
   options.roles.security.systemdHardenedServices = lib.mkOption {
     type = lib.types.listOf lib.types.str;
     default = [ ];
@@ -25,7 +28,7 @@
     '';
   };
 
-  config = {
+  config = lib.mkIf config.modules.features.systemd-hardening.enable {
     assertions = [
       {
         assertion = lib.all (
@@ -71,5 +74,6 @@
         }
       ) config.roles.security.systemdHardenedServices
     );
+    };
   };
 }

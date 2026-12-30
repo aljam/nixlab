@@ -1,5 +1,6 @@
 # Binary caches trusted by every host.
 {
+  config,
   lib,
   ...
 }:
@@ -29,23 +30,27 @@ let
   insecureUrls = lib.filter (url: !lib.hasPrefix "https://" url) cacheUrls;
 in
 {
-  assertions = [
-    {
-      assertion = duplicateUrls == [ ];
-      message = "Nix substituter URLs must be unique. Duplicates: ${lib.concatStringsSep ", " duplicateUrls}";
-    }
-    {
-      assertion = duplicateKeys == [ ];
-      message = "Nix trusted public keys must be unique. Duplicates: ${lib.concatStringsSep ", " duplicateKeys}";
-    }
-    {
-      assertion = insecureUrls == [ ];
-      message = "Nix substituters must use HTTPS. Insecure URLs: ${lib.concatStringsSep ", " insecureUrls}";
-    }
-  ];
+  options.modules.features.nix-cache.enable = lib.mkEnableOption "the trusted binary cache list";
 
-  nix.settings = {
-    substituters = cacheUrls;
-    trusted-public-keys = cacheKeys;
+  config = lib.mkIf config.modules.features.nix-cache.enable {
+    assertions = [
+      {
+        assertion = duplicateUrls == [ ];
+        message = "Nix substituter URLs must be unique. Duplicates: ${lib.concatStringsSep ", " duplicateUrls}";
+      }
+      {
+        assertion = duplicateKeys == [ ];
+        message = "Nix trusted public keys must be unique. Duplicates: ${lib.concatStringsSep ", " duplicateKeys}";
+      }
+      {
+        assertion = insecureUrls == [ ];
+        message = "Nix substituters must use HTTPS. Insecure URLs: ${lib.concatStringsSep ", " insecureUrls}";
+      }
+    ];
+
+    nix.settings = {
+      substituters = cacheUrls;
+      trusted-public-keys = cacheKeys;
+    };
   };
 }

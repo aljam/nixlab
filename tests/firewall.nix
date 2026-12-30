@@ -48,6 +48,7 @@ in
 
         modules.features.reverse-proxy-backends.enable = true;
         modules.features.node-exporter.enable = true;
+        modules.features.systemd-hardening.enable = true;
 
         networking.firewall.enable = true;
         networking.nftables.enable = true;

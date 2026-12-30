@@ -57,6 +57,8 @@ jobs:
         run: |
           path="$(nix build \
             --no-link \
+            --max-jobs 1 \
+            --cores 0 \
             --print-out-paths \
             --print-build-logs \
             ".#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel")"

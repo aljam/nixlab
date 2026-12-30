@@ -222,10 +222,13 @@ jobs:
 
       - name: Build host
         id: build
+        # One package at a time: OpenCode's build has a fixed 10-minute step
+        # that times out when LibreOffice compiles beside it.
         run: |
           path="$(nix build \
             --no-link \
-            --cores 2 \
+            --max-jobs 1 \
+            --cores 0 \
             --print-out-paths \
             --print-build-logs \
             ".#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel")"

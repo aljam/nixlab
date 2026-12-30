@@ -25,3 +25,15 @@ runs:
         authToken: ${{ inputs.cachix-auth-token }}
         extraPullNames: nix-community,nix-gaming,hyprland
         useDaemon: false
+
+    # Prebuilt CachyOS kernel. Keep the URL and key equal to
+    # modules/features/nix-cache.nix. This runs after cachix-action because
+    # `cachix use` writes a `substituters` line that replaces earlier ones.
+    - name: Add the CachyOS kernel cache
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.config/nix"
+        cat >> "$HOME/.config/nix/nix.conf" <<'EOF'
+        extra-substituters = https://cache.lantian.pub/lantian
+        extra-trusted-public-keys = lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=
+        EOF

@@ -8,7 +8,7 @@
 # repositories, external integrations, and public access.
 { pkgs }:
 
-pkgs.testers.nixosTest {
+(import ./lib/restore-drill.nix { inherit pkgs; }) {
   name = "loki-restore-drill";
 
   nodes.loki = { lib, ... }: {

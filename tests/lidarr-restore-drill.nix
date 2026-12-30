@@ -9,7 +9,7 @@
 # Restic repositories, external indexers, download clients, and public access.
 { pkgs }:
 
-pkgs.testers.nixosTest {
+(import ./lib/restore-drill.nix { inherit pkgs; }) {
   name = "lidarr-restore-drill";
 
   nodes.lidarr = { lib, ... }: {

@@ -5,6 +5,7 @@
   lib,
   pkgs,
   hostname,
+  inputs,
   ...
 }:
 
@@ -15,6 +16,7 @@
     ../features/log-agent.nix
     ../features/networking-options.nix
     ../features/nix-cache.nix
+    ../features/nix-gc
     ../features/sops.nix
     ../features/ssh.nix
     ../features/security-policy.nix
@@ -23,6 +25,10 @@
     ../features/automatic-updates.nix
     ../features/upgrade-rollback.nix
     ../features/reliability.nix
+    ../features/deploy-user.nix
+
+    inputs.sops-nix.nixosModules.sops
+    inputs.home-manager.nixosModules.home-manager
   ];
 
   options.networking.servicesBindAddress = lib.mkOption {
@@ -46,6 +52,26 @@
     networking.domain = config.networking.myDomain;
 
     nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+
+    home-manager = {
+      useGlobalPkgs = true;
+      useUserPackages = true;
+      backupFileExtension = "hm-backup";
+      users.aljam = import ../../users/aljam/home.nix;
+      extraSpecialArgs = { inherit inputs hostname; };
+    };
+
+    roles.security.deployUser.enable = true;
+
+    # Desktops keep more: see desktop-node.nix.
+    modules.features.nix-gc = {
+      enable = true;
+      schedule = "Sun 03:00";
+      retention = {
+        generations = lib.mkDefault 4;
+        age = lib.mkDefault "14 days";
+      };
+    };
 
     roles.security.sopsAllowedRootSecrets = [
       "nas-credentials"

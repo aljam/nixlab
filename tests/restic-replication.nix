@@ -45,6 +45,6 @@ let
   ]
   ++ destinationChecks;
 in
-pkgs.runCommand "restic-replication-config-check" { } ''
+builtins.deepSeq checks pkgs.runCommand "restic-replication-config-check" { } ''
   touch $out
 ''

@@ -24,7 +24,7 @@ All five also upgrade themselves every night.
 
 ## Shared stack on every host
 
-Set in `modules/roles/common.nix` and `commonModules` in `flake.nix`.
+Set in `modules/roles/common.nix`.
 
 | Area | Behaviour |
 |---|---|
@@ -56,7 +56,7 @@ Set in `modules/roles/server-core.nix`.
 
 ## Shared stack on every desktop
 
-Set in `modules/roles/desktop-node.nix` and `desktopModules` in `flake.nix`.
+Set in `modules/roles/desktop-node.nix`.
 
 | Area | Behaviour |
 |---|---|

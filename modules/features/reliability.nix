@@ -54,7 +54,8 @@ let
   # are the preferred victims: losing a model server is recoverable, losing
   # the host is not.
   preferredVictims =
-    lib.optional (features.qwenInference.enable or false) "qwen-inference"
+    lib.optional (features.nemochonkInference.enable or false) "nemochonk-inference"
+    ++ lib.optional (features.qwenInference.enable or false) "qwen-inference"
     ++ lib.optional (features.inklingInference.enable or false) "inkling-inference";
 in
 {

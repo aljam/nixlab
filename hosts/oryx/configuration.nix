@@ -1,11 +1,13 @@
 {
   lib,
   pkgs,
+  inputs,
   ...
 }:
 
 {
   imports = [
+    inputs.nixos-hardware.nixosModules.system76
     ./hardware-configuration.nix
     ./gaming.nix
     ../../modules/roles/desktop-node.nix

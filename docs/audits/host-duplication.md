@@ -17,8 +17,8 @@ whether it should be extracted into a shared feature or role module.
 | Area | Hosts | Current assessment | Proposed action |
 |---|---|---|---|
 | Log shipping | Previously duplicated | Addressed by PR #389 | No further action unless new duplication appears |
-| Common deployment settings | All hosts | Already centralized through `commonModules` | Verify no host overrides duplicate the shared settings |
-| Desktop module set | `navi`, `oryx` | Shared through `desktopModules` | Verify no duplicated desktop-only settings remain |
+| Common deployment settings | All hosts | Already centralized in `modules/roles/common.nix` | Verify no host overrides duplicate the shared settings |
+| Desktop module set | `navi`, `oryx` | Shared through `modules/roles/desktop-node.nix` | Verify no duplicated desktop-only settings remain |
 | Disko configuration | `r730`, `r730xd` | Host-specific storage layout | Keep host-specific |
 | Mail server configuration | `r820` | Single-host service | Keep host-specific |
 | Monitoring exporters | Server hosts | May contain repeated exporter settings | Inventory and extract only identical settings |

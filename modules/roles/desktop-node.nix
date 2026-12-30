@@ -8,6 +8,12 @@
 
 {
   imports = [
+    inputs.nix-flatpak.nixosModules.nix-flatpak
+    inputs.nur.modules.nixos.default
+    inputs.naitre.nixosModules.naitre
+    inputs.dms.nixosModules.dank-material-shell
+    inputs.dms-plugin-registry.nixosModules.default
+
     ../../modules/features/audio.nix
     ../../modules/features/bluetooth.nix
     ../../modules/features/graphics.nix
@@ -41,6 +47,34 @@
     ../../modules/features/secure-boot.nix
     ../../modules/features/syncthing.nix
   ];
+
+  nixpkgs.overlays = [
+    inputs.nix-cachyos-kernel.overlays.default
+    inputs.artcraft.overlays.default
+  ];
+
+  home-manager.sharedModules = [
+    inputs.plasma-manager.homeModules.plasma-manager
+    inputs.naitre.hmModules.naitre
+    inputs.dms.homeModules.dank-material-shell
+    inputs.dms-plugin-registry.homeModules.default
+  ];
+  home-manager.users.aljam.programs.plasma.enable = true;
+
+  programs.naitre.enable = true;
+
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+    package = pkgs.appimage-run.override {
+      extraPkgs = pkgs: [ pkgs.libxcrypt-legacy ];
+    };
+  };
+
+  modules.features.nix-gc.retention = {
+    generations = 8;
+    age = "30 days";
+  };
 
   boot.kernelPackages = pkgs.cachyosKernels."linuxPackages-cachyos-latest";
 

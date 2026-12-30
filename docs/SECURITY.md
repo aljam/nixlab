@@ -53,7 +53,7 @@ Notes:
 
 ## Deployment access
 
-The `deploy` user (`modules/features/deploy-user.nix`) exists on every host, desktops included, because `commonModules` in `flake.nix` sets `roles.security.deployUser.enable = true`. Only `r820`, `r730` and `r730xd` are in the `deployHosts` list that `nix run .#deploy` targets by default.
+The `deploy` user (`modules/features/deploy-user.nix`) exists on every host, desktops included, because `modules/roles/common.nix` sets `roles.security.deployUser.enable = true`. Only `r820`, `r730` and `r730xd` are in the `deployHosts` list that `nix run .#deploy` targets by default.
 
 | Layer | Enforcement |
 |---|---|

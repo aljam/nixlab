@@ -71,7 +71,7 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 | `audit-logging.nix` | Imported means enabled | Kernel audit and `auditd`; persistent journal with `SystemMaxUse=2G`, `KeepFree=1G`, `MaxRetentionSec=30day` | |
 | `automatic-updates.nix` | Imported means enabled | `system.autoUpgrade` from `github:Aljam/nixlab/main` at 04:00 with 30 minutes random delay, no reboot | Assertions forbid disabling it and enabling reboots. See [Updates](UPDATES.md) |
 | `nix-cache.nix` | Imported means enabled | Five trusted substituters and keys (cache.nixos.org, aljam, nix-community, nix-gaming, hyprland) with assertions for duplicates and non-HTTPS URLs | [Cachix and builds](../CACHIX.md) |
-| `deploy-user.nix` | Added in `flake.nix` | Dedicated `deploy` user and the forced-command `deploy-rebuild` path | Options under `roles.security.deployUser`; see [Deployment](DEPLOYMENT.md) |
+| `deploy-user.nix` | Imported by `common` | Dedicated `deploy` user and the forced-command `deploy-rebuild` path | Options under `roles.security.deployUser`; see [Deployment](DEPLOYMENT.md) |
 | `networking-options.nix` | Imported means enabled | Fleet address model, domains, ports (see [helpers](#shared-arguments-and-helpers)) | |
 | `log-agent.nix` | Option-gated (`services.nixlab.logShipping`) | Grafana Alloy ships the systemd journal to Loki | Default URL is loopback. The common role enables it with `mkDefault` and points it at the monitoring server |
 | `pfsense-root-ca.nix` | Imported by `matrix-synapse.nix` | Declares secret `pfsense-root-ca-matrix` (owner `matrix-synapse`) from `secrets/matrix.yaml` | Matrix Synapse uses the CA to verify PostgreSQL TLS |
@@ -150,7 +150,7 @@ Imported by `roles/desktop-node.nix` unless noted.
 | `loki.nix` | r730xd (`services.nixlab.loki`) | Loki log aggregation |
 | `drift-monitoring.nix` | r730xd | Revision, critical-unit, listening-socket and nftables drift metrics |
 | `disk-health.nix` | r730, r730xd, r820 (via `server-core`) | SMART and ZFS metrics for node-exporter; owns `smartd` on servers |
-| `nix-gc/` | Added in `flake.nix` | Scheduled Nix GC with metrics |
+| `nix-gc/` | Imported by `common` | Scheduled Nix GC with metrics |
 | `host-baseline.nix` | Option-gated, enabled by `server-core` | Local audit metrics: failed units, journal size, root filesystem use, audit-log freshness, SSH hardening, privileged and identity audit events, written as a `.prom` file by a root oneshot every 15 minutes. Repaired by merged [#927](https://github.com/aljam/nixlab/pull/927), enabled on servers by merged [#928](https://github.com/aljam/nixlab/pull/928), threshold aligned by merged [#939](https://github.com/aljam/nixlab/pull/939), tested by the `host-baseline` check added by merged [#940](https://github.com/aljam/nixlab/pull/940) |
 | `alert-test.nix` | Test-only | The `nixlab-alert-test` command used only by `tests/alert-delivery.nix`; no host installs it |
 | `restic-replication.nix` | Orphan | No host or role imports it. Merged [#935](https://github.com/aljam/nixlab/pull/935) removed `pgadmin`. `restic-replication` is kept, repaired by merged [#929](https://github.com/aljam/nixlab/pull/929) and still disabled. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936) and [#933](https://github.com/aljam/nixlab/pull/933) removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring`, `reboot-required`, `mail-node` and `ai-node` |
@@ -193,8 +193,8 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 
 | Option | Meaning |
 |---|---|
-| `enable` | Controlled GC. Fleet policy in `flake.nix`: keep 4 generations and 14 days; desktops 8 and 30 days |
-| `schedule` | Systemd calendar (Sunday 03:00 as set in `flake.nix`) |
+| `enable` | Controlled GC. Fleet policy in `modules/roles/common.nix`: keep 4 generations and 14 days; desktops 8 and 30 days (`desktop-node.nix`) |
+| `schedule` | Systemd calendar (Sunday 03:00 as set in `modules/roles/common.nix`) |
 | `retention.generations`, `retention.age` | Retention policy |
 
 ### Observability option summary

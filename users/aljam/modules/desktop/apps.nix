@@ -2,9 +2,16 @@
   config,
   lib,
   pkgs,
-  stablePackages,
+  inputs,
   ...
 }:
+let
+  # Only Lutris comes from stable. It does not evaluate without allowUnfree.
+  stablePkgs = import inputs.nixpkgs-stable {
+    inherit (pkgs.stdenv.hostPlatform) system;
+    config.allowUnfree = true;
+  };
+in
 {
   # Betterbird looks in ~/.thunderbird, but the existing profile lives under
   # ~/.config/thunderbird. Keep one profile by linking the expected path.
@@ -56,7 +63,7 @@
     hunspell
     hunspellDicts.en_US
     hyphenDicts.en_US
-    stablePackages.lutris
+    stablePkgs.lutris
     heroic
     protonup-qt
     mangohud

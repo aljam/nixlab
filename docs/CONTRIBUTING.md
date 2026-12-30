@@ -61,7 +61,7 @@ nix build -L .#nixosConfigurations.<host>.config.system.build.toplevel
 nix flake check --show-trace
 ```
 
-Which hosts are affected: a change to `modules/roles/server-core.nix` affects `r820`, `r730` and `r730xd`; `modules/roles/desktop-node.nix` affects `navi` and `oryx`; `modules/roles/common.nix`, `users/` and anything in `commonModules` affect all five ([Hosts](HOSTS.md#shared-stack-on-every-server), [Flake architecture](FLAKE.md)). Build one affected server and one desktop at least; build all five for a change to common code.
+Which hosts are affected: a change to `modules/roles/server-core.nix` affects `r820`, `r730` and `r730xd`; `modules/roles/desktop-node.nix` affects `navi` and `oryx`; `modules/roles/common.nix` and `users/` affect all five ([Hosts](HOSTS.md#shared-stack-on-every-server), [Flake architecture](FLAKE.md)). Build one affected server and one desktop at least; build all five for a change to common code.
 
 Additional validation by change type:
 

@@ -5,7 +5,6 @@
 # checks—including host builds—gate every change before it is deployed.
 {
   config,
-  lib,
   ...
 }:
 

@@ -6,7 +6,6 @@
 # fleet-wide, retention-managed log store.
 {
   config,
-  lib,
   ...
 }:
 

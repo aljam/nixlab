@@ -2323,3 +2323,17 @@ Proven duplicates:
 `naitre.nix` currently has one `home.packages` list and one
 `services.swayidle` block. Leave NaitreHUD, HDR monitor settings, and
 DMS plugins unchanged.
+
+## huggingface-cli, nvidia-headless, and unused arguments (2026-12-30)
+
+`modules/features/huggingface-cli.nix` and
+`modules/features/nvidia-headless.nix` are already option-gated with
+`lib.mkIf`. `navi` and `r730` already set
+`modules.features.huggingfaceCli.enable = true`. `r730` and `r730xd`
+already set `modules.features.nvidia-headless.enable = true`. No host
+behavior change is required.
+
+Remove a module function argument only when the file never references
+that name after the header. Keep `...`. Leave generated
+`hardware-configuration.nix` files, Matrix, PeerTube, Vaultwarden, and
+the sticker picker unchanged.

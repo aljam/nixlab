@@ -1,0 +1,36 @@
+name: Nix setup
+description: Check out the repository, install Nix, and optionally configure Cachix.
+
+inputs:
+  fetch-depth:
+    description: Git fetch depth passed to actions/checkout.
+    required: false
+    default: "1"
+  github-access-token:
+    description: Token used by install-nix-action for GitHub API rate limits.
+    required: false
+    default: ""
+  cachix-auth-token:
+    description: Cachix auth token. Leave empty to skip cachix-action.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: ${{ inputs.fetch-depth }}
+        persist-credentials: false
+
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      with:
+        github_access_token: ${{ inputs.github-access-token }}
+
+    - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      if: inputs.cachix-auth-token != ''
+      with:
+        name: aljam
+        authToken: ${{ inputs.cachix-auth-token }}
+        extraPullNames: nix-community,nix-gaming,hyprland
+        useDaemon: false

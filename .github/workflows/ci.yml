@@ -46,6 +46,10 @@ jobs:
     timeout-minutes: 20
     continue-on-error: true
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: ./.github/actions/nix-setup
         with:
           github-access-token: ${{ secrets.GITHUB_TOKEN }}
@@ -73,6 +77,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: ./.github/actions/nix-setup
         with:
           github-access-token: ${{ secrets.GITHUB_TOKEN }}
@@ -105,9 +113,13 @@ jobs:
       hosts: ${{ steps.select.outputs.hosts }}
 
     steps:
-      - uses: ./.github/actions/nix-setup
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/nix-setup
+        with:
           github-access-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Select affected hosts
@@ -195,9 +207,13 @@ jobs:
       matrix:
         host: ${{ fromJSON(needs.select-hosts.outputs.hosts) }}
     steps:
-      - uses: ./.github/actions/nix-setup
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/nix-setup
+        with:
           github-access-token: ${{ secrets.GITHUB_TOKEN }}
           cachix-auth-token: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
 

@@ -131,3 +131,15 @@ The user approved eight follow-ups on the same draft PR:
    ranges and hardening defaults unchanged. Tests that import
    `systemd-hardening` directly must enable it.
 8. Archive older `docs/CODE_REVIEW.md` history.
+
+## CI failure on local nix-setup (2026-12-30)
+
+`format` and `nix-check` failed on `73c5fe3e` because GitHub Actions
+cannot load `./.github/actions/nix-setup` until the repository is
+checked out. The same local-action pattern already works for
+`free-disk-space`, which runs after `actions/checkout`.
+
+Fix: restore `actions/checkout` as the first step in each non-security
+job that uses `nix-setup`, and keep the composite action for Nix and
+optional Cachix only. Preserve the original fetch-depth and
+`persist-credentials: false` settings. Do not edit security workflows.

@@ -1,11 +1,7 @@
 name: Nix setup
-description: Check out the repository, install Nix, and optionally configure Cachix.
+description: Install Nix and optionally configure Cachix. Run actions/checkout first so this local action is available.
 
 inputs:
-  fetch-depth:
-    description: Git fetch depth passed to actions/checkout.
-    required: false
-    default: "1"
   github-access-token:
     description: Token used by install-nix-action for GitHub API rate limits.
     required: false
@@ -18,11 +14,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        fetch-depth: ${{ inputs.fetch-depth }}
-        persist-credentials: false
-
     - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       with:
         github_access_token: ${{ inputs.github-access-token }}

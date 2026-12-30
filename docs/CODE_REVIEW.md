@@ -154,6 +154,40 @@ The user approved these six items:
 Leave Matrix, PeerTube, Vaultwarden, the sticker picker, sops, SSH
 ranges, Cloudflare, and security CI/CD jobs unchanged.
 
+## LibreOffice from stable nixpkgs (2026-12-30)
+
+Scope: take the Qt LibreOffice package from the existing `nixpkgs-stable`
+input (`nixos-26.11`) instead of `nixos-unstable`. Keep `libreoffice-qt`.
+Do not update `flake.lock`, do not use Flatpak, and do not change CI
+workflows.
+
+### Findings
+
+- The only install of LibreOffice is `libreoffice-qt` in
+  `users/aljam/modules/desktop/apps.nix`. That list uses `with pkgs`, so
+  the package currently comes from the flake's unstable `nixpkgs`.
+- The same file already imports `inputs.nixpkgs-stable` as `stablePkgs`
+  for `stablePkgs.lutris`. Reuse that set. Do not add a second import.
+- `home-gui.nix` imports `apps.nix`. `modules/features/hyprland.nix`
+  imports `home-gui.nix` when Hyprland is enabled. `desktop-node` enables
+  Hyprland, and both `navi` and `oryx` import that role. The shared user
+  module is the one place to change; a per-host copy would duplicate it.
+- No other Nix module, Flatpak list, or host package list installs
+  LibreOffice. Archive notes mention the same `apps.nix` entry.
+- `docs/FLAKE.md` currently describes `nixpkgs-stable` as used for Lutris
+  only. Update that row so it stays accurate.
+- Security: no secrets, services, firewall ports, or listen addresses
+  change. `stablePkgs` already sets `allowUnfree` for Lutris; LibreOffice
+  does not need that flag.
+- KISS/DRY: one attribute change plus the existing `stablePkgs` binding.
+  No new module.
+
+### Plan
+
+Write `stablePkgs.libreoffice-qt` in `apps.nix`, update the `stablePkgs`
+comment and the `nixpkgs-stable` row in `docs/FLAKE.md`. Leave hunspell
+and the other desktop packages on unstable. Run only `nix fmt -- --ci`.
+
 ## CI failure on local nix-setup (2026-12-30)
 
 `format` and `nix-check` failed on `73c5fe3e` because GitHub Actions

@@ -6,7 +6,8 @@
   ...
 }:
 let
-  # Only Lutris comes from stable. It does not evaluate without allowUnfree.
+  # Lutris and LibreOffice-qt come from stable. Lutris does not evaluate
+  # without allowUnfree.
   stablePkgs = import inputs.nixpkgs-stable {
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
@@ -57,7 +58,7 @@ in
     inkscape
     super-slicer
     davinci-resolve
-    libreoffice-qt
+    stablePkgs.libreoffice-qt
     texliveFull
     qalculate-gtk
     hunspell

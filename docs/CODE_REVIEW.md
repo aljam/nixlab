@@ -2337,3 +2337,23 @@ Remove a module function argument only when the file never references
 that name after the header. Keep `...`. Leave generated
 `hardware-configuration.nix` files, Matrix, PeerTube, Vaultwarden, and
 the sticker picker unchanged.
+
+## Approved remaining KISS/DRY items (2026-12-30)
+
+The user approved eight follow-ups on the same draft PR:
+
+1. Share the WinSur theme fetch. The two pins are the same digest.
+   `winsur-dark.nix` already installs the WinSur-dark desktop theme, so
+   `plasma-translucency.nix` can drop its second fetch.
+2. Default Sanoid `useTemplate` and `recursive` in the module.
+3. Move remaining r730xd app enables into `media-node`. Only r730xd
+   imports that role. Leave Vaultwarden and PeerTube enables on the host.
+4. Derive non-security workflow host lists from the flake.
+5. Add a composite checkout/Nix/Cachix action for non-security jobs only.
+6. Share a restore-drill helper. Leave Matrix, PeerTube, and Vaultwarden
+   drills unchanged.
+7. Gate `ssh`, `boot`, `nix-cache`, `audit-logging`, `automatic-updates`,
+   and `systemd-hardening`, and enable them from `common`. Keep SSH
+   ranges and hardening defaults unchanged. Tests that import
+   `systemd-hardening` directly must enable it.
+8. Archive older `docs/CODE_REVIEW.md` history.

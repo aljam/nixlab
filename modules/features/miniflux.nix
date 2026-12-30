@@ -62,6 +62,8 @@ in
       };
     };
 
+    roles.security.systemdHardenedServices = [ "miniflux" ];
+
     systemd.services.miniflux.serviceConfig = {
       DynamicUser = lib.mkForce false;
       User = "miniflux";

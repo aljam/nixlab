@@ -23,6 +23,12 @@ This document records the intended public exposure for services reachable throug
 | `search.derezzed.info` | SearXNG | `proxy` | Public metasearch; limiter may answer curl with 429. | Keep public only while the limiter and loopback bind remain in place. |
 | `auth.derezzed.info` | Kanidm | `proxy` | Kanidm accounts. | Keep public only while admin accounts remain protected. |
 | `git.derezzed.info` | Forgejo | `proxy` | Kanidm SSO; sign-in required to view. | Keep public only while registration stays off. |
+| `qb.derezzed.info` | qBittorrent | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `miniflux.derezzed.info` | Miniflux | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `bookmarks.derezzed.info` | Linkding | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `status.derezzed.info` | Uptime Kuma | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `cleanuparr.derezzed.info` | Cleanuparr | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `urbit.derezzed.info` | Urbit | `proxy` | Own login. | Keep public only while the ship login remains required. |
 
 ## Rules
 

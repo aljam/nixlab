@@ -26,6 +26,11 @@ The Port column is the backend port on `r730xd` that the gateway forwards to (`n
 | `radio.derezzed.info` | Radio | 8000 | None | Administrative interface not public | N/A | N/A | None | 2026-11-01 |
 | `photos.derezzed.info` | Immich | 2283 (through nginx on 80) | Kanidm OIDC | Dedicated administrator account | Disabled | Kanidm MFA | Session / API keys | 2026-12-23 |
 | `search.derezzed.info` | SearXNG | 8099 (through nginx on 80) | None | Not public | N/A | N/A | None | 2026-12-23 |
+| `miniflux.derezzed.info` | Miniflux | 8085 (through the forward-auth nginx on 8090) | Kanidm forward auth | Public, authenticated | N/A | N/A | None | 2026-12-30 |
+| `bookmarks.derezzed.info` | Linkding | 9091 (through the forward-auth nginx on 8090) | Kanidm forward auth | Public, authenticated | N/A | N/A | None | 2026-12-30 |
+| `status.derezzed.info` | Uptime Kuma | 3001 (through the forward-auth nginx on 8090) | Kanidm forward auth | Public, authenticated | N/A | N/A | None | 2026-12-30 |
+| `cleanuparr.derezzed.info` | Cleanuparr | 11011 (through the forward-auth nginx on 8090) | Kanidm forward auth | Public, authenticated | N/A | N/A | None | 2026-12-30 |
+| `urbit.derezzed.info` | Urbit | 8181 | Own login | Own login | N/A | N/A | None | 2026-12-30 |
 
 ## Rules
 

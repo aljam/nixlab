@@ -4,15 +4,26 @@
   ...
 }:
 let
-  # Every fleet address that may ship logs. Desktops use Tailscale for `ip`
-  # and a separate LAN address for `lanIp`; include both so the firewall
-  # matches whichever source address the host uses.
+  # Log shippers and the proxy. Desktops use Tailscale for `ip` and a
+  # separate LAN address for `lanIp`. The proxy stays because desktop
+  # journals may arrive through it. The NAS does not ship logs.
+  lokiClientNames = [
+    "navi"
+    "oryx"
+    "r820"
+    "r730"
+    "r730xd"
+    "proxy"
+  ];
   lokiSources = lib.unique (
     lib.concatMap (
-      host:
+      name:
+      let
+        host = config.networking.fleet.${name};
+      in
       lib.optionals ((host.ip or null) != null) [ host.ip ]
       ++ lib.optionals ((host.lanIp or null) != null) [ host.lanIp ]
-    ) (lib.attrValues config.networking.fleet)
+    ) lokiClientNames
   );
 in
 {

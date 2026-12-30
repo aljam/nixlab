@@ -38,23 +38,50 @@ let
   publicEndpoints =
     (builtins.fromJSON (builtins.readFile ../../docs/public-endpoints.json)).endpoints;
 
+  endpointStatuses =
+    endpoint:
+    let
+      value = endpoint.expected_status;
+    in
+    if builtins.isList value then value else [ value ];
+
+  publicBlackboxModules = lib.listToAttrs (
+    map (endpoint: {
+      name = "http_${endpoint.name}";
+      value = {
+        prober = "http";
+        timeout = "10s";
+        http = {
+          preferred_ip_protocol = "ip4";
+          valid_status_codes = endpointStatuses endpoint;
+        };
+      };
+    }) publicEndpoints
+  );
+
+  publicBlackboxRelabelConfigs = [
+    {
+      source_labels = [ "blackbox_module" ];
+      target_label = "__param_module";
+    }
+  ]
+  ++ blackboxRelabelConfigs;
+
   publicBlackboxScrapeJobs = [
     {
       job_name = "blackbox-public";
       metrics_path = "/probe";
-      params = {
-        module = [ "http_2xx" ];
-      };
 
       static_configs = map (endpoint: {
         targets = [ endpoint.url ];
         labels = {
           instance = endpoint.name;
           endpoint = endpoint.name;
+          blackbox_module = "http_${endpoint.name}";
         };
       }) publicEndpoints;
 
-      relabel_configs = blackboxRelabelConfigs;
+      relabel_configs = publicBlackboxRelabelConfigs;
     }
 
     {
@@ -287,7 +314,8 @@ in
                   preferred_ip_protocol = "ip4";
                 };
               };
-            };
+            }
+            // publicBlackboxModules;
           }
         );
       };

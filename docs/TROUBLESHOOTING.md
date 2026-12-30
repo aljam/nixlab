@@ -197,7 +197,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://<backend-ip>:<port>/
 
 | Symptom | Likely causes | Check | Remediate |
 |---|---|---|---|
-| `PublicEndpointDown` alert | Backend down, pfSense/HAProxy issue, DNS, or the endpoint legitimately returns 401 or 302 while Blackbox accepts only 200 ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) | Compare the inventory in `docs/public-endpoints.json` with the real response | Backend: [Systemd service failures](#systemd-service-failures). Gateway: outside the repository |
+| `PublicEndpointDown` alert | Backend down, pfSense/HAProxy issue, DNS, or the live status is missing from that endpoint's inventory `expected_status` ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) | Compare the inventory in `docs/public-endpoints.json` with the real response | Backend: [Systemd service failures](#systemd-service-failures). Gateway: outside the repository |
 | `PublicCertificateExpiringSoon` or `...Critical` | Certificate renewal on pfSense failed | `openssl ... -enddate` as above | Renew on pfSense. Not managed here |
 | `edge-security.yml` fails | Missing HSTS, TLS older than 1.2, status not as expected, or the host is down | Run the script above | Fix the gateway header or backend |
 | `PostgreSQLTLSVerificationFailed` or `PostgreSQLCertificateExpiring*` | The PostgreSQL certificate on `r820` expired or was replaced ([KG-05](KNOWN-GAPS.md#kg-05-postgresql-tls-certificate-has-two-writers)) | [`hosts/r820.md`](hosts/r820.md#tls-certificate) | `scripts/deploy-postgres-cert.sh` is the documented installer. Read it before use |

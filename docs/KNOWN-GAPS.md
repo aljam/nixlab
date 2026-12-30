@@ -31,7 +31,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 2 | [KG-04](#kg-04-all-restic-repositories-are-local-to-the-host-they-protect) | Every Restic repository sits on the host it protects | High | Certain | M | none open. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired the disabled replication scripts only |
 | 3 | [KG-02](#kg-02-cachix-hygienesh-runs-nix-store-gc) | Resolved: the script no longer runs `nix store gc` | High | Certain | S | none |
 | 4 | [KG-01](#kg-01-flakelock-is-missing-the-pulsemeeter-pin) | Resolved: `pulsemeeter` is locked in `flake.lock` | Medium | Certain | S | none |
-| 5 | [KG-18](#kg-18-loki-is-unauthenticated-and-plaintext) | Loki is plaintext and has no real authentication | Medium | Certain | M | none |
+| 5 | [KG-18](#kg-18-loki-is-unauthenticated-and-plaintext) | Loki is plaintext and has no real authentication; NAS source removed | Medium | Certain | M | none |
 | 6 | [KG-20](#kg-20-alerts-that-cannot-fire) | Alerts that look protective cannot fire | Medium | Certain | M | Merged [#927](https://github.com/aljam/nixlab/pull/927), [#928](https://github.com/aljam/nixlab/pull/928) and [#939](https://github.com/aljam/nixlab/pull/939) repaired and enabled the host-baseline alerts. [#937](https://github.com/aljam/nixlab/pull/937) removed the HAProxy dashboard only |
 | 7 | [KG-03](#kg-03-sanoid-datasets-are-hard-coded-to-mediapool) | Resolved: Sanoid datasets are set per host | Medium | Unverified | S | none |
 
@@ -57,7 +57,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 23 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | Resolved: SMART devices are auto-discovered | Medium | Certain | S | none |
 | 24 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Resolved: Recyclarr is enabled and configured | Low | Certain | S | none |
 | 25 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Resolved: the CachyOS kernel cache is trusted | Low | Unverified | S | none |
-| 26 | [KG-36](#kg-36-blackbox-probes-accept-only-http-200) | Probes accept only 200, inventory allows 401 and 302 | Medium | Possible | S | none |
+| 26 | [KG-36](#kg-36-blackbox-probes-accept-only-http-200) | Resolved: public probes accept the inventory status codes | Medium | Possible | S | none |
 
 ### Low
 
@@ -177,9 +177,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-18 Loki is unauthenticated and plaintext
 
-- Evidence: Loki accepts plain HTTP. It requires the tenant header `X-Scope-OrgID`, but the header is not secret. The firewall admits fleet hosts only ([Loki](NETWORKING.md#loki)).
-- Impact: any fleet host can read every host's journal and push forged log lines. Logs contain sshd, sudo and service output.
-- Recommendation: add TLS and real authentication, for example a reverse proxy with mTLS.
+- Evidence: Loki accepts plain HTTP. It requires the tenant header `X-Scope-OrgID`, but the header is not secret. The firewall admits the five NixOS hosts, desktop LAN addresses, and the proxy. The NAS address is no longer allowed ([Loki](NETWORKING.md#loki)).
+- Impact: any permitted source can read every host's journal and push forged log lines. Logs contain sshd, sudo and service output.
+- Recommendation: add TLS and real authentication, for example a reverse proxy with mTLS. That needs a certificate or shared secret that this repository does not currently declare.
 
 ### KG-19 Unproven direct exposure of LiveKit
 
@@ -297,10 +297,8 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-36 Blackbox probes accept only HTTP 200
 
-- Evidence: the Blackbox module `http_2xx` has `valid_status_codes = [ 200 ]`. `docs/public-endpoints.json` allows `[200, 401]` and `[200, 302]` for several endpoints, and `edge-security.yml` uses the inventory.
-- Impact: a service that correctly answers 401 or 302 can trip `PublicEndpointDown`, or the two checks disagree.
-- Open question: whether Prometheus probes use the inventory's expected statuses. Verify on `r730xd`.
-- Recommendation: derive the probe's accepted codes from the inventory.
+- Status: resolved on `main`. Each public blackbox probe uses a module whose `valid_status_codes` come from that endpoint's `expected_status`. Matrix client, federation, and RTC probes still use `http_2xx`. Kept so that links to this identifier still work.
+- Former evidence: the shared `http_2xx` module accepted only 200 while the inventory allowed 401 and 302.
 
 ### KG-37 Desktop kernel cache is not configured
 
@@ -332,7 +330,7 @@ Questions the repository cannot answer. Each needs a person or a host.
 | Does `r730` have a `mediapool` pool? | Host | KG-03 |
 | Do the two `r730` fan controllers conflict? | Host observation | KG-06 |
 | Is 7881/tcp reachable beyond the host? | Host and pfSense | KG-19 |
-| Do Prometheus probes use the inventory's expected statuses? | `r730xd` | KG-36 |
+| Do public Prometheus probes still match the live inventory statuses after deploy? | `r730xd` | KG-36 |
 | Does a normal desktop rebuild find the CachyOS kernel in a cache? | A desktop | KG-37 |
 | What is the first-install procedure for a new host? | Owner | KG-27 |
 | Which session does each desktop run day to day, and does Plasma lock on idle? | Owner, on a desktop | KG-39 (Hyprland part resolved) |

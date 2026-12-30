@@ -21,6 +21,13 @@ in
   options.modules.features.linkding.enable = lib.mkEnableOption "Linkding bookmark manager";
 
   config = lib.mkIf cfg.enable {
+    # linkding-setup and linkding-background-tasks share this unit's state.
+    roles.security.systemdHardenedServices = [
+      "linkding"
+      "linkding-setup"
+      "linkding-background-tasks"
+    ];
+
     services.linkding = {
       enable = true;
       address = "127.0.0.1";

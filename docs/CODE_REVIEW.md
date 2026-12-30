@@ -2,6 +2,26 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Approved security follow-ups (2026-12-30, PR `#1405`)
+
+The user approved five findings. Leave Seerr and Urbit outside Kanidm.
+
+1. Probe `qb`, `miniflux`, `bookmarks`, `status`, `cleanuparr`, and
+   `urbit`. Add each reachable hostname to `docs/public-endpoints.json`
+   with the status the edge HEAD check actually sees.
+2. Add systemd hardening only where the locked nixpkgs unit can take it.
+   Kanidm already has a custom profile and leaves `ProtectSystem` unset;
+   do not apply the shared profile there.
+3. Loki stays plaintext. Drop the NAS address from the Loki source list.
+   Keep the proxy address because desktop log shipping may arrive through
+   it. TLS needs a secret or proxy and is out of scope.
+4. Shoko 5.3.3 calls `ListenAnyIP` and does not read `ASPNETCORE_URLS`.
+   Keep the existing closed firewall and assert port 8111 stays off
+   `allowedTCPPorts`.
+5. Give each public blackbox probe a module whose accepted codes come
+   from that endpoint's inventory entry. Leave the Matrix client,
+   federation, and RTC probes on `http_2xx`.
+
 ## KISS/DRY and security pass (2026-12-30, after `#1402`)
 
 Scope: current `main` at `6a925629`, including `#1403` and `#1404`.

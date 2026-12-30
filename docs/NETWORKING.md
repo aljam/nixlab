@@ -122,10 +122,16 @@ Public hostnames are served to the internet by HAProxy on pfSense. The inventory
 | `auth` | `https://auth.derezzed.info` | r820 | 200 | Kanidm accounts |
 | `git` | `https://git.derezzed.info` | r820 | 200 | Kanidm SSO; sign-in required to view |
 | `paperless` | `https://paperless.derezzed.info` | r730xd | 200 | Kanidm forward auth |
+| `qbittorrent` | `https://qb.derezzed.info` | r730xd | 200 | Kanidm forward auth |
+| `miniflux` | `https://miniflux.derezzed.info` | r730xd | 200 | Kanidm forward auth |
+| `bookmarks` | `https://bookmarks.derezzed.info` | r730xd | 200 | Kanidm forward auth |
+| `status` | `https://status.derezzed.info` | r730xd | 200 | Kanidm forward auth |
+| `cleanuparr` | `https://cleanuparr.derezzed.info` | r730xd | 200 | Kanidm forward auth |
+| `urbit` | `https://urbit.derezzed.info` | r730xd | 200 or 405 | Own login. The edge HEAD check follows the login redirect and currently lands on 405; a GET of the login page returns 200 |
 | `derezzed` | `https://derezzed.info` | r730xd | 200 | None |
 | `stickers` | `https://stickers.derezzed.info/index.json` | r730xd | 200 | None |
 
-Every inventory entry requires HSTS and a minimum TLS version of 1.2 in the edge-security workflow. The static site `derezzed.info` is probed at the apex URL. `stickers.derezzed.info` is probed at `/index.json`, because `/` returns nginx 403 when no index document is present and Blackbox `http_2xx` accepts only status 200.
+Every inventory entry requires HSTS and a minimum TLS version of 1.2 in the edge-security workflow. The static site `derezzed.info` is probed at the apex URL. `stickers.derezzed.info` is probed at `/index.json`, because `/` returns nginx 403 when no index document is present. Public blackbox probes accept the `expected_status` values from the inventory. The Matrix client, federation, and RTC probes still use `http_2xx` and accept only 200.
 
 How the pieces fit:
 
@@ -136,7 +142,7 @@ How the pieces fit:
 
 Things to know:
 
-- The blackbox `http_2xx` module accepts status 200 only (`valid_status_codes = [ 200 ]`), but the inventory allows 401 for Sonarr, Radarr, Prowlarr and Lidarr and 302 for Radio. Blackbox follows redirects by default, so Radio probably resolves to 200. A 401 from an `*arr` endpoint would make `PublicEndpointDown` fire. Open question: which status those endpoints actually return.
+- Public blackbox probes accept each inventory entry's `expected_status`. Matrix client, federation, and RTC probes still use `http_2xx` and accept only 200.
 - The Homepage dashboard is public and unauthenticated by design, according to [`AUTHENTICATION.md`](AUTHENTICATION.md). It lists service names and links. See [Risk register](#risk-register).
 - Backend traffic from HAProxy to the servers is plain HTTP on the LAN unless pfSense is configured otherwise. Open question: confirm whether any backend uses TLS.
 - Matrix RTC is split. `rtc.derezzed.info` goes through the proxy to LiveKit on 7880 and lk-jwt-service on 8081, but the media plane (7881/tcp, 50100-50200/udp) is direct, see below.
@@ -177,11 +183,11 @@ Loki (`modules/features/loki.nix`, namespace `services.nixlab.loki`) is the only
 | Transport | Plain HTTP |
 | Retention | `720h`, from `services.nixlab.loki.retentionPeriod` |
 | Rejected samples | Older than 168 hours (`reject_old_samples_max_age`) |
-| Firewall | `ip saddr { <fleet LAN hosts> } tcp dport 3100 accept`, added only when `listenAddress` is not loopback |
+| Firewall | `ip saddr { <log shippers and proxy> } tcp dport 3100 accept`, added only when `listenAddress` is not loopback. The NAS address is not included |
 | Clients | Grafana Alloy on every host (`services.nixlab.logShipping`, enabled by `modules/roles/common.nix` with `mkDefault`) and Grafana on `r730xd` (`services.nixlab.grafana.lokiUrl`) |
 | Plaintext allow-list | `services.nixlab.logShipping.allowedLokiHosts`, defaulting to the monitoring server. An assertion rejects any other plaintext, non-loopback endpoint |
 
-Alloy ships the whole systemd journal, so sshd, sudo and service logs from every host leave the host in clear text. Loki requires the `nixlab` tenant header, but that header is not a secret. The host firewall allows only fleet `ip` and `lanIp` sources. A fleet host can still push forged log lines or query journals. Cryptographic authentication or TLS would need a reverse proxy or new secrets and is tracked as [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext).
+Alloy ships the whole systemd journal, so sshd, sudo and service logs from every host leave the host in clear text. Loki requires the `nixlab` tenant header, but that header is not a secret. The host firewall allows the five NixOS hosts, their desktop LAN addresses, and the proxy. The NAS is excluded. A permitted source can still push forged log lines or query journals. Cryptographic authentication or TLS would need a reverse proxy or new secrets and is tracked as [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext).
 
 Open question: how desktop journals reach `r730xd`. The desktops are in a separate network and the rule matches the server LAN /24. The path (Tailscale, routing through pfSense, or not at all) is not shown in the repository. Check with the `{host="navi"}` query in Grafana Explore.
 

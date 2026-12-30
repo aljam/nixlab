@@ -8,11 +8,26 @@
     enable = lib.mkEnableOption "Sanoid automated ZFS snapshots and pruning";
 
     datasets = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          freeformType = lib.types.attrsOf lib.types.anything;
+          options.useTemplate = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ "storage" ];
+            description = "Sanoid templates applied to this dataset.";
+          };
+          options.recursive = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Snapshot child datasets recursively.";
+          };
+        }
+      );
       default = { };
       description = ''
         ZFS datasets for Sanoid to snapshot and prune. Each value is passed
-        directly to `services.sanoid.datasets`.
+        to `services.sanoid.datasets`. `useTemplate` defaults to the storage
+        template and `recursive` defaults to true.
       '';
     };
   };
@@ -67,7 +82,7 @@
 
       {
         assertion = lib.all (dataset: lib.elem "storage" (dataset.useTemplate or [ ])) (
-          builtins.attrValues config.modules.features.sanoid.datasets
+          builtins.attrValues config.services.sanoid.datasets
         );
         message = "Every configured Sanoid dataset must use the storage retention template.";
       }

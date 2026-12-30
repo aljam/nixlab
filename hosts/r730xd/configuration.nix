@@ -300,14 +300,8 @@ in
     enable = true;
 
     datasets = {
-      "mediapool/root" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
-      "mediapool/media" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
+      "mediapool/root" = { };
+      "mediapool/media" = { };
     };
   };
 }

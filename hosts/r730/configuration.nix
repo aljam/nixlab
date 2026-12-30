@@ -28,18 +28,9 @@
     enable = true;
 
     datasets = {
-      "r730pool/root" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
-      "r730pool/nix" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
-      "r730pool/home" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
+      "r730pool/root" = { };
+      "r730pool/nix" = { };
+      "r730pool/home" = { };
     };
   };
 

@@ -68,12 +68,6 @@ in
     ../../modules/features/minecraft-neoforge.nix
     ../../modules/features/urbit.nix
     ../../modules/features/sso-forward-auth.nix
-    ../../modules/features/searxng.nix
-    ../../modules/features/immich.nix
-    ../../modules/features/paperless.nix
-    ../../modules/features/miniflux.nix
-    ../../modules/features/uptime-kuma.nix
-    ../../modules/features/linkding.nix
     ../../modules/features/syncthing.nix
   ];
 
@@ -101,22 +95,13 @@ in
   modules.features.urbit.enable = true;
 
   modules.features.drift-monitoring.enable = true;
-  modules.features.static-site.enable = true;
-  modules.features.radio.enable = true;
   modules.features.radio.stations = {
     vaporwave = "/mnt/media/music/vaporwave";
     eurobeat = "/mnt/media/music/eurobeat";
     maidcore = "/mnt/media/music/maidcore";
   };
-  modules.features.radio-visualizer.enable = true;
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
-  modules.features.searxng.enable = true;
-  modules.features.immich.enable = true;
-  modules.features.paperless.enable = true;
-  modules.features.miniflux.enable = true;
-  modules.features.uptime-kuma.enable = true;
-  modules.features.linkding.enable = true;
 
   # Always-on sync hub. Data lives on mediapool/media next to Immich.
   modules.features.syncthing = {

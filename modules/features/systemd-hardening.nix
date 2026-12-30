@@ -74,6 +74,5 @@
         }
       ) config.roles.security.systemdHardenedServices
     );
-    };
   };
 }

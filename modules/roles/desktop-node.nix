@@ -23,7 +23,6 @@
     ../../modules/features/networking-tools.nix
     ../../modules/features/developer-tools.nix
     ../../modules/features/gaming.nix
-    ../../modules/features/gaming-performance.nix
     ../../modules/features/power-profiles.nix
     ../../modules/features/libvirt.nix
     ../../modules/features/virtualbox.nix
@@ -207,7 +206,6 @@
   };
 
   modules.features.power-profiles.enable = true;
-  modules.features.gaming-performance.enable = true;
 
   modules.features.opencodeSecret.enable = true;
 

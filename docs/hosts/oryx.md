@@ -6,7 +6,7 @@ System76 laptop for portable work and gaming. It shares its setup with `navi`, s
 
 | Item | Value |
 |---|---|
-| Configuration | `hosts/oryx/configuration.nix`, `gaming.nix`, `modules/hardware/system76-laptop.nix` |
+| Configuration | `hosts/oryx/configuration.nix`, `modules/hardware/system76-laptop.nix` |
 | Hardware | System76 Oryx Pro (`oryp11`), Intel CPU, NVIDIA GPU, 1920x1200 panel |
 | Disks | Btrfs, not managed by disko, not encrypted ([KG-38](../KNOWN-GAPS.md#kg-38-desktop-disks-are-not-encrypted)) |
 | Rebuild | `just switch`, on the machine |

@@ -14,8 +14,24 @@
     environment.sessionVariables = {
       STEAM_EXTRA_COMPAT_TOOLS_PATHS = "$HOME/.steam/root/compatibilitytools.d";
     };
+    assertions = [
+      {
+        assertion = config.modules.features.power-profiles.enable or false;
+        message = "modules.features.gaming requires modules.features.power-profiles.";
+      }
+    ];
+
     programs.gamemode = {
       enable = true;
+
+      settings = {
+        general.renice = 10;
+
+        custom = {
+          start = "${lib.getExe pkgs.power-profiles-daemon} set performance";
+          end = "${lib.getExe pkgs.power-profiles-daemon} set balanced";
+        };
+      };
     };
 
     programs.gamescope = {
@@ -96,7 +112,5 @@
     };
     hardware.xpadneo.enable = true; # Xbox controllers over BT
     programs.gamescope.capSysNice = true;
-
-    hardware.graphics.enable32Bit = true;
   };
 }

@@ -2207,3 +2207,23 @@ Plan:
   enabled. Leave the Minecraft unit out of `criticalUnits` until first start
   is confirmed.
 - Do not change CI workflows, PeerTube, Vaultwarden, or Matrix.
+
+## r730xd Minecraft firewall (2026-12-30)
+
+Scope: open the NeoForge Minecraft port on `r730xd` after #1399.
+
+- `hosts/r730xd/configuration.nix` currently sets
+  `modules.features.minecraft-neoforge.openFirewall = false`.
+- The feature module passes that flag to `services.minecraft-servers.openFirewall`.
+- Locked `nix-minecraft` opens TCP `server-port` (25565) when that flag is
+  true. It opens UDP 25565 only when `enable-query` is set. Query is off, so
+  this change opens TCP 25565 only.
+- `openFirewall = true` puts 25565 in `allowedTCPPorts`, which admits any
+  source that can reach the host. That matches the user's request to open
+  the firewall to the server. pfSense WAN forwarding is outside this repo.
+- `tests/nftables-input-rules.nix` does not forbid extra LAN-wide ports
+  besides the named backend, Loki, NUT, and node-exporter ports.
+
+Plan: set `openFirewall = true` on `r730xd` only, and update the host and
+Minecraft docs that currently say the port is closed. Do not change CI,
+PeerTube, Vaultwarden, or Matrix.

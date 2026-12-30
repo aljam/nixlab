@@ -141,7 +141,7 @@ in
 
   modules.features.minecraft-neoforge = {
     enable = true;
-    openFirewall = false;
+    openFirewall = true;
     maximumMemory = "6144M";
   };
 

@@ -9,7 +9,7 @@ by `r730xd` ([r730xd](hosts/r730xd.md)).
 ```nix
 modules.features.minecraft-neoforge = {
   enable = true;
-  openFirewall = false;
+  openFirewall = true;
   maximumMemory = "6144M";
 };
 ```
@@ -52,15 +52,12 @@ jar.
 
 ## Access
 
-The firewall is closed by default. To expose the server on the LAN, explicitly
-enable:
+`r730xd` sets `openFirewall = true`. The `nix-minecraft` module then opens TCP
+port `25565` to any source that can reach the host. UDP `25565` stays closed
+unless query is enabled.
 
-```nix
-modules.features.minecraft-neoforge.openFirewall = true;
-```
-
-This opens TCP and UDP port `25565` through the `nix-minecraft` module. For a
-private server, prefer Tailscale access and leave the host firewall closed.
+The module default remains `openFirewall = false`. Whether pfSense forwards
+`25565` from WAN is outside this repository.
 
 ## Whitelist
 

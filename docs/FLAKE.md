@@ -14,7 +14,7 @@ What `flake.nix` pulls in and provides, and how to add things to it.
 | Input | Source | Follows | Used for |
 |---|---|---|---|
 | `nixpkgs` | `nixos/nixpkgs`, `nixos-unstable` | n/a | Every host |
-| `nixpkgs-stable` | `nixos/nixpkgs`, `nixos-26.11` | n/a | Lutris only |
+| `nixpkgs-stable` | `nixos/nixpkgs`, `nixos-26.11` | n/a | Lutris and LibreOffice |
 | `sops-nix` | `Mic92/sops-nix` | Yes | Secrets, every host |
 | `home-manager` | `nix-community/home-manager` | Yes | User environment, every host |
 | `disko` | `nix-community/disko` | Yes | Disks on `r730` and `r730xd` |

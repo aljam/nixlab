@@ -43,7 +43,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p cachix-hygiene/closures
-          for host in navi oryx r820 r730 r730xd; do
+          mapfile -t hosts < <(nix eval --json --apply 'hosts: builtins.attrNames hosts' '.#nixosConfigurations' | jq -r '.[]')
+          for host in "${hosts[@]}"; do
             nix build \
               --no-link \
               --print-out-paths \

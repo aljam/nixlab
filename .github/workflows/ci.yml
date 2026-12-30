@@ -130,6 +130,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Select affected hosts
         id: select
         env:
@@ -143,7 +147,19 @@ jobs:
           import subprocess
 
           event = os.environ["EVENT_NAME"]
-          all_hosts = ["navi", "oryx", "r820", "r730", "r730xd"]
+          all_hosts = json.loads(
+              subprocess.check_output(
+                  [
+                      "nix",
+                      "eval",
+                      "--json",
+                      "--apply",
+                      "hosts: builtins.attrNames hosts",
+                      ".#nixosConfigurations",
+                  ],
+                  text=True,
+              )
+          )
 
           if event != "pull_request":
               hosts = all_hosts
@@ -154,13 +170,7 @@ jobs:
                   ["git", "diff", "--name-only", base, head], text=True
               ).splitlines()
 
-              host_paths = {
-                  "navi": ["hosts/navi/"],
-                  "oryx": ["hosts/oryx/"],
-                  "r730": ["hosts/r730/"],
-                  "r730xd": ["hosts/r730xd/"],
-                  "r820": ["hosts/r820/"],
-              }
+              host_paths = {host: [f"hosts/{host}/"] for host in all_hosts}
 
               shared_paths = [
                   "flake.nix",

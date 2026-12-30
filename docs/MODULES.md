@@ -21,7 +21,7 @@ This page describes the code on `main`. It cannot confirm what is running on a h
 |---|---|---|
 | `modules/roles/` | Host archetypes. A role is a list of imports plus shared settings | Host `configuration.nix` files |
 | `modules/features/` | One capability each. Most are optional modules with options under `modules.features.<name>` | Roles and hosts |
-| `modules/hardware/` | Vendor or chassis specifics: `dell-poweredge.nix`, `navi-desktop.nix`, `system76-laptop.nix` | Hosts |
+| `modules/hardware/` | Vendor or chassis specifics: `dell-poweredge.nix`, `navi-desktop.nix`, `system76-laptop.nix` | `server-core` imports `dell-poweredge.nix`; desktop hosts import their own hardware module |
 
 Role composition is in [Hosts](HOSTS.md#roles). The mapping from module to host is derived from the import graph, not from comments.
 
@@ -31,8 +31,9 @@ Three patterns coexist. Check which one a module uses before assuming that impor
 
 | Pattern | Meaning | Examples |
 |---|---|---|
-| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-neoforge`, `recyclarr`, `power-profiles`, `opendeck`, `syncthing`, `grafana`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `node-exporter`, `reverse-proxy-backends`, `zfs-base`, `nvidia-headless`, `urbit`, `libvirt`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
-| Imported means enabled | No enable option. Importing the file turns the service on | `matrix-synapse`, `matrix-rtc`, `ssh`, `audit-logging`, `automatic-updates`, `boot`, `nix-cache`, `sops`, `security-policy`, `systemd-hardening`, and desktop-session modules imported by `desktop-node` |
+| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-neoforge`, `recyclarr`, `power-profiles`, `opendeck`, `syncthing`, `grafana`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `node-exporter`, `reverse-proxy-backends`, `zfs-base`, `nvidia-headless`, `huggingfaceCli`, `urbit`, `libvirt`, and the desktop modules `audio`, `bluetooth`, `graphics`, `hyprland`, `emulation`, `nas-mount`, `networking-tools`, `gaming`, `flatpak`, `fonts`, `desktop-portals`, `baloo-portal-compat`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
+| Imported means enabled | No enable option. Importing the file turns the service on | `matrix-synapse`, `matrix-rtc`, `sops`, `security-policy` |
+| Option-gated fleet baselines | Enabled by `roles/common.nix` | `ssh`, `boot`, `nix-cache`, `audit-logging`, `automatic-updates`, `systemd-hardening` |
 | Mixed | Always applies a baseline and gates extras behind options | `reliability`: oomd and zram are always on; `hardwareWatchdog` is optional |
 
 Where gated modules are enabled: `roles/media-node.nix` sets `modules.features.homepage.enable` and `servarr.enable`; `roles/server-core.nix` sets the libvirt remote-management options; `roles/common.nix` enables log shipping with `mkDefault`; hosts enable the rest. Importing a gated module without enabling it is a silent no-op, which is how `recyclarr` ended up imported and disabled ([KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete)).
@@ -111,7 +112,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `recyclarr.nix` | Enabled by `media-node`. Scheduled job that syncs TRaSH Guides quality profiles into Radarr and Sonarr. Reads `radarr_api_key` and `sonarr_api_key`; no web interface |
 | `homepage.nix` | Homepage dashboard |
 | `vaultwarden.nix` | Vaultwarden on `servicesBindAddress`, port 8222 |
-| `ups.nix` | NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd are secondaries that shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
+| `ups.nix` | Imported by `server-core`. NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd use the default secondary role and shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
 | `upgrade-rollback.nix`, `upgrade-rollback.sh` | Health gate around the nightly upgrade: if a critical unit is down afterwards, the host switches back to the last known-good system and skips that revision until `main` moves. Imported everywhere, enabled on the servers r820, r730 and r730xd. [`runbooks/upgrade-rollback.md`](runbooks/upgrade-rollback.md) |
 | `kanidm.nix` | Kanidm single sign-on (OIDC provider) on `servicesBindAddress`, port 8443 (HTTPS with a self-signed backend certificate), `auth.derezzed.info` through HAProxy. Groups, the `aljam` person and the Grafana and Jellyfin OAuth2 clients are provisioned declaratively. Imported by r820. [`runbooks/sso.md`](runbooks/sso.md) |
 | `forgejo.nix` | Private Forgejo on `servicesBindAddress`, port 3000, with an automatic pull mirror of the GitHub repository. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md) |
@@ -131,14 +132,14 @@ Imported by `roles/desktop-node.nix` unless noted.
 
 | Module | Provides |
 |---|---|
-| `audio`, `bluetooth`, `graphics`, `hyprland`, `fonts`, `desktop-portals`, `flatpak` | Desktop session: PipeWire, Bluetooth, Plasma and Hyprland with SDDM, portals, Flatpak |
-| `gaming`, `gaming-performance`, `emulation`, `recomps`, `packet-tracer`, `virtualbox`, `opendeck` | Steam, GameMode, gamescope, Moonlight, GOverlay, kernel sysctl tuning; emulators and ROM-hacking tools; Gen1Recomp, Gen2Recomped and the Pokémon XD PC port (pinned release downloads with desktop entries; bring your own ROM or disc image); Packet Tracer; VirtualBox; OpenDeck for Stream Deck hardware. `hyprland` and `opendeck` are imported by `desktop-node.nix` |
+| `audio`, `bluetooth`, `graphics`, `hyprland`, `fonts`, `desktop-portals`, `flatpak` | Option-gated desktop session: PipeWire, Bluetooth, Plasma and Hyprland with SDDM, portals, Flatpak. Enabled by `desktop-node` |
+| `gaming`, `gaming-performance`, `emulation`, `recomps`, `packet-tracer`, `virtualbox`, `opendeck` | Steam, GameMode, gamescope, Moonlight, GOverlay, kernel sysctl tuning; emulators and ROM-hacking tools; Gen1Recomp, Gen2Recomped and the Pokémon XD PC port (pinned release downloads with desktop entries; bring your own ROM or disc image); Packet Tracer; VirtualBox; OpenDeck for Stream Deck hardware. `hyprland` and `opendeck` are imported by `desktop-node.nix`. `gaming` and `emulation` are option-gated and enabled by `desktop-node` |
 | `secure-boot.nix` | Option `modules.features.secureBoot.enable` replaces GRUB with Lanzaboote (signed unified kernel images, keys in `/var/lib/sbctl`) and adds `sbctl`. On for both desktops. Procedure and recovery: [`runbooks/secure-boot.md`](runbooks/secure-boot.md) |
 | `power-profiles.nix` | Option `modules.features.power-profiles.enable` turns on `power-profiles-daemon` and its desktop integration; asserts that TLP is off |
-| `developer-tools`, `networking-tools`, `yubikey`, `opencode-secret` | Dev tools, network tools, YubiKey tooling, OpenCode secrets ([navi](hosts/navi.md#secrets)) |
+| `developer-tools`, `networking-tools`, `yubikey`, `opencode-secret` | Option-gated dev tools, network tools, YubiKey tooling, OpenCode secrets. Enabled by `desktop-node` ([navi](hosts/navi.md#secrets)) |
 | `usbguard.nix` | Option `modules.features.usbguard.enable`. USBGuard on `oryx` only: present devices allowed, later inserts blocked. Usage: [`USBGUARD.md`](USBGUARD.md) |
-| `nas-mount.nix` | `/mnt/share` CIFS mount with the `nas-credentials` secret |
-| `baloo-portal-compat.nix` | Desktop entry compatibility for Baloo. Imported by `desktop-node.nix` |
+| `nas-mount.nix` | Option `modules.features.nas-mount.enable`. `/mnt/share` CIFS mount with the `nas-credentials` secret. Enabled by `desktop-node` |
+| `baloo-portal-compat.nix` | Option `modules.features.baloo-portal-compat.enable`. Desktop entry compatibility for Baloo. Enabled by `desktop-node` |
 | `tailscale-health.nix`, `restic-backup.nix` | Enabled on desktops; see [Observability](#observability-modules) and [Storage and backup](#storage-and-backup) |
 | `syncthing.nix` | Enabled on desktops as `aljam`. Creates `/home/aljam/Documents/Obsidian`. [`syncthing.md`](syncthing.md) |
 
@@ -153,7 +154,6 @@ Imported by `roles/desktop-node.nix` unless noted.
 | `nix-gc/` | Imported by `common` | Scheduled Nix GC with metrics |
 | `host-baseline.nix` | Option-gated, enabled by `server-core` | Local audit metrics: failed units, journal size, root filesystem use, audit-log freshness, SSH hardening, privileged and identity audit events, written as a `.prom` file by a root oneshot every 15 minutes. Repaired by merged [#927](https://github.com/aljam/nixlab/pull/927), enabled on servers by merged [#928](https://github.com/aljam/nixlab/pull/928), threshold aligned by merged [#939](https://github.com/aljam/nixlab/pull/939), tested by the `host-baseline` check added by merged [#940](https://github.com/aljam/nixlab/pull/940) |
 | `alert-test.nix` | Test-only | The `nixlab-alert-test` command used only by `tests/alert-delivery.nix`; no host installs it |
-| `restic-replication.nix` | Orphan | No host or role imports it. Merged [#935](https://github.com/aljam/nixlab/pull/935) removed `pgadmin`. `restic-replication` is kept, repaired by merged [#929](https://github.com/aljam/nixlab/pull/929) and still disabled. Merged [#934](https://github.com/aljam/nixlab/pull/934), [#936](https://github.com/aljam/nixlab/pull/936) and [#933](https://github.com/aljam/nixlab/pull/933) removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring`, `reboot-required`, `mail-node` and `ai-node` |
 
 ## Option reference
 
@@ -222,7 +222,7 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | Local snapshots | `sanoid.nix` | ZFS datasets `mediapool/media` and `mediapool/root`, every 15 minutes: 24 hourly, 7 daily, 4 weekly, 3 monthly | r730, r730xd (see [r730](hosts/r730.md#storage) for the dataset mismatch) |
 | Scrub | `zfs-base.nix` | Sunday 02:00 | r730, r730xd |
 | File backups | `restic-backup.nix` | Per job paths | r730xd (PeerTube, Matrix, Vaultwarden, Minecraft, Immich, Paperless, Syncthing, Miniflux, Uptime Kuma, Linkding), r820 (PostgreSQL), navi and oryx (`home-directories`) |
-| Off-host replication | `restic-replication.nix` | Would copy repositories off-host | Not enabled anywhere. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired its scripts and timer delays (defaults `15m` and `30m` instead of the invalid `*min`) and kept it disabled |
+| Off-host replication | none in this repository | Would copy repositories off-host | Not configured. The unused `restic-replication` module was removed |
 | Disk health | `disk-health.nix` | SMART and ZFS pool state | r730, r730xd, r820. SMART devices are auto-discovered (`autoDiscover = true`) |
 
 All Restic repositories on `main` are on the host they protect ([KG-04](KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)). Operational procedures are in [Backups](BACKUPS.md) and [Recovery](RECOVERY.md).
@@ -330,13 +330,13 @@ These are observations only. No change is proposed here.
 
 | Observation | Evidence |
 |---|---|
-| One orphan module (`restic-replication`) and one test-only module (`alert-test`) | Import graph above |
+| One test-only module (`alert-test`) | Import graph above |
 | The comment in `roles/server-core.nix` on `host-baseline` says Prometheus scrapes only servers, so desktops do not need it. [Prometheus on `r730xd`](hosts/r730xd.md) also scrapes the desktops' node exporters over Tailscale, so desktops could publish the same metrics | `modules/roles/server-core.nix`, `modules/features/prometheus-server.nix`. Observation only: it is not clear whether desktops are intentionally excluded |
 | Hard-coded addresses in module defaults | [KG-12](KNOWN-GAPS.md#kg-12-hard-coded-addresses-in-modules) |
 | Host lists duplicated in modules and CI | [Flake architecture](FLAKE.md#how-to-add-things-safely) |
 | Resolved: `common.nix` no longer allow-lists undeclared Icecast root secrets | `roles.security.sopsAllowedRootSecrets` |
 | Two IPMI fan controllers on r730 | [r730](hosts/r730.md#hardware-control) |
-| Imported-means-enabled modules cannot be turned off per host without editing the role | See [Enablement patterns](#enablement-patterns) |
+| Remaining imported-means-enabled modules are fleet or server baselines, not desktop session modules | See [Enablement patterns](#enablement-patterns) |
 | The `systemdHardenedServices` assertion checks `config.systemd.services`, which the same module populates from the list, so it can never fail. A misspelled unit name creates an empty hardened unit stub instead of an error | `modules/features/systemd-hardening.nix`. Open question: confirm with a deliberate typo in a scratch evaluation |
 | `docs/runbooks/README.md` is a placeholder | [KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks) |
 

@@ -2,7 +2,7 @@
 
 One APC Smart-UPS 2200 (rack, USB, ID `051d:0003`) powers the servers. Network UPS Tools (NUT) reads it on **r820** and makes **r730** and **r730xd** shut down cleanly before r820 does. The desktops (navi, oryx) are not on this UPS and are not part of it.
 
-- Module: `modules/features/ups.nix`, enabled in `hosts/r820` (`role = "primary"`), `hosts/r730` and `hosts/r730xd` (`role = "secondary"`).
+- Module: `modules/features/ups.nix`, imported by `server-core` and enabled on the three servers. `r820` sets `role = "primary"`. `r730` and `r730xd` use the default `role = "secondary"`.
 - Secrets: `secrets/ups.yaml`, keys `ups-primary-password` and `ups-secondary-password`, encrypted for the operator, r820, r730 and r730xd. The primary password belongs to the upsd user that may trigger a forced shutdown and is used only by r820's upsmon. The secondary password is used by r730 and r730xd. Because they share one file, r730 and r730xd can technically also decrypt the primary password; they never declare it.
 - Monitoring: Prometheus job `nut` (r820:9199) and `ups-rules.yml`.
 

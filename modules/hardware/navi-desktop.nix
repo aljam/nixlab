@@ -1,9 +1,4 @@
-{
-  config,
-  pkgs,
-  lib,
-  ...
-}:
+{ ... }:
 
 {
   boot.loader.grub.gfxmodeEfi = "3440x1440";

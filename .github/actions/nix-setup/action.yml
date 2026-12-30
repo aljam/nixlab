@@ -1,0 +1,27 @@
+name: Nix setup
+description: Install Nix and optionally configure Cachix. Run actions/checkout first so this local action is available.
+
+inputs:
+  github-access-token:
+    description: Token used by install-nix-action for GitHub API rate limits.
+    required: false
+    default: ""
+  cachix-auth-token:
+    description: Cachix auth token. Leave empty to skip cachix-action.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      with:
+        github_access_token: ${{ inputs.github-access-token }}
+
+    - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
+      if: inputs.cachix-auth-token != ''
+      with:
+        name: aljam
+        authToken: ${{ inputs.cachix-auth-token }}
+        extraPullNames: nix-community,nix-gaming,hyprland
+        useDaemon: false

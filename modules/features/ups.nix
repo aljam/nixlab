@@ -59,6 +59,7 @@ in
         "primary"
         "secondary"
       ];
+      default = "secondary";
       description = ''
         primary: the host the UPS is plugged into by USB. It runs the driver,
         upsd, upsmon and the Prometheus exporter, and shuts down last.

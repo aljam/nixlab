@@ -1,6 +1,5 @@
 {
   config,
-  pkgs,
   inputs,
   ...
 }:
@@ -10,7 +9,6 @@
     inputs.disko.nixosModules.disko
     ./hardware-configuration.nix
     ./disko-config.nix
-    ../../modules/hardware/dell-poweredge.nix
     ../../modules/roles/server-core.nix
     ../../modules/roles/storage-node.nix
     ../../modules/features/nvidia-headless.nix
@@ -19,14 +17,10 @@
     ../../modules/features/inkling-inference.nix
     ../../modules/features/nemochonk-inference.nix
     ../../modules/features/qwen-inference.nix
-    ../../modules/features/ups.nix
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
-  modules.features.ups = {
-    enable = true;
-    role = "secondary";
-  };
+  modules.features.ups.enable = true;
 
   networking.hostId = "acccc16e"; # Required for ZFS
 
@@ -34,18 +28,9 @@
     enable = true;
 
     datasets = {
-      "r730pool/root" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
-      "r730pool/nix" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
-      "r730pool/home" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
+      "r730pool/root" = { };
+      "r730pool/nix" = { };
+      "r730pool/home" = { };
     };
   };
 

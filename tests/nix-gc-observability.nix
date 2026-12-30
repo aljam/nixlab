@@ -12,6 +12,7 @@
       type = lib.types.str;
     };
     config = {
+      modules.features.systemd-hardening.enable = true;
       networking.servicesBindAddress = "127.0.0.1";
       networking.fleet = lib.mkForce {
         r730xd.ip = "127.0.0.1";

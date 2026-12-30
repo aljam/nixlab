@@ -40,7 +40,7 @@ nix fmt
 # Fast evaluation only: no checks are built
 nix flake check --no-build --print-build-logs
 
-# Everything, exactly like the security workflow. Builds all 49 checks including VM tests
+# Everything, exactly like the security workflow. Builds all 48 checks including VM tests
 nix flake check --show-trace
 
 # One check, with the build log
@@ -116,7 +116,6 @@ Defined in `flake.nix` under `checks.x86_64-linux`. VM means a NixOS virtual-mac
 | `tailscale-observability` | Eval | Required Tailscale alert, metric and dashboard names exist |
 | `power-profiles` | Eval | Hosts using the `power-profiles` feature run exactly one power manager |
 | `secure-boot` | Eval | Hosts that enable `secureBoot` have Lanzaboote on, GRUB and `systemd-boot` off, keys outside the Nix store and a configuration limit |
-| `restic-replication` | Eval | Replication scripts evaluate. The module is imported by no host (the check imports it itself), so it does not prove any host replicates. [#929](https://github.com/aljam/nixlab/pull/929) repaired the scripts and left the module disabled ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
 
 ### Service behaviour
 
@@ -157,7 +156,7 @@ All workflows use `ubuntu-latest`. Third-party actions are pinned to full commit
 | Workflow | Trigger | Jobs and gates | Blocks merge? |
 |---|---|---|---|
 | `ci.yml` | PR, push to `main`, manual | `changes` (path filter); `format` (`nix fmt -- --ci`, `continue-on-error: true`); `nix-check` (`nix flake check --no-build`, then evaluates every host `drvPath`; skipped on PRs that touch no Nix-related path); `select-hosts`; `build-hosts` (push and manual only, matrix over the selected hosts, pushes closures to `aljam`); `summary` | Unknown. Branch protection is not visible. `format` is advisory because of `continue-on-error` ([KG-32](KNOWN-GAPS.md#kg-32-ci-gates-are-partly-advisory)) |
-| `security.yml` | PR, push to `main`, weekly (Mon 03:23) | `gitleaks`; `security-invariants` (pinned actions, SSH key comments, explicit SOPS rules, recipients, file consistency, usage, host authorisation, `check-security-invariants.py`); `sops-recovery-drill` (`--all`, keyless); `nix` named "Evaluate Nix checks" (`nix flake check --show-trace`, builds all 49 checks) | Unknown. The job name "Evaluate Nix checks" is the one PR #932 says the `Protect main` ruleset requires. Unverified |
+| `security.yml` | PR, push to `main`, weekly (Mon 03:23) | `gitleaks`; `security-invariants` (pinned actions, SSH key comments, explicit SOPS rules, recipients, file consistency, usage, host authorisation, `check-security-invariants.py`); `sops-recovery-drill` (`--all`, keyless); `nix` named "Evaluate Nix checks" (`nix flake check --show-trace`, builds all 48 checks) | Unknown. The job name "Evaluate Nix checks" is the one PR #932 says the `Protect main` ruleset requires. Unverified |
 | `vm-tests.yml` | Nightly 04:00 UTC, manual | Matrix: `checks.x86_64-linux.monitoring-health`, `packages.x86_64-linux.firewall-isolation`, `packages.x86_64-linux.admin-isolation`. 45-minute timeout, `fail-fast: false` | No. Runs after merge |
 | `cache-warm.yml` | Manual | Builds and pushes all five host closures | No |
 | `cachix-hygiene.yml` | Manual | Builds closures and runs `scripts/cachix-hygiene.sh` ([KG-02](KNOWN-GAPS.md#kg-02-cachix-hygienesh-runs-nix-store-gc)) | No |
@@ -196,8 +195,8 @@ What no workflow validates, so reviewers have to:
 |---|---|
 | Pull requests never build a host | A PR can evaluate cleanly and still fail to build, for example a package that does not compile. `build-hosts` runs only after merge. The nightly upgrade pulls the tip of `main` without waiting for `build-hosts`, so the first real build of a broken commit can happen on the hosts at 04:00 (a failed build leaves the host on its current generation) |
 | Nothing deploys to a real host | Activation, service start order, secret decryption with real keys and hardware interaction (GPUs, IPMI fans, ZFS) are untested. VM tests approximate service logic only |
-| Several checks pass vacuously | `restic-replication` runs against a module enabled nowhere. Other checks only inspect hosts that enable a feature ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
-| Modules that no host imports | `restic-replication` ([KG-29](KNOWN-GAPS.md#kg-29-orphan-modules-and-unregistered-tests)). Merged pull requests already removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring` and `reboot-required` |
+| Several checks pass vacuously | Other checks only inspect hosts that enable a feature ([KG-30](KNOWN-GAPS.md#kg-30-coverage-limits)) |
+| Modules that no host imports | none remaining after `restic-replication` was removed ([KG-29](KNOWN-GAPS.md#kg-29-orphan-modules-and-unregistered-tests)). Merged pull requests already removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring` and `reboot-required` |
 | Alert rules are checked for syntax and wiring, not for real metrics | `NixOSRevisionDrift` cannot fire because `expectedRevision` is empty |
 | `docs/` links and anchors are not checked | No workflow validates Markdown links. See [`audits/documentation-links.md`](audits/documentation-links.md) |
 | Public-endpoint expectations and Prometheus differ | The inventory allows 401 and 302 while the blackbox module accepts only 200 ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) |

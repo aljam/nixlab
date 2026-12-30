@@ -11,31 +11,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  warm:
+  list-hosts:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
-    strategy:
-      fail-fast: false
-      matrix:
-        host: [navi, oryx, r820, r730, r730xd]
+    timeout-minutes: 10
+    outputs:
+      hosts: ${{ steps.hosts.outputs.hosts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - uses: ./.github/actions/nix-setup
+        with:
+          github-access-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Read hosts from the flake
+        id: hosts
+        run: |
+          hosts="$(nix eval --json --apply 'hosts: builtins.attrNames hosts' '.#nixosConfigurations')"
+          echo "hosts=$hosts" >> "$GITHUB_OUTPUT"
+
+  warm:
+    needs: list-hosts
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.list-hosts.outputs.hosts) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/nix-setup
+        with:
+          github-access-token: ${{ secrets.GITHUB_TOKEN }}
+          cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
       - name: Free disk space
         uses: ./.github/actions/free-disk-space
-
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-        with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
-        with:
-          name: aljam
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          extraPullNames: nix-community,nix-gaming,hyprland
-          useDaemon: false
 
       - name: Build host
         id: build

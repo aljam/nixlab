@@ -15,12 +15,27 @@
     ../features/radio.nix
     ../features/radio-visualizer.nix
     ../features/peertube.nix
+    ../features/searxng.nix
+    ../features/immich.nix
+    ../features/paperless.nix
+    ../features/miniflux.nix
+    ../features/uptime-kuma.nix
+    ../features/linkding.nix
   ];
 
   modules.features.homepage.enable = true;
   modules.features.grafana.enable = true;
   modules.features.autobrr.enable = true;
   modules.features.cleanuparr.enable = true;
+  modules.features.static-site.enable = true;
+  modules.features.radio.enable = true;
+  modules.features.radio-visualizer.enable = true;
+  modules.features.searxng.enable = true;
+  modules.features.immich.enable = true;
+  modules.features.paperless.enable = true;
+  modules.features.miniflux.enable = true;
+  modules.features.uptime-kuma.enable = true;
+  modules.features.linkding.enable = true;
 
   # Media user. The `media` group comes from media-storage.nix, imported by
   # Servarr and radio.

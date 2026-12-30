@@ -56,7 +56,6 @@ in
     inputs.disko.nixosModules.disko
     ./hardware-configuration.nix
     ./disko-config.nix
-    ../../modules/hardware/dell-poweredge.nix
     ../../modules/roles/server-core.nix
     ../../modules/features/nvidia-headless.nix
     ../../modules/roles/media-node.nix
@@ -68,22 +67,12 @@ in
     ../../modules/features/restic-backup.nix
     ../../modules/features/minecraft-neoforge.nix
     ../../modules/features/urbit.nix
-    ../../modules/features/ups.nix
     ../../modules/features/sso-forward-auth.nix
-    ../../modules/features/searxng.nix
-    ../../modules/features/immich.nix
-    ../../modules/features/paperless.nix
-    ../../modules/features/miniflux.nix
-    ../../modules/features/uptime-kuma.nix
-    ../../modules/features/linkding.nix
     ../../modules/features/syncthing.nix
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
-  modules.features.ups = {
-    enable = true;
-    role = "secondary";
-  };
+  modules.features.ups.enable = true;
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
 
@@ -106,22 +95,13 @@ in
   modules.features.urbit.enable = true;
 
   modules.features.drift-monitoring.enable = true;
-  modules.features.static-site.enable = true;
-  modules.features.radio.enable = true;
   modules.features.radio.stations = {
     vaporwave = "/mnt/media/music/vaporwave";
     eurobeat = "/mnt/media/music/eurobeat";
     maidcore = "/mnt/media/music/maidcore";
   };
-  modules.features.radio-visualizer.enable = true;
   modules.features.vaultwarden.enable = true;
   modules.features.peertube.enable = true;
-  modules.features.searxng.enable = true;
-  modules.features.immich.enable = true;
-  modules.features.paperless.enable = true;
-  modules.features.miniflux.enable = true;
-  modules.features.uptime-kuma.enable = true;
-  modules.features.linkding.enable = true;
 
   # Always-on sync hub. Data lives on mediapool/media next to Immich.
   modules.features.syncthing = {
@@ -182,7 +162,6 @@ in
     jobs.minecraft-data = {
       paths = [ "/var/lib/minecraft" ];
       schedule = "*-*-* 02:30:00";
-      randomizedDelay = "15m";
     };
     # Photos, profile images, library and Immich's own database dumps.
     # Thumbnails and transcoded videos are left out; Immich regenerates them.
@@ -193,18 +172,15 @@ in
         "/mnt/media/immich/encoded-video"
       ];
       schedule = "*-*-* 03:00:00";
-      randomizedDelay = "15m";
     };
     # Documents, search index, SQLite data and Paperless's own exporter output.
     jobs.paperless = {
       paths = [ "/mnt/media/paperless" ];
       schedule = "*-*-* 03:30:00";
-      randomizedDelay = "15m";
     };
     jobs.syncthing = {
       paths = [ "/mnt/media/syncthing" ];
       schedule = "*-*-* 03:15:00";
-      randomizedDelay = "15m";
     };
     # Dump only the Miniflux database. Immich's own dumps stay in the
     # immich job; postgres.nix is r820-only and would dump every local DB.
@@ -214,7 +190,6 @@ in
       after = [ "postgresql.service" ];
       runtimePackages = [ pkgs.postgresql ];
       schedule = "*-*-* 03:45:00";
-      randomizedDelay = "15m";
 
       preBackupScript = ''
         dumpDir=/var/lib/restic-backup/miniflux
@@ -237,12 +212,10 @@ in
     jobs.uptime-kuma = {
       paths = [ "/var/lib/private/uptime-kuma" ];
       schedule = "*-*-* 03:45:00";
-      randomizedDelay = "15m";
     };
     jobs.linkding = {
       paths = [ "/var/lib/linkding" ];
       schedule = "*-*-* 03:45:00";
-      randomizedDelay = "15m";
     };
   };
 
@@ -312,14 +285,8 @@ in
     enable = true;
 
     datasets = {
-      "mediapool/root" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
-      "mediapool/media" = {
-        useTemplate = [ "storage" ];
-        recursive = true;
-      };
+      "mediapool/root" = { };
+      "mediapool/media" = { };
     };
   };
 }

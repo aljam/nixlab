@@ -89,7 +89,7 @@ Every `sops.secrets` declaration in the repository on `main`, with its decryptin
 | `perplexity_api_key`, `github_mcp_token` | `common.yaml` | `aljam` | none (exempt) | navi, oryx |
 | `nas-credentials` | `nas.yaml` | `root` (allowlisted) | none | navi, oryx |
 | `restic-backup-password` | `backups.yaml` | `restic-backup` | none (exempt) | every host that enables `restic-backup` (r730xd, r820, navi, oryx) |
-| `restic-replication-password` | `backups.yaml` | replication user | n/a | not enabled anywhere |
+| `restic-replication-password` | `backups.yaml` | unused | n/a | leftover key; the replication module was removed and no host declares this secret |
 | `grafana-admin-password`, `grafana-secret-key` | `monitoring.yaml` | `grafana` | `grafana.service` | r730xd |
 | `ntfy-url` | `monitoring.yaml` | `alertmanager` | `ntfy-alert-relay.service` | r730xd |
 | `matrix-synapse-registration-shared-secret`, `matrix-synapse-db-config`, `matrix-recaptcha-site-key`, `matrix-recaptcha-secret-key` | `matrix.yaml` | `matrix-synapse` | `matrix-synapse.service` | r730xd |

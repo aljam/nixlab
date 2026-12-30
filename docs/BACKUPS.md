@@ -22,7 +22,7 @@ Key fact: every Restic repository is on the host it protects. Nothing is copied 
 |---|---|---|---|
 | File and database backups | Restic through `modules/features/restic-backup.nix` | Local repository `/var/lib/restic-backup/repo` on each host | Point-in-time restore of selected paths and PostgreSQL dumps |
 | ZFS snapshots | Sanoid through `modules/features/sanoid.nix` | Same pool as the data | Quick local rollback. Not a backup against pool loss |
-| Off-host replication | `modules/features/restic-replication.nix` | Not enabled on any host | Would copy repositories elsewhere. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired its scripts and timer delays and kept it disabled |
+| Off-host replication | none in this repository | Not configured | Repositories stay on the host they protect ([KG-04](KNOWN-GAPS.md#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)) |
 | Rebuild from Git | The flake | GitHub | Recreates configuration, not data. Secrets are encrypted in the repository ([Secrets](SECRETS.md)) |
 | Service recovery | Runbooks | `docs/runbooks/` | Procedures ([Recovery](RECOVERY.md)) |
 

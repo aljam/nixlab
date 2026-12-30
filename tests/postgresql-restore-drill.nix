@@ -1,6 +1,6 @@
 { pkgs }:
 
-pkgs.testers.nixosTest {
+(import ./lib/restore-drill.nix { inherit pkgs; }) {
   name = "postgresql-restore-drill";
 
   nodes.database = { lib, ... }: {

@@ -5,7 +5,6 @@
 
 {
   home.packages = with pkgs; [
-    adw-gtk3
     inter
     jetbrains-mono
   ];

@@ -63,6 +63,13 @@
 
     roles.security.deployUser.enable = true;
 
+    modules.features.ssh.enable = true;
+    modules.features.boot.enable = true;
+    modules.features.nix-cache.enable = true;
+    modules.features.audit-logging.enable = true;
+    modules.features.automatic-updates.enable = true;
+    modules.features.systemd-hardening.enable = true;
+
     # Desktops keep more: see desktop-node.nix.
     modules.features.nix-gc = {
       enable = true;

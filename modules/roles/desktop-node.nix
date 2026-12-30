@@ -45,6 +45,7 @@
     ../../modules/features/printing.nix
     ../../modules/features/secure-boot.nix
     ../../modules/features/syncthing.nix
+    ../../users/aljam/modules/features/deploy-keychain.nix
   ];
 
   nixpkgs.overlays = [
@@ -77,6 +78,13 @@
 
   boot.kernelPackages = pkgs.cachyosKernels."linuxPackages-cachyos-latest";
 
+  # Allow Nix builds, including NixOS VM integration tests, to use KVM.
+  # Firmware must expose SVM/AMD-V on navi and VT-x on oryx.
+  nix.settings.extra-sandbox-paths = [ "/dev/kvm" ];
+
+  # Replaces GRUB. Follow docs/runbooks/secure-boot.md before the first rebuild.
+  modules.features.secureBoot.enable = true;
+
   # Compressed swap in RAM, used before the disk swap partition. No hardware
   # watchdog on desktops: see modules/features/reliability.nix.
   modules.features.reliability.zramMemoryPercent = 50;
@@ -104,6 +112,19 @@
     useRoutingFeatures = "both";
     extraUpFlags = [ "--accept-routes=true" ];
   };
+
+  modules.features.audio.enable = true;
+  modules.features.bluetooth.enable = true;
+  modules.features.graphics.enable = true;
+  modules.features.hyprland.enable = true;
+  modules.features.emulation.enable = true;
+  modules.features.nas-mount.enable = true;
+  modules.features.networking-tools.enable = true;
+  modules.features.gaming.enable = true;
+  modules.features.flatpak.enable = true;
+  modules.features.fonts.enable = true;
+  modules.features.desktop-portals.enable = true;
+  modules.features.baloo-portal-compat.enable = true;
 
   modules.features.tailscale-health.enable = true;
   modules.features.node-exporter.enable = true;

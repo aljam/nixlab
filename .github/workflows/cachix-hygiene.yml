@@ -19,6 +19,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: ./.github/actions/nix-setup
+        with:
+          github-access-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet
@@ -27,10 +31,6 @@ jobs:
           sudo rm -rf /usr/local/lib/android
           sudo rm -rf "$AGENT_TOOLSDIRECTORY"
           df -h
-
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-        with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configure caches
         run: |
@@ -43,7 +43,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p cachix-hygiene/closures
-          for host in navi oryx r820 r730 r730xd; do
+          mapfile -t hosts < <(nix eval --json --apply 'hosts: builtins.attrNames hosts' '.#nixosConfigurations' | jq -r '.[]')
+          for host in "${hosts[@]}"; do
             nix build \
               --no-link \
               --print-out-paths \

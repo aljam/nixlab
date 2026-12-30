@@ -50,16 +50,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: ./.github/actions/nix-setup
         with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
-        with:
-          name: aljam
-          authToken: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
-          extraPullNames: nix-community,nix-gaming,hyprland
-          useDaemon: false
+          github-access-token: ${{ secrets.GITHUB_TOKEN }}
+          cachix-auth-token: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
 
       - name: Check formatting (nixfmt)
         run: |
@@ -87,16 +81,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: ./.github/actions/nix-setup
         with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
-        with:
-          name: aljam
-          authToken: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
-          extraPullNames: nix-community,nix-gaming,hyprland
-          useDaemon: false
+          github-access-token: ${{ secrets.GITHUB_TOKEN }}
+          cachix-auth-token: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
 
       - name: Flake check
         run: nix flake check --no-build --print-build-logs
@@ -130,6 +118,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - uses: ./.github/actions/nix-setup
+        with:
+          github-access-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Select affected hosts
         id: select
         env:
@@ -143,7 +135,19 @@ jobs:
           import subprocess
 
           event = os.environ["EVENT_NAME"]
-          all_hosts = ["navi", "oryx", "r820", "r730", "r730xd"]
+          all_hosts = json.loads(
+              subprocess.check_output(
+                  [
+                      "nix",
+                      "eval",
+                      "--json",
+                      "--apply",
+                      "hosts: builtins.attrNames hosts",
+                      ".#nixosConfigurations",
+                  ],
+                  text=True,
+              )
+          )
 
           if event != "pull_request":
               hosts = all_hosts
@@ -154,13 +158,7 @@ jobs:
                   ["git", "diff", "--name-only", base, head], text=True
               ).splitlines()
 
-              host_paths = {
-                  "navi": ["hosts/navi/"],
-                  "oryx": ["hosts/oryx/"],
-                  "r730": ["hosts/r730/"],
-                  "r730xd": ["hosts/r730xd/"],
-                  "r820": ["hosts/r820/"],
-              }
+              host_paths = {host: [f"hosts/{host}/"] for host in all_hosts}
 
               shared_paths = [
                   "flake.nix",
@@ -214,19 +212,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - uses: ./.github/actions/nix-setup
+        with:
+          github-access-token: ${{ secrets.GITHUB_TOKEN }}
+          cachix-auth-token: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
+
       - name: Free disk space
         uses: ./.github/actions/free-disk-space
-
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-        with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18.0.0
-        with:
-          name: aljam
-          authToken: ${{ github.event_name != 'pull_request' && secrets.CACHIX_AUTH_TOKEN || '' }}
-          extraPullNames: nix-community,nix-gaming,hyprland
-          useDaemon: false
 
       - name: Build host
         id: build

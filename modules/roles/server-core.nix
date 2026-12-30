@@ -3,7 +3,6 @@
 # Applied to: r730, r730xd, and other servers
 {
   config,
-  lib,
   pkgs,
   ...
 }:
@@ -15,10 +14,12 @@ let
 in
 {
   imports = [
+    ../hardware/dell-poweredge.nix
     ../features/host-baseline.nix
     ../features/node-exporter.nix
     ../features/disk-health.nix
     ../features/reverse-proxy-backends.nix
+    ../features/ups.nix
   ];
 
   assertions = [

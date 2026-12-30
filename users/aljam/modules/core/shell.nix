@@ -17,13 +17,9 @@
     bat
     eza
     fzf
-    ripgrep
     tldr
-    fd
-    btop
     ncdu
     fastfetch
-    nix-output-monitor
     just
     nvd
   ];
@@ -53,7 +49,6 @@
       ll = "eza -al --group-directories-first --icons=auto --git";
       lt = "eza --tree --level=2 --group-directories-first --icons=auto --git";
       cat = "bat --paging=never";
-      ssh = "ssh";
       nix-clean = "sudo nix-store --gc && sudo nix-collect-garbage -d && nix store optimise";
     };
 

@@ -9,7 +9,6 @@ in
   home.packages =
     with pkgs;
     [
-      jq
       lazygit
       gh
       sops

@@ -8,7 +8,7 @@
 # repositories, external integrations, and public access.
 { pkgs }:
 
-(import ./lib/restore-drill.nix { inherit pkgs; }) {
+pkgs.testers.nixosTest {
   name = "jellyseerr-restore-drill";
 
   nodes.jellyseerr = { lib, ... }: {

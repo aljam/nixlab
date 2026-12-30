@@ -9,7 +9,7 @@
 # Restic repositories, external subtitle providers, and public access.
 { pkgs }:
 
-(import ./lib/restore-drill.nix { inherit pkgs; }) {
+pkgs.testers.nixosTest {
   name = "bazarr-restore-drill";
 
   nodes.bazarr = { lib, ... }: {

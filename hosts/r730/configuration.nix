@@ -1,12 +1,10 @@
 {
   config,
-  inputs,
   ...
 }:
 
 {
   imports = [
-    inputs.disko.nixosModules.disko
     ./hardware-configuration.nix
     ./disko-config.nix
     ../../modules/roles/server-core.nix
@@ -19,19 +17,12 @@
     ../../modules/features/qwen-inference.nix
   ];
 
-  # Shuts down when the UPS on r820 signals a forced shutdown.
-  modules.features.ups.enable = true;
-
   networking.hostId = "acccc16e"; # Required for ZFS
 
-  modules.features.sanoid = {
-    enable = true;
-
-    datasets = {
-      "r730pool/root" = { };
-      "r730pool/nix" = { };
-      "r730pool/home" = { };
-    };
+  modules.features.sanoid.datasets = {
+    "r730pool/root" = { };
+    "r730pool/nix" = { };
+    "r730pool/home" = { };
   };
 
   modules.features.nvidia-headless.enable = true;
@@ -70,15 +61,12 @@
   # exists for, and gpu-fan-control keeps the P40s cool while it runs. qwen
   # and inkling are disabled. A model load keeps the unit active, so the
   # default settle and timeout are enough.
-  modules.features.upgrade-rollback = {
-    enable = true;
-    criticalUnits = [
-      "sshd.service"
-      "upsmon.service"
-      "nemochonk-inference.service"
-      "gpu-fan-control.service"
-    ];
-  };
+  modules.features.upgrade-rollback.criticalUnits = [
+    "sshd.service"
+    "upsmon.service"
+    "nemochonk-inference.service"
+    "gpu-fan-control.service"
+  ];
 
   modules.features.qwenInference = {
     enable = false;

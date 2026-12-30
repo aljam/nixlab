@@ -22,9 +22,9 @@ Work on a branch and open a PR ([Contributing](CONTRIBUTING.md)). None of these 
 | 1 | `hosts/<name>/configuration.nix`, `hosts/<name>/hardware-configuration.nix` | Add `disko-config.nix` only if disko manages the disks. `r730` and `r730xd` do, `r820`, `navi` and `oryx` do not |
 | 2 | `hosts/<name>/configuration.nix` | Import a role (`server-core`, `media-node`, `storage-node`, `desktop-node`) and the feature modules the host needs. Enable only what it needs ([Hosts](HOSTS.md#roles), [Modules](MODULES.md#enablement-patterns)) |
 | 3 | `modules/features/networking-options.nix` | Add the host to `networking.fleet`. Each entry has a static `ip`. Desktops also carry `lanIp`, ZFS servers carry `zpool`. The module rejects duplicate addresses and addresses outside the allowed prefixes |
-| 4 | `flake.nix` | Add the host name to the `nixosConfigurations` list. If disko is used, import `inputs.disko.nixosModules.disko` in the host configuration. Add the name to `deployHosts` only if `nix run .#deploy` should target it |
+| 4 | `flake.nix` | Add the host name to the `nixosConfigurations` list. Disko hosts that import `storage-node` get `inputs.disko.nixosModules.disko` from that role. Add the name to `deployHosts` only if `nix run .#deploy` should target it |
 | 5 | `.sops.yaml`, `modules/features/sops.nix`, `scripts/sops_policy.py` | Add the host's age recipient and its approved files in all three places, then re-encrypt with `sops updatekeys`. Procedure: [Add a host recipient](SECRETS.md#add-a-host-recipient) |
-| 6 | `.github/workflows/ci.yml`, `cache-warm.yml`, `cachix-hygiene.yml` | Add the host to the hard-coded lists ([Where host lists live](#where-host-lists-live)). The eval job and `nix flake check` pick the host up automatically |
+| 6 | `.github/workflows/ci.yml`, `cache-warm.yml`, `cachix-hygiene.yml` | These non-security workflows read host names from `nixosConfigurations`. The eval job and `nix flake check` pick the host up automatically |
 | 7 | `modules/features/prometheus-server.nix` and rules | Add scrape targets. A host that is not scraped is not monitored |
 | 8 | `docs/hosts/<name>.md`, `docs/HOSTS.md` | Add the host page and inventory row ([Documentation conventions](CONTRIBUTING.md#documentation-conventions)) |
 
@@ -77,10 +77,7 @@ A new host must be added by hand to each of these ([KG-28](KNOWN-GAPS.md#kg-28-h
 
 | Place | What the list controls |
 |---|---|
-| `flake.nix` `nixosConfigurations` | The host exists as a `nixosConfiguration` |
+| `flake.nix` `nixosConfigurations` | The host exists as a `nixosConfiguration`. Non-security CI, cache-warm and Cachix hygiene read this list |
 | `flake.nix` `deployHosts` | Targets of `nix run .#deploy` and `deploy-plan` |
 | `modules/features/networking-options.nix` `fleet` | Address registry used by firewall, proxy and monitoring modules |
 | `.sops.yaml`, `modules/features/sops.nix` `sopsApprovedFiles`, `scripts/sops_policy.py` | Who may decrypt which file ([KG-13](KNOWN-GAPS.md#kg-13-sops-policy-is-defined-in-three-places)) |
-| `.github/workflows/ci.yml` (`all_hosts`, `host_paths`) | Which hosts CI builds |
-| `.github/workflows/cache-warm.yml` (`matrix.host`) | Which hosts are warmed into Cachix |
-| `.github/workflows/cachix-hygiene.yml` (`for host in`) | Which hosts the hygiene script protects |

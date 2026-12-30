@@ -9,7 +9,7 @@
 # Liquidsoap integration, external listeners, and public access.
 { pkgs }:
 
-(import ./lib/restore-drill.nix { inherit pkgs; }) {
+pkgs.testers.nixosTest {
   name = "radio-restore-drill";
 
   nodes.radio = { lib, ... }: {

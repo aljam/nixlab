@@ -12,7 +12,7 @@
 # Restic repositories, external integrations, and public access.
 { pkgs }:
 
-(import ./lib/restore-drill.nix { inherit pkgs; }) {
+pkgs.testers.nixosTest {
   name = "alertmanager-restore-drill";
 
   nodes.alertmanager = { lib, ... }: {

@@ -77,7 +77,6 @@ in
     imv
     pavucontrol
     pamixer
-    cliphist
     libnotify
     reaper
     lmms

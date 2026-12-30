@@ -89,13 +89,11 @@
         ]
       ) sources;
 
-    programs.gamemode.settings.general.renice = 10;
     boot.kernel.sysctl = {
       "vm.max_map_count" = 2147483642; # required by many Proton titles / DX12
       "vm.swappiness" = 10;
       "net.core.rmem_max" = 2500000; # helps Steam downloads
     };
-    services.scx-loader.enable = true; # sched_ext, pairs well with your CachyOS kernel
     hardware.xpadneo.enable = true; # Xbox controllers over BT
     programs.gamescope.capSysNice = true;
 

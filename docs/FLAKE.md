@@ -97,7 +97,7 @@ All procedures below assume you are working on a branch and will open a PR. Run 
 
 ### Add a host
 
-The authoritative procedure, including every file that holds a host list, is in [Host onboarding](HOST-ONBOARDING.md#repository-changes). In short: a host directory, a `networking.fleet` entry, its name in the `nixosConfigurations` list in `flake.nix`, SOPS recipients in three places, and the CI host lists.
+The authoritative procedure, including every file that holds a host list, is in [Host onboarding](HOST-ONBOARDING.md#repository-changes). In short: a host directory, a `networking.fleet` entry, its name in the `nixosConfigurations` list in `flake.nix`, and SOPS recipients in three places. Non-security CI reads host names from the flake.
 
 ### Add a secret
 

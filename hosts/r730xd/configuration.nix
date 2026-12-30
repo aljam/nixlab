@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  inputs,
   ...
 }:
 let
@@ -53,7 +52,6 @@ let
 in
 {
   imports = [
-    inputs.disko.nixosModules.disko
     ./hardware-configuration.nix
     ./disko-config.nix
     ../../modules/roles/server-core.nix
@@ -70,9 +68,6 @@ in
     ../../modules/features/sso-forward-auth.nix
     ../../modules/features/syncthing.nix
   ];
-
-  # Shuts down when the UPS on r820 signals a forced shutdown.
-  modules.features.ups.enable = true;
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
 
@@ -260,33 +255,26 @@ in
   # out until the first start is confirmed.
   # The media stack (servarr, downloaders, radio, urbit) is left out too: a
   # failure there does not mean the upgrade broke the host.
-  modules.features.upgrade-rollback = {
-    enable = true;
-    criticalUnits = [
-      "sshd.service"
-      "upsmon.service"
-      "matrix-synapse.service"
-      "prometheus.service"
-      "nginx.service"
-      "grafana.service"
-      "loki.service"
-      "vaultwarden.service"
-      "jellyfin.service"
-      "alertmanager.service"
-      "ntfy-alert-relay.service"
-      "peertube.service"
-      "redis-peertube.service"
-      "podman-livekit.service"
-      "podman-lk-jwt-service.service"
-    ];
-  };
+  modules.features.upgrade-rollback.criticalUnits = [
+    "sshd.service"
+    "upsmon.service"
+    "matrix-synapse.service"
+    "prometheus.service"
+    "nginx.service"
+    "grafana.service"
+    "loki.service"
+    "vaultwarden.service"
+    "jellyfin.service"
+    "alertmanager.service"
+    "ntfy-alert-relay.service"
+    "peertube.service"
+    "redis-peertube.service"
+    "podman-livekit.service"
+    "podman-lk-jwt-service.service"
+  ];
 
-  modules.features.sanoid = {
-    enable = true;
-
-    datasets = {
-      "mediapool/root" = { };
-      "mediapool/media" = { };
-    };
+  modules.features.sanoid.datasets = {
+    "mediapool/root" = { };
+    "mediapool/media" = { };
   };
 }

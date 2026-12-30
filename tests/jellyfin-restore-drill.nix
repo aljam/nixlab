@@ -9,7 +9,7 @@
 # Restic repositories, transcoding, plugins, remote clients, and public access.
 { pkgs }:
 
-(import ./lib/restore-drill.nix { inherit pkgs; }) {
+pkgs.testers.nixosTest {
   name = "jellyfin-restore-drill";
 
   nodes.jellyfin = { lib, ... }: {

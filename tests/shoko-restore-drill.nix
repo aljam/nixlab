@@ -8,7 +8,7 @@
 # repositories, external integrations, and public access.
 { pkgs }:
 
-(import ./lib/restore-drill.nix { inherit pkgs; }) {
+pkgs.testers.nixosTest {
   name = "shoko-restore-drill";
 
   nodes.shoko = { lib, ... }: {

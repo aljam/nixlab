@@ -37,8 +37,8 @@ repeat a block, or when both members of an existing role already share it).
 ### Left in place on purpose
 
 - `maunium-stickerpicker-nix` is unused by Nix code and stays.
-- `restic-replication.nix` is imported by no host, but tests and docs still
-  reference it. Removing it is a product decision, not a dead-code proof.
+- `restic-replication.nix` was unused. The approved follow-up deleted the
+  module and its test.
 - `alert-test.nix` is used by the `alert-delivery` VM test.
 - `huggingface-cli.nix` and `nvidia-headless.nix` are each imported by only
   two hosts, so they stay host imports.
@@ -131,6 +131,28 @@ The user approved eight follow-ups on the same draft PR:
    ranges and hardening defaults unchanged. Tests that import
    `systemd-hardening` directly must enable it.
 8. Archive older `docs/CODE_REVIEW.md` history.
+
+## Post-merge KISS/DRY follow-up (2026-12-30)
+
+Scan of `main` at `930d217a` after `#1401`. Remaining work is small.
+The user approved these six items:
+
+1. Enable UPS and upgrade-rollback from `server-core`, and enable Sanoid
+   plus import Disko from `storage-node`. Every current importer already
+   does this. Keep `r820` UPS `role = "primary"`, Sanoid datasets, and
+   host `criticalUnits`.
+2. Delete unused `prometheus-server.postgresCaFile`, the TLS Blackbox
+   probe, `tls_postgres`, and the Blackbox DynamicUser override.
+3. Fix docs that still describe pre-`#1401` enablement, CI host lists,
+   test registration, and `updates.yml` tokens.
+4. Drop duplicate GameMode `renice` and `scx-loader.enable` copies. Keep
+   oryx `system76-power` overrides and `desktop-node` `scx_lavd`.
+5. Remove unused `cliphist` and the two unused test fixtures.
+6. Remove the pass-through `tests/lib/restore-drill.nix` wrapper and call
+   `pkgs.testers.nixosTest` directly in the 15 non-excluded drills.
+
+Leave Matrix, PeerTube, Vaultwarden, the sticker picker, sops, SSH
+ranges, Cloudflare, and security CI/CD jobs unchanged.
 
 ## CI failure on local nix-setup (2026-12-30)
 

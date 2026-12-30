@@ -244,9 +244,9 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-28 Hard-coded host lists
 
-- Evidence: host names are listed by hand in `ci.yml` (`all_hosts`, `host_paths`), `cache-warm.yml`, `cachix-hygiene.yml`, `modules/features/sops.nix` (`sopsApprovedFiles`), `scripts/sops_policy.py` and `flake.nix` (`deployHosts`).
-- Impact: adding a host means editing all of them, and a missed list silently excludes the host from CI or the cache ([Host onboarding](HOST-ONBOARDING.md)).
-- Recommendation: derive CI matrices from `nix eval .#nixosConfigurations --apply builtins.attrNames`.
+- Evidence: non-security workflows `ci.yml`, `cache-warm.yml` and `cachix-hygiene.yml` now read host names from `nixosConfigurations`. Host names are still listed by hand in `modules/features/sops.nix` (`sopsApprovedFiles`), `scripts/sops_policy.py` and `flake.nix` (`deployHosts`).
+- Impact: adding a host still means editing the remaining lists. A missed SOPS or deploy list can exclude the host from those paths ([Host onboarding](HOST-ONBOARDING.md)).
+- Recommendation: keep deriving CI matrices from `nix eval .#nixosConfigurations --apply builtins.attrNames`.
 
 ### KG-29 Orphan modules and unregistered tests
 
@@ -259,7 +259,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 - Evidence and detail: [Coverage limits](TESTING-AND-CI.md#coverage-limits). In short: some checks inspect nothing real, VM tests use synthetic data, and `tests/README.md` listed `host-baseline` as a registered VM test before #940 made that true, and described a run procedure that does not apply (rewritten here).
 - Merged: [#915](https://github.com/aljam/nixlab/pull/915) added an evaluation check for the Loki firewall rule.
-- Merged: [#940](https://github.com/aljam/nixlab/pull/940) registered the `host-baseline` VM test as a flake check (50 checks).
+- Merged: [#940](https://github.com/aljam/nixlab/pull/940) registered the `host-baseline` VM test as a flake check. `tests/default.nix` currently produces 48 checks.
 - Recommendation: make checks assert that their subject exists, and prefer checks that fail when a feature is enabled nowhere.
 
 ### KG-31 Update automation is split across three tools

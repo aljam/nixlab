@@ -25,14 +25,14 @@ nix build -L .#admin-isolation
 
 | Path | Contents |
 |---|---|
-| `*.nix` | One check or test per file. Only files referenced from `flake.nix` (`checks.x86_64-linux` and `packages.x86_64-linux`) run anywhere |
+| `*.nix` | One check or test per file. `tests/default.nix` registers every regular `.nix` file here except the skipped names |
 | `*-restore-drill.nix` | VM restore drills using synthetic data |
 | `runtime-isolation.nix` | Shared source for `checks.monitoring-health`, `checks.postgresql-auth` and `packages.admin-isolation` |
 | `firewall.nix` | Source for `packages.firewall-isolation` |
 | `loki-firewall-rule.nix` | Evaluation check `loki-firewall-rule`. Added by [#915](https://github.com/aljam/nixlab/pull/915) |
 | `sops-recovery-check.py` | Static helper for the `sops-recovery` check. Reads `.sops.yaml` and the encrypted files under `secrets/` as inputs and checks metadata only. Does not decrypt anything |
 | `fixtures/deploy/` | Stub commands for `deploy-behavior` |
-| `fixtures/host-secret.yaml`, `fixtures/unrelated-secret.yaml` | Small SOPS-style fixture files. No file under `tests/` or `flake.nix` references them on `main` (open question: leftover from an earlier test) |
+| `fixtures/upgrade-rollback/` | Stub commands for `upgrade-rollback` |
 
 ## Unregistered files
 
@@ -40,4 +40,4 @@ No unregistered test files remain. `audit-runtime-validation.nix` was deleted: i
 
 ## Adding a test
 
-See [Add a test](../docs/TESTING-AND-CI.md#add-a-test). Register the file in `flake.nix` in the same pull request, make it fail when the property is absent, use synthetic data, and never read `secrets/`.
+See [Add a test](../docs/TESTING-AND-CI.md#add-a-test). Add the file under `tests/`, make it fail when the property is absent, use synthetic data, and never read `secrets/`.

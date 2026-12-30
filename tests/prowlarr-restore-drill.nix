@@ -8,7 +8,7 @@
 # repositories, external indexers, and public access.
 { pkgs }:
 
-(import ./lib/restore-drill.nix { inherit pkgs; }) {
+pkgs.testers.nixosTest {
   name = "prowlarr-restore-drill";
 
   nodes.prowlarr = { lib, ... }: {

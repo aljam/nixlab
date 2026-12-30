@@ -2,7 +2,7 @@
 
 Every host pulls `main` at 04:00 (`modules/features/automatic-updates.nix`). CI proves a commit evaluates and builds; it cannot prove the host still works. `modules/features/upgrade-rollback.nix` adds a health gate: if a critical service is down after a nightly upgrade, the host switches back to the system it ran before and refuses to apply the same revision again.
 
-- Module: `modules/features/upgrade-rollback.nix` (imported by every host through `roles/common.nix`, **disabled unless a host enables it**), logic in `upgrade-rollback.sh` (shellcheck-clean; installed as `nixlab-upgrade-rollback`).
+- Module: `modules/features/upgrade-rollback.nix` (imported by every host through `roles/common.nix`, **enabled by `server-core`**), logic in `upgrade-rollback.sh` (shellcheck-clean; installed as `nixlab-upgrade-rollback`).
 - Enabled on: the three servers, **r820**, **r730** and **r730xd**. The desktops (navi, oryx) stay off.
 - Tests: `tests/upgrade-rollback.nix` (shellcheck, wiring of `nixos-upgrade`, and the script against stubbed systemctl/nix-env/git).
 - Alert: `UpgradeCheckFailed` (`upgrade-rollback-rules.yml`), plus `SystemdUnitFailed` for `nixlab-upgrade-healthcheck.service`.

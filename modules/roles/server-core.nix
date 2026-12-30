@@ -35,6 +35,8 @@ in
 
   modules.features.node-exporter.enable = true;
   modules.features.reverse-proxy-backends.enable = true;
+  modules.features.ups.enable = true;
+  modules.features.upgrade-rollback.enable = true;
 
   # Publish host security-baseline metrics through node-exporter's textfile
   # collector; Prometheus only scrapes servers, so desktops do not need it.

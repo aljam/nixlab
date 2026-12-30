@@ -36,7 +36,7 @@ Three patterns coexist. Check which one a module uses before assuming that impor
 | Option-gated fleet baselines | Enabled by `roles/common.nix` | `ssh`, `boot`, `nix-cache`, `audit-logging`, `automatic-updates`, `systemd-hardening` |
 | Mixed | Always applies a baseline and gates extras behind options | `reliability`: oomd and zram are always on; `hardwareWatchdog` is optional |
 
-Where gated modules are enabled: `roles/media-node.nix` sets `modules.features.homepage.enable` and `servarr.enable`; `roles/server-core.nix` sets the libvirt remote-management options; `roles/common.nix` enables log shipping with `mkDefault`; hosts enable the rest. Importing a gated module without enabling it is a silent no-op, which is how `recyclarr` ended up imported and disabled ([KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete)).
+Where gated modules are enabled: `roles/media-node.nix` enables the media-node apps; `roles/server-core.nix` enables UPS, upgrade-rollback, host-baseline, node-exporter, disk-health and reverse-proxy-backends; `roles/storage-node.nix` enables Sanoid and ZFS base; `roles/common.nix` enables the fleet baselines and log shipping with `mkDefault`; hosts enable the rest. Importing a gated module without enabling it is a silent no-op, which is how `recyclarr` ended up imported and disabled ([KG-16](KNOWN-GAPS.md#kg-16-recyclarr-is-disabled-and-incomplete)).
 
 Consequences:
 
@@ -64,14 +64,14 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 | Module | Kind | What it does | Notes |
 |---|---|---|---|
 | `roles/common.nix` | Role | Imports boot, log-agent, networking-options, nix-cache, sops, ssh, security-policy, systemd-hardening, audit-logging, automatic-updates | Sets the hostname from the flake argument and enables Loki log shipping by default ([Networking](NETWORKING.md#loki)) |
-| `boot.nix` | Imported means enabled | GRUB with EFI support, `systemd-boot` disabled | Desktops also set GRUB graphics modes in `modules/hardware/`. `navi` and `oryx` turn GRUB off through `secure-boot.nix` |
-| `ssh.nix` | Imported means enabled | Key-only SSH, no root login, `AllowGroups` `wheel` plus `deploy` when the deploy user is enabled, no forwarding, modern KEX, ciphers and MACs, fail2ban `sshd` jail, `users.mutableUsers = false` | Assertions keep password, interactive and root login off |
+| `boot.nix` | Option-gated fleet baseline | GRUB with EFI support, `systemd-boot` disabled | Enabled by `roles/common.nix`. Desktops also set GRUB graphics modes in `modules/hardware/`. `navi` and `oryx` turn GRUB off through `secure-boot.nix` |
+| `ssh.nix` | Option-gated fleet baseline | Key-only SSH, no root login, `AllowGroups` `wheel` plus `deploy` when the deploy user is enabled, no forwarding, modern KEX, ciphers and MACs, fail2ban `sshd` jail, `users.mutableUsers = false` | Enabled by `roles/common.nix`. Assertions keep password, interactive and root login off |
 | `sops.nix` | Imported means enabled | `mkSecret` helper, SOPS defaults, approved-file allowlist, assertions on explicit file, owner and group | [Secrets](SECRETS.md) |
 | `security-policy.nix` | Imported means enabled | Cross-cutting assertions (see [below](#security-modules-and-assertions)); declares `roles.server.enable` and `roles.security.sopsExpectedOwners` | |
-| `systemd-hardening.nix` | Imported means enabled | Sandbox baseline for units listed in `roles.security.systemdHardenedServices`, asserts every listed unit exists | |
-| `audit-logging.nix` | Imported means enabled | Kernel audit and `auditd`; persistent journal with `SystemMaxUse=2G`, `KeepFree=1G`, `MaxRetentionSec=30day` | |
-| `automatic-updates.nix` | Imported means enabled | `system.autoUpgrade` from `github:Aljam/nixlab/main` at 04:00 with 30 minutes random delay, no reboot | Assertions forbid disabling it and enabling reboots. See [Updates](UPDATES.md) |
-| `nix-cache.nix` | Imported means enabled | Five trusted substituters and keys (cache.nixos.org, aljam, nix-community, nix-gaming, hyprland) with assertions for duplicates and non-HTTPS URLs | [Cachix and builds](../CACHIX.md) |
+| `systemd-hardening.nix` | Option-gated fleet baseline | Sandbox baseline for units listed in `roles.security.systemdHardenedServices`, asserts every listed unit exists | Enabled by `roles/common.nix` |
+| `audit-logging.nix` | Option-gated fleet baseline | Kernel audit and `auditd`; persistent journal with `SystemMaxUse=2G`, `KeepFree=1G`, `MaxRetentionSec=30day` | Enabled by `roles/common.nix` |
+| `automatic-updates.nix` | Option-gated fleet baseline | `system.autoUpgrade` from `github:Aljam/nixlab/main` at 04:00 with 30 minutes random delay, no reboot | Enabled by `roles/common.nix`. Assertions forbid disabling it and enabling reboots. See [Updates](UPDATES.md) |
+| `nix-cache.nix` | Option-gated fleet baseline | Five trusted substituters and keys (cache.nixos.org, aljam, nix-community, nix-gaming, hyprland) with assertions for duplicates and non-HTTPS URLs | Enabled by `roles/common.nix`. [Cachix and builds](../CACHIX.md) |
 | `deploy-user.nix` | Imported by `common` | Dedicated `deploy` user and the forced-command `deploy-rebuild` path | Options under `roles.security.deployUser`; see [Deployment](DEPLOYMENT.md) |
 | `networking-options.nix` | Imported means enabled | Fleet address model, domains, ports (see [helpers](#shared-arguments-and-helpers)) | |
 | `log-agent.nix` | Option-gated (`services.nixlab.logShipping`) | Grafana Alloy ships the systemd journal to Loki | Default URL is loopback. The common role enables it with `mkDefault` and points it at the monitoring server |
@@ -81,8 +81,8 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 
 | Module | Kind | What it does | Hosts |
 |---|---|---|---|
-| `roles/server-core.nix` | Role | Imports host-baseline (enabled), node-exporter, disk-health (enabled, `autoDiscover = true`), reverse-proxy-backends; static address on `eno1`, nftables, Podman | all three servers |
-| `roles/storage-node.nix` | Role | Imports `sanoid` and `zfs-base` | r730, r730xd |
+| `roles/server-core.nix` | Role | Imports UPS, host-baseline, node-exporter, disk-health (`autoDiscover = true`) and reverse-proxy-backends; enables UPS and upgrade-rollback; static address on `eno1`, nftables, Podman | all three servers |
+| `roles/storage-node.nix` | Role | Imports Disko, `sanoid` and `zfs-base`; enables Sanoid and ZFS base | r730, r730xd |
 | `roles/media-node.nix` | Role | Imports the media and observability stack (see [Hosts](HOSTS.md#shared-stack-on-every-server)). | r730xd |
 | `node-exporter.nix` | Option-gated | Node exporter with a textfile directory at `/var/lib/node-exporter/textfile`, bound to the host address | all hosts |
 | `reverse-proxy-backends.nix` | Option-gated | Generates nftables `extraInputRules`: one rule per `proxyBackendPorts` entry from the proxy address, plus Prometheus scrape rules for node exporter and smartctl exporter | servers only. Merged [#931](https://github.com/aljam/nixlab/pull/931) removed the inert desktop import (desktops use iptables) |
@@ -112,8 +112,8 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `recyclarr.nix` | Enabled by `media-node`. Scheduled job that syncs TRaSH Guides quality profiles into Radarr and Sonarr. Reads `radarr_api_key` and `sonarr_api_key`; no web interface |
 | `homepage.nix` | Homepage dashboard |
 | `vaultwarden.nix` | Vaultwarden on `servicesBindAddress`, port 8222 |
-| `ups.nix` | Imported by `server-core`. NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd use the default secondary role and shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
-| `upgrade-rollback.nix`, `upgrade-rollback.sh` | Health gate around the nightly upgrade: if a critical unit is down afterwards, the host switches back to the last known-good system and skips that revision until `main` moves. Imported everywhere, enabled on the servers r820, r730 and r730xd. [`runbooks/upgrade-rollback.md`](runbooks/upgrade-rollback.md) |
+| `ups.nix` | Imported and enabled by `server-core`. NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd use the default secondary role and shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
+| `upgrade-rollback.nix`, `upgrade-rollback.sh` | Health gate around the nightly upgrade: if a critical unit is down afterwards, the host switches back to the last known-good system and skips that revision until `main` moves. Imported everywhere, enabled by `server-core` on r820, r730 and r730xd. Hosts keep `criticalUnits`. [`runbooks/upgrade-rollback.md`](runbooks/upgrade-rollback.md) |
 | `kanidm.nix` | Kanidm single sign-on (OIDC provider) on `servicesBindAddress`, port 8443 (HTTPS with a self-signed backend certificate), `auth.derezzed.info` through HAProxy. Groups, the `aljam` person and the Grafana and Jellyfin OAuth2 clients are provisioned declaratively. Imported by r820. [`runbooks/sso.md`](runbooks/sso.md) |
 | `forgejo.nix` | Private Forgejo on `servicesBindAddress`, port 3000, with an automatic pull mirror of the GitHub repository. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md) |
 | `forgejo-runner.nix` | One Forgejo Actions runner (host mode, one job at a time) that runs `.forgejo/workflows/ci.yml` on the mirror. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md#actions-runner-ci-on-r820) |
@@ -208,7 +208,7 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | `modules.features.drift-monitoring.expectedRevision`, `revisionCommand`, `criticalUnits`, `allowedTcpPorts`, `allowedUdpPorts` | empty, `nixos-version --configuration-revision`, `[ ]` |
 | `modules.features.host-baseline.journalUsageLimitBytes`, `filesystemUsageThresholdPercent` | 2 GiB (the journald `SystemMaxUse` cap), 85 |
 | `networking.monitoringServer` | `r730xd` |
-| `modules.features.prometheus-server.enable`, `postgresCaFile`, `enablePublicEndpointProbes`, `haproxyScrapeTarget` | `false`, `null`, `true`, `null` |
+| `modules.features.prometheus-server.enable`, `enablePublicEndpointProbes`, `haproxyScrapeTarget` | `false`, `true`, `null` |
 | `modules.features.node-exporter.enable`, `textfileDirectory` | `false`, `/var/lib/node-exporter/textfile` |
 | `modules.features.gpuFanControl.interval`, `minDuty` | 10 seconds, 30 percent |
 | `modules.features.radio.musicDir`, `crossfadeDuration` | `/mnt/media/music`, 3.0 seconds |

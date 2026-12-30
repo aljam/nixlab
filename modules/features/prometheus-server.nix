@@ -137,12 +137,6 @@ in
   options.modules.features.prometheus-server = {
     enable = lib.mkEnableOption "Prometheus server, Alertmanager scrape target, and Blackbox exporter";
 
-    postgresCaFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
-      default = null;
-      description = "Path to a CA bundle used to verify PostgreSQL TLS certificates. When null, the TLS PostgreSQL Blackbox probe is omitted.";
-    };
-
     enablePublicEndpointProbes = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -268,37 +262,12 @@ in
         }
       ]
       ++ lib.optionals (cfg.haproxyScrapeTarget != null) [ haproxyScrapeJob ]
-      ++ lib.optionals cfg.enablePublicEndpointProbes publicBlackboxScrapeJobs
-      ++ lib.optionals (cfg.postgresCaFile != null) [
-        {
-          job_name = "blackbox-postgres-tls";
-          metrics_path = "/probe";
-          params = {
-            module = [ "tcp_postgres" ];
-          };
-
-          static_configs = [
-            {
-              targets = [ "${config.networking.fleet.r820.ip}:5432" ];
-              labels = {
-                instance = "r820-postgresql-tls";
-                host = "r820";
-              };
-            }
-          ];
-
-          relabel_configs = blackboxRelabelConfigs;
-        }
-      ];
+      ++ lib.optionals cfg.enablePublicEndpointProbes publicBlackboxScrapeJobs;
 
       exporters.blackbox = {
         enable = true;
         listenAddress = "127.0.0.1";
         port = 9115;
-
-        # Run with a fixed identity so it can read its owner-only SOPS CA secret.
-        user = "prometheus";
-        group = "prometheus";
 
         configFile = pkgs.writeText "blackbox.yml" (
           builtins.toJSON {
@@ -318,20 +287,6 @@ in
                   preferred_ip_protocol = "ip4";
                 };
               };
-            }
-            // lib.optionalAttrs (cfg.postgresCaFile != null) {
-              tls_postgres = {
-                prober = "tcp";
-                timeout = "5s";
-                tcp = {
-                  preferred_ip_protocol = "ip4";
-                };
-                tls = true;
-                tls_config = {
-                  ca_file = cfg.postgresCaFile;
-                  server_name = "r820.lan";
-                };
-              };
             };
           }
         );
@@ -342,15 +297,6 @@ in
       "prometheus-blackbox-exporter"
       "prometheus"
     ];
-
-    # NixOS exporter services use DynamicUser by default. Disable it so the
-    # Blackbox exporter runs as the fixed prometheus user and can read the
-    # owner-only SOPS-managed PostgreSQL CA file.
-    systemd.services."prometheus-blackbox-exporter".serviceConfig = {
-      DynamicUser = lib.mkForce false;
-      User = lib.mkForce "prometheus";
-      Group = lib.mkForce "prometheus";
-    };
 
     systemd.services.prometheus.serviceConfig = {
       ReadWritePaths = [ "/var/lib/prometheus2" ];

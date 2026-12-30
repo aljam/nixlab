@@ -108,16 +108,9 @@
   # CI for the mirror: one host-mode runner running .forgejo/workflows/ci.yml.
   modules.features.forgejo-runner.enable = true;
 
-  # Canary for the nightly-upgrade rollback (modules/features/upgrade-rollback.nix).
-  # r820 is the lightest server; r730 and r730xd get the same line in later PRs.
-  modules.features.upgrade-rollback.enable = true;
-
   # The rack UPS (APC Smart-UPS 2200) is plugged into this host by USB. r820
   # shuts down last, after r730 and r730xd (modules/features/ups.nix).
-  modules.features.ups = {
-    enable = true;
-    role = "primary";
-  };
+  modules.features.ups.role = "primary";
 
   # Nightly Forgejo dump (01:30, see modules/features/forgejo.nix). It has its
   # own repository because the restore test restores the latest snapshot of

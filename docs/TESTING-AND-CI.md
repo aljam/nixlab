@@ -23,7 +23,7 @@ This page describes the code on `main`. It cannot confirm what is running on a h
 |---|---|---|---|
 | Format | `nix fmt` (`nixfmt-tree`) | `ci.yml` job `format` | Nix files are formatted |
 | Evaluation | `nix flake check --no-build`, host `drvPath` evaluation | `ci.yml` job `nix-check` | The flake and every host configuration evaluate, including all NixOS assertions |
-| Checks | `checks.x86_64-linux.*`, 49 derivations | `nix flake check` in `security.yml` and in `deploy`/`deploy-plan` | Policy, exposure, monitoring wiring, restore drills, VM behaviour |
+| Checks | `checks.x86_64-linux.*`, 48 derivations | `nix flake check` in `security.yml` and in `deploy`/`deploy-plan` | Policy, exposure, monitoring wiring, restore drills, VM behaviour |
 | Host builds | `nixosConfigurations.<host>.config.system.build.toplevel` | `ci.yml` job `build-hosts` on push to `main` and manual runs | All five hosts build and their closures reach the cache |
 | Nightly VM tests | Three attributes | `vm-tests.yml` | Firewall isolation, admin isolation, monitoring health |
 | Repository security | Python scripts, Gitleaks, Trivy, OSV | `security.yml` and others | SOPS policy, pinned actions, secrets in history, image and dependency vulnerabilities |
@@ -164,7 +164,7 @@ All workflows use `ubuntu-latest`. Third-party actions are pinned to full commit
 | `image-security.yml` | Weekly (Mon 04:47), manual | Trivy over three `:latest` images. Records the result | No |
 | `dependency-triage.yml` | Weekly (Mon 06:00), manual | OSV scan with artifact; triage-template validation; credential-like content scan of triage records | No |
 | `vulnerability-scanning.yml` | PR and push touching `flake.lock` or the workflow, weekly (Mon 04:17), manual | Reusable OSV scanner, `fail-on-vuln: true` | Probably only on lock changes |
-| `updates.yml` | Weekly (Mon 09:00), manual | `nix flake update`, push `chore/flake-update`, open a PR with `GITHUB_TOKEN` | No ([Updates](UPDATES.md)) |
+| `updates.yml` | Weekly (Mon 09:00), manual | `nix flake update`, push `chore/flake-update`, open a PR with a GitHub App token or `FLAKE_UPDATE_PAT` | No ([Updates](UPDATES.md), [flake update automation](FLAKE-UPDATE-AUTOMATION.md)) |
 | `flakehub-publish-rolling.yml` | Push to `main` | Publishes `aljam/nixlab` to FlakeHub, public, rolling, with output paths | No |
 
 `ci.yml` and `security.yml` both start on every pull request. The `nix` job in `security.yml` does not use Cachix, so every run rebuilds all VM tests from the public caches and takes much longer than the evaluation-only job in `ci.yml`.
@@ -207,7 +207,7 @@ What no workflow validates, so reviewers have to:
 ## Add a test
 
 1. Prefer an evaluation check for a policy rule and a VM test only for behaviour that needs a running service.
-2. Put it in `tests/<name>.nix` and register it in `flake.nix` under `checks.x86_64-linux`. An unregistered file is dead code.
+2. Put it in `tests/<name>.nix`. `tests/default.nix` registers every regular `.nix` file in that directory except the skipped names. An unregistered file is dead code only if it is skipped or lives outside `tests/`.
 3. Make it fail when the property is absent. Confirm it fails once on a deliberately broken configuration, then restore. A check that inspects only hosts enabling a feature must say so, and ideally assert that at least one host enables it.
 4. Use synthetic data and never read `secrets/*.yaml`.
 5. Run `nix build -L .#checks.x86_64-linux.<name>` and `nix flake check --no-build`, then add the test to [Flake checks](#flake-checks) in the same pull request.

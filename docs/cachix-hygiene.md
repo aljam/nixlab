@@ -55,7 +55,7 @@ nix build --no-link --print-out-paths \
 nix path-info --recursive --closure-size <closure-path> | sort -k2 -n | tail -n 20
 ```
 
-The workflow's host list is hard-coded in `cachix-hygiene.yml`
+The workflow reads host names from `nixosConfigurations`
 ([KG-28](KNOWN-GAPS.md#kg-28-hard-coded-host-lists)).
 
 ## Deliberate limitations

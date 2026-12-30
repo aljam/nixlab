@@ -31,7 +31,7 @@ Three patterns coexist. Check which one a module uses before assuming that impor
 
 | Pattern | Meaning | Examples |
 |---|---|---|
-| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-fabric`, `recyclarr`, `power-profiles`, `backup-assurance`, `opendeck`, `syncthing`, `grafana`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `node-exporter`, `reverse-proxy-backends`, `zfs-base`, `nvidia-headless`, `urbit`, `libvirt`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
+| Option-gated | The module declares an enable option and wraps its `config` in `lib.mkIf`. Importing without enabling does nothing. Enable options live under `modules.features.<name>.enable` unless noted | `restic-backup`, `postgres`, `inkling-inference` (`inklingInference`), `disk-health`, `drift-monitoring`, `tailscale-health`, `nix-gc`, `gpu-fan-control` (`gpuFanControl`), `homepage`, `vaultwarden`, `peertube`, `radio`, `radio-visualizer`, `static-site`, `minecraft-neoforge`, `recyclarr`, `power-profiles`, `backup-assurance`, `opendeck`, `syncthing`, `grafana`, `autobrr`, `prometheus-server`, `prometheus-alerts`, `node-exporter`, `reverse-proxy-backends`, `zfs-base`, `nvidia-headless`, `urbit`, `libvirt`. Outside that namespace: `servarr.enable`, `services.nixlab.loki.enable`, `services.nixlab.logShipping.enable` |
 | Imported means enabled | No enable option. Importing the file turns the service on | `matrix-synapse`, `matrix-rtc`, `ssh`, `audit-logging`, `automatic-updates`, `boot`, `nix-cache`, `sops`, `security-policy`, `systemd-hardening`, and desktop-session modules imported by `desktop-node` |
 | Mixed | Always applies a baseline and gates extras behind options | `reliability`: oomd and zram are always on; `hardwareWatchdog` is optional |
 
@@ -120,7 +120,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `peertube.nix` | PeerTube with local Redis; database on r820 |
 | `radio.nix`, `radio-visualizer.nix` | Icecast and Liquidsoap; visualizer page. See [`radio/`](radio/) |
 | `static-site.nix` | Static content for `derezzed.info` |
-| `minecraft-fabric.nix` | Fabric server (option-gated). Imported by r730xd. [`minecraft-fabric.md`](minecraft-fabric.md) |
+| `minecraft-neoforge.nix` | NeoForge 1.21.1 server (option-gated). Imported by r730xd. [`minecraft-neoforge.md`](minecraft-neoforge.md) |
 | `syncthing.nix` | Option-gated Syncthing. GUI on loopback; sync ports restricted to `networking.sshAllowedSources`. Enabled on `r730xd` as the hub. Creates `/mnt/media/syncthing/Obsidian` when `obsidianVault` is set. [`syncthing.md`](syncthing.md) |
 | `grafana/` | Option-gated Grafana with provisioned dashboards and alerting |
 | `media-storage.nix` | Declares the `media` group only. Imported by `servarr.nix` and `radio.nix` |
@@ -213,7 +213,7 @@ Units per job: `restic-backup-<name>`, `restic-verify-<name>`, `restic-restore-t
 | `modules.features.node-exporter.enable`, `textfileDirectory` | `false`, `/var/lib/node-exporter/textfile` |
 | `modules.features.gpuFanControl.interval`, `minDuty` | 10 seconds, 30 percent |
 | `modules.features.radio.musicDir`, `crossfadeDuration` | `/mnt/media/music`, 3.0 seconds |
-| `modules.features.minecraft-fabric.port`, `openFirewall`, `minimumMemory`, `maximumMemory` | 25565, `false`, `2048M`, `6144M` |
+| `modules.features.minecraft-neoforge.port`, `openFirewall`, `minimumMemory`, `maximumMemory` | 25565, `false`, `2048M`, `6144M` |
 | `modules.features.libvirt.enable`, `gui.enable`, `remoteManagement.enable`, `adminUsers` | `false`, `false`, `false`, `[ ]` |
 
 ## Storage and backup

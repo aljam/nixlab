@@ -58,7 +58,7 @@ Every page under `docs/`, grouped by what you need. For the overview, start with
 
 ## Applications
 
-[Syncthing](syncthing.md), [Matrix emotes and stickers](matrix-emotes-stickers.md), [Minecraft](minecraft-fabric.md) (disabled), [Urbit MCP](urbit-mcp.md), [OpenCode credentials](secrets/opencode-perplexity.md).
+[Syncthing](syncthing.md), [Matrix emotes and stickers](matrix-emotes-stickers.md), [Minecraft](minecraft-neoforge.md), [Urbit MCP](urbit-mcp.md), [OpenCode credentials](secrets/opencode-perplexity.md).
 
 ## Problems and history
 

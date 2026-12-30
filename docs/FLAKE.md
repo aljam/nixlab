@@ -35,7 +35,7 @@ What `flake.nix` pulls in and provides, and how to add things to it.
 | `opencode-desktop` | `anomalyco/opencode`, `v2.6.4` | Yes | OpenCode on desktops |
 | `jonabron` | `silrypboltec/jonabron` | Yes | Desktop packages, and Urbit on `r730xd` |
 | `llama-cpp` | `ggml-org/llama.cpp`, pinned commit | No, keeps its cache | Inference on `r730` |
-| `nix-minecraft` | `Infinidoge/nix-minecraft` | Yes | Minecraft module (disabled) |
+| `nix-minecraft` | `Infinidoge/nix-minecraft` | Yes | NeoForge Minecraft server on `r730xd` |
 | `urbit-mcp` | `gwbtc/urbit-mcp` | Not a flake | Urbit MCP |
 | `maunium-stickerpicker-nix` | `h7x4/maunium-stickerpicker-nix` | Yes | Nothing; it can be removed |
 

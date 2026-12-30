@@ -7,41 +7,36 @@
 }:
 
 let
-  cfg = config.modules.features.minecraft-fabric;
-
-  modSymlink = pkgs.linkFarm "minecraft-fabric-mods" (
-    map (mod: {
-      name = mod.name or (builtins.baseNameOf (toString mod));
-      path = mod;
-    }) cfg.mods
-  );
+  cfg = config.modules.features.minecraft-neoforge;
+  serverName = "neoforge";
+  serverDir = "${cfg.dataDir}/${serverName}";
 in
 {
   imports = [
     inputs.nix-minecraft.nixosModules.minecraft-servers
   ];
 
-  options.modules.features.minecraft-fabric = {
-    enable = lib.mkEnableOption "Fabric modded Minecraft server";
+  options.modules.features.minecraft-neoforge = {
+    enable = lib.mkEnableOption "NeoForge 1.21.1 Minecraft server";
 
     package = lib.mkOption {
       type = lib.types.package;
       default =
-        inputs.nix-minecraft.legacyPackages.${pkgs.stdenv.hostPlatform.system}.fabricServers.fabric;
-      defaultText = lib.literalExpression "inputs.nix-minecraft.legacyPackages.\\${pkgs.stdenv.hostPlatform.system}.fabricServers.fabric";
-      description = "Fabric server package used by the Minecraft server.";
+        inputs.nix-minecraft.legacyPackages.${pkgs.stdenv.hostPlatform.system}.neoforgeServers.neoforge-1_21_1;
+      defaultText = lib.literalExpression "inputs.nix-minecraft.legacyPackages.\\${pkgs.stdenv.hostPlatform.system}.neoforgeServers.neoforge-1_21_1";
+      description = "NeoForge 1.21.1 server package used by the Minecraft server.";
     };
 
     dataDir = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/minecraft";
-      description = "Parent state directory for the Fabric server.";
+      description = "Parent state directory for the NeoForge server.";
     };
 
     port = lib.mkOption {
       type = lib.types.port;
       default = 25565;
-      description = "TCP and UDP port used by the Fabric server.";
+      description = "TCP and UDP port used by the NeoForge server.";
     };
 
     openFirewall = lib.mkOption {
@@ -64,7 +59,7 @@ in
 
     motd = lib.mkOption {
       type = lib.types.str;
-      default = "nixlab Fabric server";
+      default = "nixlab NeoForge server";
       description = "Message shown in the Minecraft server list.";
     };
 
@@ -75,12 +70,6 @@ in
         alice = "00000000-0000-0000-0000-000000000000";
       };
       description = "Mapping of Minecraft usernames to offline-mode UUIDs. Leave empty to disable the whitelist.";
-    };
-
-    mods = lib.mkOption {
-      type = lib.types.listOf (lib.types.either lib.types.path lib.types.package);
-      default = [ ];
-      description = "Fabric mod JARs exposed in the server's mods directory.";
     };
   };
 
@@ -95,7 +84,7 @@ in
       openFirewall = cfg.openFirewall;
       dataDir = cfg.dataDir;
 
-      servers.fabric = {
+      servers.${serverName} = {
         enable = true;
         autoStart = true;
         package = cfg.package;
@@ -111,8 +100,17 @@ in
 
         whitelist = cfg.whitelist;
 
-        symlinks.mods = modSymlink;
+        # Keep mods writable so a jar that is not packaged in Nix can be
+        # dropped in. nix-minecraft copies declared files and would delete
+        # extra jars on stop.
+        extraStartPre = ''
+          mkdir -p mods
+        '';
       };
     };
+
+    systemd.tmpfiles.rules = [
+      "d ${serverDir}/mods 0770 minecraft minecraft - -"
+    ];
   };
 }

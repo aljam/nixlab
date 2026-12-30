@@ -64,7 +64,7 @@ in
     ../../modules/features/drift-monitoring.nix
     ../../modules/features/loki.nix
     ../../modules/features/restic-backup.nix
-    ../../modules/features/minecraft-fabric.nix
+    ../../modules/features/minecraft-neoforge.nix
     ../../modules/features/urbit.nix
     ../../modules/features/ups.nix
     ../../modules/features/sso-forward-auth.nix
@@ -137,8 +137,8 @@ in
     };
   };
 
-  modules.features.minecraft-fabric = {
-    enable = false;
+  modules.features.minecraft-neoforge = {
+    enable = true;
     openFirewall = false;
     maximumMemory = "6144M";
   };
@@ -177,8 +177,11 @@ in
       schedule = "*-*-* 02:30:00";
       randomizedDelay = "15m";
     };
-    # minecraft-data job removed: minecraft-fabric is disabled and its data
-    # directory does not exist. Re-add it when the server is enabled.
+    jobs.minecraft-data = {
+      paths = [ "/var/lib/minecraft" ];
+      schedule = "*-*-* 02:30:00";
+      randomizedDelay = "15m";
+    };
     # Photos, profile images, library and Immich's own database dumps.
     # Thumbnails and transcoded videos are left out; Immich regenerates them.
     jobs.immich = {
@@ -278,8 +281,8 @@ in
 
   # Rollback of a bad nightly upgrade (modules/features/upgrade-rollback.nix).
   # Setting criticalUnits replaces the derived list, so it is repeated here
-  # together with the services it misses. minecraft-server-fabric is left
-  # out on purpose: it crash-loops because the server was never initialised.
+  # together with the services it misses. minecraft-server-neoforge is left
+  # out until the first start is confirmed.
   # The media stack (servarr, downloaders, radio, urbit) is left out too: a
   # failure there does not mean the upgrade broke the host.
   modules.features.upgrade-rollback = {

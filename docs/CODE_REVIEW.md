@@ -2163,3 +2163,48 @@ Left for the owner:
   the checks unless a client needs the query form.
 
 No DRY extraction is proposed: no new block is repeated on three or more hosts.
+
+## r730xd NeoForge Minecraft switch (2026-12-29)
+
+Scope: replace the unused Fabric Minecraft server on `r730xd` with a NeoForge
+1.21.1 server. Findings were recorded before editing.
+
+Current state:
+
+- `hosts/r730xd/configuration.nix` imports `modules/features/minecraft-fabric.nix`
+  and sets `enable = false`, `openFirewall = false`, `maximumMemory = "6144M"`.
+- The Fabric module uses `nix-minecraft` (`services.minecraft-servers`), accepts
+  the EULA declaratively, stores data in `/var/lib/minecraft/fabric`, and runs
+  as user `minecraft`. The unit is `minecraft-server-fabric.service`. Port
+  25565 stays closed unless `openFirewall` is set.
+- The restic job for `/var/lib/minecraft` was removed because the Fabric
+  server was disabled and never initialised. `upgrade-rollback` leaves
+  `minecraft-server-fabric` out of `criticalUnits` for the same reason.
+- The locked `nix-minecraft` revision packages NeoForge, including
+  `neoforgeServers.neoforge-1_21_1`. A hand-rolled installer service is
+  unnecessary.
+
+Mod jar `schizophrenia-3.8_test-neoforge-1.21.1`:
+
+- CurseForge project 1223158 (TNK_Mods) lists 59 public files. None is named
+  `3.8_test`. Alpha/beta filters, the files API, cfwidget, Modrinth, GitHub
+  code search, and guessed `mediafilez.forgecdn.net` URLs did not produce that
+  jar.
+- Newest public NeoForge 1.21.1 file is
+  `schizophrenia-neoforge-1.21.1-2.6.jar` (file id 9324015, 25 Oct 2026).
+  Version 2.8 exists for other game versions, not for 1.21.1.
+- Do not substitute 2.6 or any other version. Leave a writable mods directory
+  so the requested jar can be dropped in.
+- Public 2.6 `neoforge.mods.toml` requires only `neoforge` and `minecraft`.
+  CurseForge lists no extra dependency mods.
+
+Plan:
+
+- Replace the Fabric module with a NeoForge 1.21.1 module that keeps the same
+  port, firewall default, user, EULA, and memory settings.
+- Enable it on `r730xd` only. Keep the firewall closed.
+- Create `/var/lib/minecraft/neoforge/mods` as a writable directory.
+- Restore the restic job for `/var/lib/minecraft` now that the server is
+  enabled. Leave the Minecraft unit out of `criticalUnits` until first start
+  is confirmed.
+- Do not change CI workflows, PeerTube, Vaultwarden, or Matrix.

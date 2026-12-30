@@ -1,6 +1,5 @@
 {
   config,
-  lib,
   pkgs,
   ...
 }:
@@ -8,14 +7,12 @@
 {
   imports = [
     ./hardware-configuration.nix
-    ../../modules/hardware/dell-poweredge.nix
     ../../modules/roles/server-core.nix
     ../../modules/features/libvirt.nix
     ../../modules/features/postgres.nix
     ../../modules/features/forgejo.nix
     ../../modules/features/kanidm.nix
     ../../modules/features/forgejo-runner.nix
-    ../../modules/features/ups.nix
   ];
 
   environment.systemPackages = with pkgs; [

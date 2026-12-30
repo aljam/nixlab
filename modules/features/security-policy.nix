@@ -173,7 +173,6 @@ in
     "ups-secondary-password" = "nutmon";
     "ntfy-url" = "alertmanager";
     "pfsense-root-ca-matrix" = "matrix-synapse";
-    "pfsense-root-ca-prometheus" = "prometheus";
     "radarr_api_key" = "recyclarr";
     "sonarr_api_key" = "recyclarr";
     # llama_api_key is omitted: r730 owns it as the inference user, while

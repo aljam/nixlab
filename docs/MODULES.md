@@ -21,7 +21,7 @@ This page describes the code on `main`. It cannot confirm what is running on a h
 |---|---|---|
 | `modules/roles/` | Host archetypes. A role is a list of imports plus shared settings | Host `configuration.nix` files |
 | `modules/features/` | One capability each. Most are optional modules with options under `modules.features.<name>` | Roles and hosts |
-| `modules/hardware/` | Vendor or chassis specifics: `dell-poweredge.nix`, `navi-desktop.nix`, `system76-laptop.nix` | Hosts |
+| `modules/hardware/` | Vendor or chassis specifics: `dell-poweredge.nix`, `navi-desktop.nix`, `system76-laptop.nix` | `server-core` imports `dell-poweredge.nix`; desktop hosts import their own hardware module |
 
 Role composition is in [Hosts](HOSTS.md#roles). The mapping from module to host is derived from the import graph, not from comments.
 
@@ -111,7 +111,7 @@ Details and ports are in [r730xd](hosts/r730xd.md) and [Public services](PUBLIC_
 | `recyclarr.nix` | Enabled by `media-node`. Scheduled job that syncs TRaSH Guides quality profiles into Radarr and Sonarr. Reads `radarr_api_key` and `sonarr_api_key`; no web interface |
 | `homepage.nix` | Homepage dashboard |
 | `vaultwarden.nix` | Vaultwarden on `servicesBindAddress`, port 8222 |
-| `ups.nix` | NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd are secondaries that shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
+| `ups.nix` | Imported by `server-core`. NUT for the rack UPS: r820 is the primary (USB driver, upsd on loopback and its LAN address, upsmon, Prometheus exporter); r730 and r730xd are secondaries that shut down first. [`runbooks/ups.md`](runbooks/ups.md) |
 | `upgrade-rollback.nix`, `upgrade-rollback.sh` | Health gate around the nightly upgrade: if a critical unit is down afterwards, the host switches back to the last known-good system and skips that revision until `main` moves. Imported everywhere, enabled on the servers r820, r730 and r730xd. [`runbooks/upgrade-rollback.md`](runbooks/upgrade-rollback.md) |
 | `kanidm.nix` | Kanidm single sign-on (OIDC provider) on `servicesBindAddress`, port 8443 (HTTPS with a self-signed backend certificate), `auth.derezzed.info` through HAProxy. Groups, the `aljam` person and the Grafana and Jellyfin OAuth2 clients are provisioned declaratively. Imported by r820. [`runbooks/sso.md`](runbooks/sso.md) |
 | `forgejo.nix` | Private Forgejo on `servicesBindAddress`, port 3000, with an automatic pull mirror of the GitHub repository. Imported by r820. [`runbooks/forgejo.md`](runbooks/forgejo.md) |

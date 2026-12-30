@@ -2227,3 +2227,52 @@ Scope: open the NeoForge Minecraft port on `r730xd` after #1399.
 Plan: set `openFirewall = true` on `r730xd` only, and update the host and
 Minecraft docs that currently say the port is closed. Do not change CI,
 PeerTube, Vaultwarden, or Matrix.
+
+## KISS/DRY flake simplification review (2026-12-30)
+
+Scope: behavior-preserving cleanup of `aljam/nixlab` on `main`. Prefer small
+deletions and role-level merges over a restructure. Security CI/CD jobs stay
+unchanged. PeerTube, Vaultwarden, Matrix, the maunium sticker picker, sops
+secrets, SSH source ranges, and Cloudflare proxying stay unchanged.
+
+Review lens: security first, then KISS, then DRY (extract only when 3+ hosts
+repeat a block, or when both members of an existing role already share it).
+
+### Proven unused or duplicated
+
+- `r820`, `r730`, and `r730xd` each import `dell-poweredge.nix` and
+  `ups.nix`. All three already import `server-core.nix`. Move those two
+  imports into the server role. Hosts keep UPS `enable` and `role`.
+- `navi` and `oryx` both set `nix.settings.extra-sandbox-paths = [ "/dev/kvm" ]`,
+  import `deploy-keychain.nix`, and set `modules.features.secureBoot.enable`.
+  Both already import `desktop-node.nix`. Move those three settings there.
+- `modules/features/graphics.nix` already enables SDDM, Plasma, and
+  `NIXOS_OZONE_WL`. `modules/features/hyprland.nix` repeats those with
+  `mkDefault`, and repeats `wl-clipboard`, `grim`, and `slurp` already
+  installed by `desktop-portals.nix`. Drop the copies in the Hyprland
+  module. Keep the Breeze SDDM theme there.
+- `hosts/oryx/gaming.nix` repeats `nvidiaPersistenced` and
+  `powerManagement.enable` already set in `system76-laptop.nix`.
+- `roles.security.sopsExpectedOwners` maps `pfsense-root-ca-prometheus`,
+  but no module declares that secret. The mapping is checked only when the
+  secret exists, so removing the dead entry changes nothing at evaluation.
+- Several `r730xd` Restic jobs set `randomizedDelay = "15m"`, which is
+  already the option default. Leave the PeerTube, Matrix, and Vaultwarden
+  job blocks untouched.
+
+### Left in place on purpose
+
+- `maunium-stickerpicker-nix` is unused by Nix code and stays.
+- `restic-replication.nix` is imported by no host, but tests and docs still
+  reference it. Removing it is a product decision, not a dead-code proof.
+- `alert-test.nix` is used by the `alert-delivery` VM test.
+- `huggingface-cli.nix` and `nvidia-headless.nix` are each imported by only
+  two hosts, so they stay host imports.
+- Feature modules that enable on import stay as they are. Gating them is a
+  later, behavior-sensitive change.
+
+### Plan
+
+Apply the proven items above, drop unused module arguments only in files
+already being edited, update docs that would otherwise drift, and run
+`nix fmt -- --ci`. Do not evaluate or build hosts in this pass.

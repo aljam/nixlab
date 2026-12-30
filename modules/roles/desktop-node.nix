@@ -45,6 +45,7 @@
     ../../modules/features/printing.nix
     ../../modules/features/secure-boot.nix
     ../../modules/features/syncthing.nix
+    ../../users/aljam/modules/features/deploy-keychain.nix
   ];
 
   nixpkgs.overlays = [
@@ -76,6 +77,13 @@
   };
 
   boot.kernelPackages = pkgs.cachyosKernels."linuxPackages-cachyos-latest";
+
+  # Allow Nix builds, including NixOS VM integration tests, to use KVM.
+  # Firmware must expose SVM/AMD-V on navi and VT-x on oryx.
+  nix.settings.extra-sandbox-paths = [ "/dev/kvm" ];
+
+  # Replaces GRUB. Follow docs/runbooks/secure-boot.md before the first rebuild.
+  modules.features.secureBoot.enable = true;
 
   # Compressed swap in RAM, used before the disk swap partition. No hardware
   # watchdog on desktops: see modules/features/reliability.nix.

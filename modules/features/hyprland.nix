@@ -1,6 +1,5 @@
 {
   inputs,
-  config,
   lib,
   pkgs,
   ...
@@ -20,13 +19,7 @@
         inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
   };
 
-  services.displayManager.sddm = {
-    enable = lib.mkDefault true;
-    wayland.enable = lib.mkDefault true;
-    theme = lib.mkDefault "breeze";
-  };
-
-  services.desktopManager.plasma6.enable = lib.mkDefault true;
+  services.displayManager.sddm.theme = lib.mkDefault "breeze";
 
   # udisks2 backend that Dolphin/Solid use to mount disks from a Hyprland
   # session. KDE Connect is enabled by the desktop role.
@@ -48,7 +41,6 @@
   ];
 
   environment.sessionVariables = {
-    NIXOS_OZONE_WL = "1";
     # Make Qt/KDE applications use kdeglobals under Hyprland, so the Plasma
     # color scheme and KWallet integration apply outside a Plasma session.
     QT_QPA_PLATFORMTHEME = "kde";
@@ -79,9 +71,6 @@
   };
 
   environment.systemPackages = with pkgs; [
-    wl-clipboard
-    grim
-    slurp
     wf-recorder
     kdePackages.kio-extras
     kdePackages.partitionmanager

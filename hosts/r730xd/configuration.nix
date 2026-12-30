@@ -56,7 +56,6 @@ in
     inputs.disko.nixosModules.disko
     ./hardware-configuration.nix
     ./disko-config.nix
-    ../../modules/hardware/dell-poweredge.nix
     ../../modules/roles/server-core.nix
     ../../modules/features/nvidia-headless.nix
     ../../modules/roles/media-node.nix
@@ -68,7 +67,6 @@ in
     ../../modules/features/restic-backup.nix
     ../../modules/features/minecraft-neoforge.nix
     ../../modules/features/urbit.nix
-    ../../modules/features/ups.nix
     ../../modules/features/sso-forward-auth.nix
     ../../modules/features/searxng.nix
     ../../modules/features/immich.nix
@@ -182,7 +180,6 @@ in
     jobs.minecraft-data = {
       paths = [ "/var/lib/minecraft" ];
       schedule = "*-*-* 02:30:00";
-      randomizedDelay = "15m";
     };
     # Photos, profile images, library and Immich's own database dumps.
     # Thumbnails and transcoded videos are left out; Immich regenerates them.
@@ -193,18 +190,15 @@ in
         "/mnt/media/immich/encoded-video"
       ];
       schedule = "*-*-* 03:00:00";
-      randomizedDelay = "15m";
     };
     # Documents, search index, SQLite data and Paperless's own exporter output.
     jobs.paperless = {
       paths = [ "/mnt/media/paperless" ];
       schedule = "*-*-* 03:30:00";
-      randomizedDelay = "15m";
     };
     jobs.syncthing = {
       paths = [ "/mnt/media/syncthing" ];
       schedule = "*-*-* 03:15:00";
-      randomizedDelay = "15m";
     };
     # Dump only the Miniflux database. Immich's own dumps stay in the
     # immich job; postgres.nix is r820-only and would dump every local DB.
@@ -214,7 +208,6 @@ in
       after = [ "postgresql.service" ];
       runtimePackages = [ pkgs.postgresql ];
       schedule = "*-*-* 03:45:00";
-      randomizedDelay = "15m";
 
       preBackupScript = ''
         dumpDir=/var/lib/restic-backup/miniflux
@@ -237,12 +230,10 @@ in
     jobs.uptime-kuma = {
       paths = [ "/var/lib/private/uptime-kuma" ];
       schedule = "*-*-* 03:45:00";
-      randomizedDelay = "15m";
     };
     jobs.linkding = {
       paths = [ "/var/lib/linkding" ];
       schedule = "*-*-* 03:45:00";
-      randomizedDelay = "15m";
     };
   };
 

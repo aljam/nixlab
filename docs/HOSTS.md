@@ -51,8 +51,8 @@ Set in `modules/roles/server-core.nix`.
 | Metrics | Node exporter, disk health and the host baseline collector |
 | Containers | Podman, without the Docker socket |
 | Bad upgrades | Rolled back automatically if a critical service fails ([runbook](runbooks/upgrade-rollback.md)) |
-| Power | UPS shutdown through NUT ([runbook](runbooks/ups.md)) |
-| Fans | `dell-fans` sets fan speed over IPMI |
+| Power | UPS module imported here; each server still sets `enable` and `role` ([runbook](runbooks/ups.md)) |
+| Fans | `dell-poweredge.nix` is imported here; `dell-fans` sets fan speed over IPMI |
 
 ## Shared stack on every desktop
 
@@ -60,7 +60,8 @@ Set in `modules/roles/desktop-node.nix`.
 
 | Area | Behaviour |
 |---|---|
-| Boot | Lanzaboote Secure Boot ([runbook](runbooks/secure-boot.md)) |
+| Boot | Lanzaboote Secure Boot, enabled by this role ([runbook](runbooks/secure-boot.md)) |
+| Builds | Nix builds can use `/dev/kvm` inside the sandbox |
 | Kernel | CachyOS kernel with the `scx_lavd` scheduler |
 | Sessions | SDDM with Plasma (default), Hyprland and NaitreHUD |
 | Firewall | iptables. No port is open to everyone; see [navi](hosts/navi.md#network-exposure) |

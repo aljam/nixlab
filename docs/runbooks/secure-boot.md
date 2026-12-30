@@ -1,6 +1,6 @@
 # Secure Boot with Lanzaboote
 
-Enables UEFI Secure Boot on the desktops with [Lanzaboote](https://github.com/nix-community/lanzaboote/tree/v1.2.0/docs) (v1.2.0). The module is `modules/features/secure-boot.nix`; `navi` and `oryx` each turn it on with `modules.features.secureBoot.enable`. `oryx` runs System76 Open Firmware, which has its own menu and caveats ([Oryx](#oryx)).
+Enables UEFI Secure Boot on the desktops with [Lanzaboote](https://github.com/nix-community/lanzaboote/tree/v1.2.0/docs) (v1.2.0). The module is `modules/features/secure-boot.nix`; `modules/roles/desktop-node.nix` turns it on for `navi` and `oryx` with `modules.features.secureBoot.enable`. `oryx` runs System76 Open Firmware, which has its own menu and caveats ([Oryx](#oryx)).
 
 Run every command on the host you are converting, one host at a time. Do `navi` first, then `oryx`. Plan about an hour per host and keep a NixOS installer USB within reach until the last step is done.
 

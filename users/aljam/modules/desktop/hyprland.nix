@@ -72,15 +72,10 @@ let
 in
 {
   home.packages = with pkgs; [
-    wl-clipboard
-    cliphist
-    grim
-    slurp
     wlogout
     awww
     blueman
     networkmanagerapplet
-    pavucontrol
     wallpaper-cycle
   ];
 

@@ -2294,3 +2294,32 @@ The user approved three follow-ups on the same draft PR:
 
 Do not touch `maunium-stickerpicker-nix`, security CI/CD, PeerTube,
 Vaultwarden, Matrix, sops files, SSH ranges, or Cloudflare.
+
+## Home Manager KISS/DRY pass (2026-12-30)
+
+Scope: `users/aljam` Home Manager modules, plus the NixOS package lists
+that duplicate those Home Manager packages. Keep NaitreHUD, Hyprland
+HDR settings, and DMS plugins. Do not do the unused-argument sweep or
+the huggingface-cli / nvidia-headless moves.
+
+Proven duplicates:
+
+- `common.nix` already installs `jq`, `ripgrep`, `fd`, `btop`, and
+  `nix-output-monitor` on every host. The same names are repeated in
+  `users/aljam/modules/core/packages.nix` and `shell.nix`.
+- `desktop-portals.nix` already installs `wl-clipboard`, `grim`, and
+  `slurp`. `hyprland.nix` repeats them in `home.packages`.
+- `apps.nix` already installs `cliphist` and `pavucontrol`.
+  `hyprland.nix` repeats both.
+- `gaming.nix` already installs `mangohud` and `protonup-qt`.
+  `apps.nix` repeats both. Keep `stablePkgs.lutris` in `apps.nix` and
+  drop the unstable `lutris` from `gaming.nix`, because the desktop
+  comment says Lutris comes from stable.
+- `rice-polish.nix` already installs Papirus and Bibata through
+  `gtk.iconTheme.package` and `gtk.cursorTheme.package`.
+  `winsur-dark.nix` repeats those two packages.
+- `shell.nix` has a no-op `ssh = "ssh"` alias.
+
+`naitre.nix` currently has one `home.packages` list and one
+`services.swayidle` block. Leave NaitreHUD, HDR monitor settings, and
+DMS plugins unchanged.

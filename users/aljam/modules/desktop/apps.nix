@@ -65,8 +65,6 @@ in
     hyphenDicts.en_US
     stablePkgs.lutris
     heroic
-    protonup-qt
-    mangohud
     corectrl
     vscodium
     intellij-idea

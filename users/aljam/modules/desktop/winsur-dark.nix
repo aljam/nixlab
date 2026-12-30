@@ -49,8 +49,6 @@ in
   home.packages = with pkgs; [
     winsur-kde
     qt6Packages.qtstyleplugin-kvantum
-    papirus-icon-theme
-    bibata-cursors
   ];
 
   programs.plasma.workspace = {

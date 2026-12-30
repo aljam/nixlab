@@ -70,7 +70,7 @@ Each Restic job creates three timers and services (`restic-backup-<job>`, `resti
 | `restic-verify-<job>` | `Sun *-*-* 04:30:00` | `restic check`, reading 10 percent of data |
 | `restic-restore-test-<job>` | `*-*-01 05:30:00` | Restores the newest snapshot of that job (`--path`) into a scratch directory and fails if an expected path is missing or contains no files |
 
-Each job writes a metric file for the node-exporter textfile collector. Prometheus on `r730xd` evaluates the rules `ResticBackupFailed` and `ResticBackupStale` ([Monitoring](MONITORING.md)). On the desktops, `backup-assurance.nix` exports freshness metrics.
+Each job writes a metric file for the node-exporter textfile collector. Prometheus on `r730xd` evaluates `ResticBackupFailed`, `ResticBackupStale` (26 hours), `ResticVerificationStale` (8 days) and `ResticRestoreTestStale` (35 days) for every host. A failed verify or restore-test unit is reported by `SystemdUnitFailed` ([Monitoring](MONITORING.md)).
 
 ```bash
 systemctl list-timers 'restic-*'

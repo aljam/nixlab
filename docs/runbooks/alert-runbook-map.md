@@ -29,6 +29,8 @@ An alert is a detection signal, not a diagnosis. Confirm the affected host, serv
 |---|---:|---|
 | `ResticBackupFailed` | critical | Inspect the backup unit journal, repository availability, credentials, and lock state; preserve evidence before changing repository state. |
 | `ResticBackupStale` | warning | Verify the last successful backup, repository integrity, schedule, and whether the backup host or repository is reachable. |
+| `ResticVerificationStale` | warning | Check the `restic-verify-<job>` timer and journal on the host; see [Backup assurance](backup-assurance.md). |
+| `ResticRestoreTestStale` | warning | Check the `restic-restore-test-<job>` timer and journal on the host; see [Backup assurance](backup-assurance.md). |
 
 ## Disk health
 

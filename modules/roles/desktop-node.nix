@@ -35,7 +35,6 @@
     ../../modules/features/talon.nix
     ../../modules/features/node-exporter.nix
     ../../modules/features/restic-backup.nix
-    ../../modules/features/backup-assurance.nix
     ../../modules/features/baloo-portal-compat.nix
     ../../modules/features/opendeck.nix
     ../../modules/features/nix-alias-browser.nix
@@ -188,7 +187,6 @@
 
   modules.features.power-profiles.enable = true;
   modules.features.gaming-performance.enable = true;
-  modules.features.backup-assurance.enable = true;
 
   modules.features.opencodeSecret.enable = true;
 

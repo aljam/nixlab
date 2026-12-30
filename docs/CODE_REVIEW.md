@@ -1183,8 +1183,7 @@ Findings before the patch:
   `/var/lib/uptime-kuma` as a symlink. Restic does not follow
   symlinks, so the job must name the real directory
   `/var/lib/private/uptime-kuma`.
-- `backup-assurance.nix` is enabled on the desktops, not on
-  `r730xd`. Prometheus `ResticBackupFailed` matches
+- Prometheus `ResticBackupFailed` matches
   `restic-backup-.*`, and `ResticBackupStale` uses the per-job
   success metric, so new jobs are covered without rule edits.
   `restic-backup.nix` already creates verify and restore-test

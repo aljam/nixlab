@@ -73,6 +73,7 @@ Servers import `modules/roles/server-core.nix`, which sets `networking.nftables.
 | Loki | `networking.subnets.lan` as a /24 | 3100/tcp | `modules/features/loki.nix`, only when `services.nixlab.loki.listenAddress` is not loopback |
 | NemoChonk | one rule per `allowedClients` entry | 8004/tcp | `modules/features/nemochonk-inference.nix` (Qwen4 on 8003 and Inkling on 8002 are disabled) |
 | BitTorrent | any | 6881/tcp and 6881/udp | `modules/features/servarr.nix` |
+| Minecraft | any | 25565/tcp | `modules/features/minecraft-neoforge.nix` |
 | LiveKit media | any | 50100-50200/udp | `modules/features/matrix-rtc.nix` |
 
 Other facts:
@@ -149,6 +150,7 @@ These ports are reachable by sources other than the proxy or a single named peer
 | 22/tcp | all servers, desktops | SSH | `192.168.1.0/24` and `100.64.0.0/10` (desktops: also `tailscale0`) | Management | Key-only, `PermitRootLogin = "no"`, `AllowGroups` limited, fail2ban, source-restricted firewall rule. See [Risk register](#risk-register) |
 | 22000/tcp+udp, 21027/udp | `navi`, `oryx`, `r730xd` | Syncthing | `networking.sshAllowedSources` | File sync | GUI stays on loopback. [`syncthing.md`](syncthing.md) |
 | 6881/tcp, 6881/udp | `r730xd` | qBittorrent | Any source | Peer connectivity for torrents | Intentional. Asserted in `servarr.nix`. Whether pfSense forwards this port from WAN is not in the repository |
+| 25565/tcp | `r730xd` | NeoForge Minecraft | Any source | Game clients | Intentional. `modules.features.minecraft-neoforge.openFirewall = true`. UDP 25565 stays closed unless query is enabled. Whether pfSense forwards this port from WAN is not in the repository |
 | 50100-50200/udp | `r730xd` | LiveKit media | Any source | WebRTC media | Needed for calls. `use_external_ip = true` |
 | 7881/tcp | `r730xd` | LiveKit ICE/TCP | Published by Podman on all addresses; no NixOS rule | WebRTC TCP fallback | Open question: see [Container ports](#container-ports) |
 | 27015, 27036, 27037, 27040 (tcp and udp) | desktops | Steam | `networking.sshAllowedSources` | Remote play, local game transfers | Not reachable from other networks |

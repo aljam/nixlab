@@ -2,6 +2,57 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Approved security follow-ups (2026-12-30, PR `#1405`)
+
+The user approved five findings. Leave Seerr and Urbit outside Kanidm.
+
+1. Probe `qb`, `miniflux`, `bookmarks`, `status`, `cleanuparr`, and
+   `urbit`. Add each reachable hostname to `docs/public-endpoints.json`
+   with the status the edge HEAD check actually sees.
+2. Add systemd hardening only where the locked nixpkgs unit can take it.
+   Kanidm already has a custom profile and leaves `ProtectSystem` unset;
+   do not apply the shared profile there.
+3. Loki stays plaintext. Drop the NAS address from the Loki source list.
+   Keep the proxy address because desktop log shipping may arrive through
+   it. TLS needs a secret or proxy and is out of scope.
+4. Shoko 5.3.3 calls `ListenAnyIP` and does not read `ASPNETCORE_URLS`.
+   Keep the existing closed firewall and assert port 8111 stays off
+   `allowedTCPPorts`.
+5. Give each public blackbox probe a module whose accepted codes come
+   from that endpoint's inventory entry. Leave the Matrix client,
+   federation, and RTC probes on `http_2xx`.
+
+## KISS/DRY and security pass (2026-12-30, after `#1402`)
+
+Scope: current `main` at `6a925629`, including `#1403` and `#1404`.
+Do not undo `#1383`, `#1385`, `#1401`, `#1402`, `#1403`, or `#1404`.
+Security CI/CD jobs, PeerTube, Vaultwarden, Matrix, the sticker picker,
+sops files, SSH ranges, and Cloudflare stay unchanged.
+
+### Proven safe
+
+- `#1401`/`#1402` gating did not drop fleet or desktop hardening.
+  `common.nix` still enables SSH, boot, nix-cache, audit logging,
+  automatic updates, and systemd hardening. Tests that import
+  `systemd-hardening` still enable it.
+- No leftover unused feature module or unused flake input, besides the
+  excluded sticker picker.
+- Bind addresses, `openFirewall`, sudo password policy, and SOPS modes
+  match the existing assertions. Minecraft `openFirewall = true` stays.
+- Security docs drifted: `docs/NETWORKING.md` still lists Homepage as
+  unauthenticated and the `*arr` apps as application authentication.
+  `docs/AUTHENTICATION.md` and `sso-forward-auth` already use Kanidm.
+  `docs/security/public-service-exposure.md` has the same stale rows.
+- `modules/features/nix-cache.nix` already trusts
+  `cache.lantian.pub/lantian`. KG-37, `CACHIX.md`, and the troubleshooting
+  row still say that cache is missing.
+
+### Plan
+
+Correct those docs only. Do not add public-endpoint inventory rows, do
+not add services to `systemdHardenedServices`, and do not change Loki,
+Shoko, or probe status codes without approval. Run only `nix fmt -- --ci`.
+
 ## KISS/DRY flake simplification review (2026-12-30)
 
 Scope: behavior-preserving cleanup of `aljam/nixlab` on `main`. Prefer small

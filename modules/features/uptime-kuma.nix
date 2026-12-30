@@ -348,6 +348,8 @@ in
   config = lib.mkIf cfg.enable {
     networking.proxyBackendPorts = [ port ];
 
+    roles.security.systemdHardenedServices = [ "uptime-kuma" ];
+
     services.uptime-kuma = {
       enable = true;
       settings = {

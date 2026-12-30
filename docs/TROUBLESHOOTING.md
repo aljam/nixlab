@@ -197,7 +197,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://<backend-ip>:<port>/
 
 | Symptom | Likely causes | Check | Remediate |
 |---|---|---|---|
-| `PublicEndpointDown` alert | Backend down, pfSense/HAProxy issue, DNS, or the endpoint legitimately returns 401 or 302 while Blackbox accepts only 200 ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) | Compare the inventory in `docs/public-endpoints.json` with the real response | Backend: [Systemd service failures](#systemd-service-failures). Gateway: outside the repository |
+| `PublicEndpointDown` alert | Backend down, pfSense/HAProxy issue, DNS, or the live status is missing from that endpoint's inventory `expected_status` ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) | Compare the inventory in `docs/public-endpoints.json` with the real response | Backend: [Systemd service failures](#systemd-service-failures). Gateway: outside the repository |
 | `PublicCertificateExpiringSoon` or `...Critical` | Certificate renewal on pfSense failed | `openssl ... -enddate` as above | Renew on pfSense. Not managed here |
 | `edge-security.yml` fails | Missing HSTS, TLS older than 1.2, status not as expected, or the host is down | Run the script above | Fix the gateway header or backend |
 | `PostgreSQLTLSVerificationFailed` or `PostgreSQLCertificateExpiring*` | The PostgreSQL certificate on `r820` expired or was replaced ([KG-05](KNOWN-GAPS.md#kg-05-postgresql-tls-certificate-has-two-writers)) | [`hosts/r820.md`](hosts/r820.md#tls-certificate) | `scripts/deploy-postgres-cert.sh` is the documented installer. Read it before use |
@@ -245,7 +245,7 @@ Authoritative detail: [Cachix](../CACHIX.md#cache-misses) and [Troubleshooting t
 |---|---|---|---|
 | Hosts compile things CI built | Different `nixpkgs` revision, different system, missing push, or the path is not signed by a trusted key | `nix path-info --store https://aljam.cachix.org <path>` | [Cache misses](../CACHIX.md#cache-misses). Run `cache-warm.yml` |
 | `warning: ignoring substituter` or `untrusted key` | Substituter not configured, or your user is not trusted. Servers set `nix.settings.substituters` from `modules/features/nix-cache.nix` | `nix config show \| grep -E 'substituters\|trusted'` | Add the substituter and its public key to your user `nix.conf` ([non-fleet machines](../CACHIX.md#use-the-cache-from-a-non-fleet-machine)) |
-| Desktop rebuilds the CachyOS kernel | The kernel cache is not in `nix-cache.nix` ([KG-37](KNOWN-GAPS.md#kg-37-desktop-kernel-cache-is-not-configured)) | `nix build` output shows a kernel build | [Desktop kernel cache](../CACHIX.md#desktop-kernel-cache) |
+| Desktop rebuilds the CachyOS kernel | Cache miss, untrusted key, or a kernel revision the maintainer cache does not have ([KG-37](KNOWN-GAPS.md#kg-37-desktop-kernel-cache-is-not-configured)) | `nix build` output shows a kernel build | [Desktop kernel cache](../CACHIX.md#desktop-kernel-cache) |
 | `cachix push` returns 401 or 403 in CI | Token missing or without push access | Workflow log | Rotate the Cachix token as a secret ([Cachix](../CACHIX.md#credentials)) |
 | Push step skipped on a PR | By design | | None |
 | Binary cache download fails or is slow | Network, Cachix outage, or cache eviction | `curl -sI https://aljam.cachix.org/nix-cache-info` | Retry; fall back to building |

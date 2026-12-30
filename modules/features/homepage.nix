@@ -288,6 +288,8 @@ in
     # Allow the pfSense HAProxy gateway to reach the dashboard backend.
     networking.proxyBackendPorts = [ 8082 ];
 
+    roles.security.systemdHardenedServices = [ "homepage-dashboard" ];
+
     services.homepage-dashboard = {
       enable = true;
 

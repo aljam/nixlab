@@ -76,8 +76,8 @@ For each public service, record and verify:
 Prometheus probes every hostname in `docs/public-endpoints.json` through the
 Blackbox exporter using the `blackbox-public` scrape job.
 
-- `PublicEndpointDown` fires when an endpoint fails to return HTTP 200 for five
-  minutes.
+- `PublicEndpointDown` fires when an endpoint fails to return one of its
+  inventory `expected_status` codes for five minutes.
 - `PublicCertificateExpiringSoon` fires when a public TLS certificate has fewer
   than 14 days remaining.
 - `PublicCertificateExpiringCritical` fires when a public TLS certificate has

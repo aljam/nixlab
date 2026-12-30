@@ -4,15 +4,15 @@ This document records the intended public exposure for services reachable throug
 
 | Public hostname | Service | Exposure | Security boundary | Disposition |
 |---|---|---|---|---|
-| `home.derezzed.info` | Homepage | `proxy` | Public dashboard; verify no privileged actions or sensitive metadata are exposed. | Keep public only if the dashboard remains non-sensitive. |
+| `home.derezzed.info` | Homepage | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
 | `jellyfin.derezzed.info` | Jellyfin | `proxy` | Application authentication. | Keep public only while user authentication and media-library permissions remain enforced. |
 | `seerr.derezzed.info` | Overseerr | `proxy` | Application authentication. | Keep public only while request and administrative actions require authentication. |
-| `sonarr.derezzed.info` | Sonarr | `proxy` | Application authentication; public probe may receive 200 or 401. | Keep public only if unauthenticated access cannot mutate configuration or trigger actions. |
-| `radarr.derezzed.info` | Radarr | `proxy` | Application authentication; public probe may receive 200 or 401. | Keep public only if unauthenticated access cannot mutate configuration or trigger actions. |
-| `prowlarr.derezzed.info` | Prowlarr | `proxy` | Application authentication; public probe may receive 200 or 401. | Keep public only if unauthenticated access cannot mutate configuration or trigger actions. |
-| `bazarr.derezzed.info` | Bazarr | `proxy` | Application authentication. | Keep public only if unauthenticated access cannot mutate configuration or trigger actions. |
-| `lidarr.derezzed.info` | Lidarr | `proxy` | Application authentication; public probe may receive 200 or 401. | Keep public only if unauthenticated access cannot mutate configuration or trigger actions. |
-| `autobrr.derezzed.info` | Autobrr | `proxy` | Application authentication. | Keep public only if unauthenticated access cannot mutate configuration or trigger actions. |
+| `sonarr.derezzed.info` | Sonarr | `proxy` | Kanidm forward auth; public probe may receive 200 or 401. | Keep public only while Kanidm remains required. |
+| `radarr.derezzed.info` | Radarr | `proxy` | Kanidm forward auth; public probe may receive 200 or 401. | Keep public only while Kanidm remains required. |
+| `prowlarr.derezzed.info` | Prowlarr | `proxy` | Kanidm forward auth; public probe may receive 200 or 401. | Keep public only while Kanidm remains required. |
+| `bazarr.derezzed.info` | Bazarr | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `lidarr.derezzed.info` | Lidarr | `proxy` | Kanidm forward auth; public probe may receive 200 or 401. | Keep public only while Kanidm remains required. |
+| `autobrr.derezzed.info` | Autobrr | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
 | `grafana.derezzed.info` | Grafana | `proxy` | Application authentication. | Keep public only while administrative access remains authenticated. |
 | `vault.derezzed.info` | Vaultwarden | `proxy` | Application authentication. | Keep public only while signups remain disabled and administrative access remains protected. |
 | `matrix.derezzed.info` | Matrix Synapse | `proxy` | Application authentication; public registration requires CAPTCHA. | Keep public only while registration controls and administrative access remain enforced. |
@@ -23,6 +23,12 @@ This document records the intended public exposure for services reachable throug
 | `search.derezzed.info` | SearXNG | `proxy` | Public metasearch; limiter may answer curl with 429. | Keep public only while the limiter and loopback bind remain in place. |
 | `auth.derezzed.info` | Kanidm | `proxy` | Kanidm accounts. | Keep public only while admin accounts remain protected. |
 | `git.derezzed.info` | Forgejo | `proxy` | Kanidm SSO; sign-in required to view. | Keep public only while registration stays off. |
+| `qb.derezzed.info` | qBittorrent | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `miniflux.derezzed.info` | Miniflux | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `bookmarks.derezzed.info` | Linkding | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `status.derezzed.info` | Uptime Kuma | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `cleanuparr.derezzed.info` | Cleanuparr | `proxy` | Kanidm forward auth. | Keep public only while Kanidm remains required. |
+| `urbit.derezzed.info` | Urbit | `proxy` | Own login. | Keep public only while the ship login remains required. |
 
 ## Rules
 

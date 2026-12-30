@@ -149,6 +149,41 @@
       "min_tls_version": "1.2"
     },
     {
+      "name": "miniflux",
+      "url": "https://miniflux.derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
+      "name": "bookmarks",
+      "url": "https://bookmarks.derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
+      "name": "status",
+      "url": "https://status.derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
+      "name": "cleanuparr",
+      "url": "https://cleanuparr.derezzed.info",
+      "expected_status": 200,
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
+      "name": "urbit",
+      "url": "https://urbit.derezzed.info",
+      "expected_status": [200, 405],
+      "require_hsts": true,
+      "min_tls_version": "1.2"
+    },
+    {
       "name": "derezzed",
       "url": "https://derezzed.info",
       "expected_status": 200,

@@ -118,9 +118,11 @@ in
         openFirewall = false;
       };
 
-      # Shoko Server calls ListenAnyIP and has no bind-address setting.
-      # Port 8111 stays off proxyBackendPorts and allowedTCPPorts.
+      # Shoko Server 5.3.3 calls ListenAnyIP and does not read
+      # ASPNETCORE_URLS, so the bind cannot be narrowed here. Keep 8111
+      # off proxyBackendPorts and allowedTCPPorts.
       shoko.enable = true;
+      shoko.openFirewall = false;
 
       jellyfin = {
         enable = true;
@@ -257,6 +259,10 @@ in
       {
         assertion = !(lib.elem 8111 proxyBackendPorts);
         message = "Shoko must remain LAN-only and must not be exposed through the HAProxy backend allowlist.";
+      }
+      {
+        assertion = !(lib.elem 8111 config.networking.firewall.allowedTCPPorts);
+        message = "Shoko port 8111 must stay off allowedTCPPorts because the server listens on every interface.";
       }
 
       # Every declared media-stack service must have an explicit proxy exposure

@@ -91,7 +91,12 @@ in
   config = lib.mkIf cfg.enable {
     networking.proxyBackendPorts = [ port ];
 
-    roles.security.systemdHardenedServices = [ "forgejo-bootstrap" ];
+    # nixpkgs already sandboxes forgejo. The shared profile uses mkDefault, so
+    # those stronger unit settings stay in place.
+    roles.security.systemdHardenedServices = [
+      "forgejo"
+      "forgejo-bootstrap"
+    ];
 
     sops.secrets."forgejo-admin-password" = mkSecret {
       name = "forgejo-admin-password";

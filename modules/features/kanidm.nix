@@ -219,6 +219,8 @@ in
     # the client secrets yet: the patch that allows it only takes effect from
     # the second start. Restarting on failure makes the first deploy converge
     # on its own.
+    # Keep Kanidm on the nixpkgs profile. That unit leaves ProtectSystem unset
+    # and force-disables PrivateUsers so it can bind and read its secrets.
     systemd.services.kanidm.serviceConfig = {
       Restart = "on-failure";
       RestartSec = "10s";

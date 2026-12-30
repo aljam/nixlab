@@ -106,15 +106,15 @@ let
 
   r730Checks = [
     (check (
-      (svc "r730" "qwen-inference").OOMScoreAdjust or null == 500
-    ) "r730: qwen-inference must be a preferred OOM victim")
+      (svc "r730" "nemochonk-inference").OOMScoreAdjust or null == 500
+    ) "r730: nemochonk-inference must be a preferred OOM victim")
     (check (
-      ((svc "r730" "qwen-inference").ManagedOOMPreference or null) != "omit"
-    ) "r730: qwen-inference must not be exempt from oomd")
+      ((svc "r730" "nemochonk-inference").ManagedOOMPreference or null) != "omit"
+    ) "r730: nemochonk-inference must not be exempt from oomd")
   ];
 
   checks = hostChecks ++ r730Checks;
 in
-hosts.r820.pkgs.runCommand "reliability-config-check" { } ''
+builtins.deepSeq checks hosts.r820.pkgs.runCommand "reliability-config-check" { } ''
   touch $out
 ''

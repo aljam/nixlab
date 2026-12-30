@@ -11,9 +11,8 @@ Module: [`modules/features/reliability.nix`](../../modules/features/reliability.
   `sshd`, `nix-daemon`, `tailscaled`, `postgresql`, `matrix-synapse`,
   `vaultwarden`, `upsd`, `upsmon`, `upsdrv`, `prometheus`, `alertmanager`,
   where each one runs.
-- Preferred victims: `qwen-inference` and `inkling-inference`
-  (`OOMScoreAdjust=500`) when enabled. Both are off, and the running
-  `nemochonk-inference` is not in the list, so r730 has no preferred victim.
+- Preferred victims on r730: whichever of `nemochonk-inference`,
+  `qwen-inference` and `inkling-inference` is enabled (`OOMScoreAdjust=500`).
 - zram swap: 50% of RAM on the desktops (used before their disk swap
   partition), 25% of RAM capped at 8 GiB on the servers, which have no disk
   swap. The cap keeps compressed swap from competing with the ZFS ARC on r730

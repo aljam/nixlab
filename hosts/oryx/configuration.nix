@@ -9,7 +9,6 @@
   imports = [
     inputs.nixos-hardware.nixosModules.system76
     ./hardware-configuration.nix
-    ./gaming.nix
     ../../modules/roles/desktop-node.nix
     ../../modules/hardware/system76-laptop.nix
     ../../modules/features/usbguard.nix
@@ -23,6 +22,15 @@
   programs.gamemode.settings.custom = {
     start = lib.mkForce "${pkgs.system76-power}/bin/system76-power profile performance";
     end = lib.mkForce "${pkgs.system76-power}/bin/system76-power profile balanced";
+  };
+
+  # Intel thermal management for sustained gaming workloads.
+  # system76-laptop.nix leaves thermald off beside system76-power.
+  services.thermald.enable = lib.mkForce true;
+
+  # Provide additional shader-cache headroom for repeated game launches.
+  environment.sessionVariables = {
+    __GL_SHADER_DISK_CACHE_SIZE = "10737418240";
   };
 
   # Laptop joins untrusted networks; randomize the Wi-Fi MAC per scan and connect.

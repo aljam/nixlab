@@ -2,6 +2,29 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Approved gaming fold (2026-12-30, after `#1405`)
+
+Scope: current `main` at `6526f99f`. Behavior stays identical on every host.
+Security CI/CD jobs, PeerTube, Vaultwarden, Matrix, the sticker picker, sops
+files, SSH ranges, and Cloudflare stay unchanged. Verification is
+`nix fmt -- --ci` only.
+
+The user approved three items:
+
+1. Fold `hosts/oryx/gaming.nix` into `hosts/oryx/configuration.nix`. Keep
+   `lib.mkForce true` on `thermald`, because `system76-laptop.nix` still
+   disables it. Keep the NVIDIA shader-cache session variable. Update
+   `docs/hosts/oryx.md`.
+2. Merge `modules/features/gaming-performance.nix` into
+   `modules/features/gaming.nix`. Keep the power-profiles assertion and
+   oryx's `mkForce` GameMode commands. Drop the separate enable and import.
+   Update docs that still name the old module.
+3. Drop `hardware.graphics.enable32Bit` from `gaming.nix`. `graphics.nix`
+   already sets it, and both modules are enabled together on the desktops.
+
+Leave the desktop option gates, `navi-desktop.nix`, and the one-use wrappers
+unchanged.
+
 ## Approved security follow-ups (2026-12-30, PR `#1405`)
 
 The user approved five findings. Leave Seerr and Urbit outside Kanidm.

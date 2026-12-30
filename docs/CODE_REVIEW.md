@@ -2,6 +2,37 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## KISS/DRY and security pass (2026-12-30, after `#1402`)
+
+Scope: current `main` at `6a925629`, including `#1403` and `#1404`.
+Do not undo `#1383`, `#1385`, `#1401`, `#1402`, `#1403`, or `#1404`.
+Security CI/CD jobs, PeerTube, Vaultwarden, Matrix, the sticker picker,
+sops files, SSH ranges, and Cloudflare stay unchanged.
+
+### Proven safe
+
+- `#1401`/`#1402` gating did not drop fleet or desktop hardening.
+  `common.nix` still enables SSH, boot, nix-cache, audit logging,
+  automatic updates, and systemd hardening. Tests that import
+  `systemd-hardening` still enable it.
+- No leftover unused feature module or unused flake input, besides the
+  excluded sticker picker.
+- Bind addresses, `openFirewall`, sudo password policy, and SOPS modes
+  match the existing assertions. Minecraft `openFirewall = true` stays.
+- Security docs drifted: `docs/NETWORKING.md` still lists Homepage as
+  unauthenticated and the `*arr` apps as application authentication.
+  `docs/AUTHENTICATION.md` and `sso-forward-auth` already use Kanidm.
+  `docs/security/public-service-exposure.md` has the same stale rows.
+- `modules/features/nix-cache.nix` already trusts
+  `cache.lantian.pub/lantian`. KG-37, `CACHIX.md`, and the troubleshooting
+  row still say that cache is missing.
+
+### Plan
+
+Correct those docs only. Do not add public-endpoint inventory rows, do
+not add services to `systemdHardenedServices`, and do not change Loki,
+Shoko, or probe status codes without approval. Run only `nix fmt -- --ci`.
+
 ## KISS/DRY flake simplification review (2026-12-30)
 
 Scope: behavior-preserving cleanup of `aljam/nixlab` on `main`. Prefer small

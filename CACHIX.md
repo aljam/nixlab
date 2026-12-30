@@ -153,9 +153,9 @@ curl -sS https://aljam.cachix.org/nix-cache-info
 
 ## Desktop kernel cache
 
-`modules/roles/desktop-node.nix` sets `boot.kernelPackages` to the CachyOS kernel from the `nix-cachyos-kernel` input, which `navi` and `oryx` use. The previous version of this page described using the [CachyOS kernel maintainer's binary cache](https://github.com/xddxdd/nix-cachyos-kernel/issues/110) because a first rebuild otherwise compiled the kernel and could run out of space. `modules/features/nix-cache.nix` on `main` does not list that cache, so a desktop does not use it unless you pass it on the command line. Open question: whether a normal rebuild finds the kernel in `aljam` or `cache.nixos.org` ([KG-37](docs/KNOWN-GAPS.md#kg-37-desktop-kernel-cache-is-not-configured)).
+`modules/roles/desktop-node.nix` sets `boot.kernelPackages` to the CachyOS kernel from the `nix-cachyos-kernel` input, which `navi` and `oryx` use. `modules/features/nix-cache.nix` trusts the [CachyOS kernel maintainer's binary cache](https://github.com/xddxdd/nix-cachyos-kernel/issues/110), so a normal desktop rebuild can substitute that kernel ([KG-37](docs/KNOWN-GAPS.md#kg-37-desktop-kernel-cache-is-not-configured)).
 
-If a desktop build compiles the kernel and fails on space, build without activating and pass the cache explicitly. The key is the maintainer's published public key, copied from the existing instruction:
+If a desktop build still compiles the kernel and fails on space, build without activating and pass the cache explicitly:
 
 ```bash
 sudo nixos-rebuild build --flake ".#$(hostname -s)" \
@@ -163,7 +163,7 @@ sudo nixos-rebuild build --flake ".#$(hostname -s)" \
   --option extra-trusted-public-keys 'lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ='
 ```
 
-Rerun with `switch` in place of `build` to apply. Confirm the URL and key against the maintainer's current documentation before use, since this repository does not pin them. If the kernel still compiles, check free space and inodes on the Nix store filesystem and on the daemon's build filesystem. `/build` in the error is the sandbox path, not necessarily a mount.
+Rerun with `switch` in place of `build` to apply. Confirm the URL and key against `modules/features/nix-cache.nix` and the maintainer's current documentation. If the kernel still compiles, check free space and inodes on the Nix store filesystem and on the daemon's build filesystem. `/build` in the error is the sandbox path, not necessarily a mount.
 
 ## Troubleshooting
 

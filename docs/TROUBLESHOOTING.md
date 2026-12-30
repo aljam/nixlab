@@ -245,7 +245,7 @@ Authoritative detail: [Cachix](../CACHIX.md#cache-misses) and [Troubleshooting t
 |---|---|---|---|
 | Hosts compile things CI built | Different `nixpkgs` revision, different system, missing push, or the path is not signed by a trusted key | `nix path-info --store https://aljam.cachix.org <path>` | [Cache misses](../CACHIX.md#cache-misses). Run `cache-warm.yml` |
 | `warning: ignoring substituter` or `untrusted key` | Substituter not configured, or your user is not trusted. Servers set `nix.settings.substituters` from `modules/features/nix-cache.nix` | `nix config show \| grep -E 'substituters\|trusted'` | Add the substituter and its public key to your user `nix.conf` ([non-fleet machines](../CACHIX.md#use-the-cache-from-a-non-fleet-machine)) |
-| Desktop rebuilds the CachyOS kernel | The kernel cache is not in `nix-cache.nix` ([KG-37](KNOWN-GAPS.md#kg-37-desktop-kernel-cache-is-not-configured)) | `nix build` output shows a kernel build | [Desktop kernel cache](../CACHIX.md#desktop-kernel-cache) |
+| Desktop rebuilds the CachyOS kernel | Cache miss, untrusted key, or a kernel revision the maintainer cache does not have ([KG-37](KNOWN-GAPS.md#kg-37-desktop-kernel-cache-is-not-configured)) | `nix build` output shows a kernel build | [Desktop kernel cache](../CACHIX.md#desktop-kernel-cache) |
 | `cachix push` returns 401 or 403 in CI | Token missing or without push access | Workflow log | Rotate the Cachix token as a secret ([Cachix](../CACHIX.md#credentials)) |
 | Push step skipped on a PR | By design | | None |
 | Binary cache download fails or is slow | Network, Cachix outage, or cache eviction | `curl -sI https://aljam.cachix.org/nix-cache-info` | Retry; fall back to building |

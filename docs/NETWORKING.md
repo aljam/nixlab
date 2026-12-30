@@ -102,15 +102,15 @@ Public hostnames are served to the internet by HAProxy on pfSense. The inventory
 
 | Name | URL | Backend host | Expected status in inventory | Authentication ([`AUTHENTICATION.md`](AUTHENTICATION.md)) |
 |---|---|---|---|---|
-| `homepage` | `https://home.derezzed.info` | r730xd | 200 | None |
+| `homepage` | `https://home.derezzed.info` | r730xd | 200 | Kanidm forward auth |
 | `jellyfin` | `https://jellyfin.derezzed.info` | r730xd | 200 | Local accounts, registration disabled |
 | `seerr` | `https://seerr.derezzed.info` | r730xd | 200 | Local accounts |
-| `sonarr` | `https://sonarr.derezzed.info` | r730xd | 200 or 401 | Application authentication |
-| `radarr` | `https://radarr.derezzed.info` | r730xd | 200 or 401 | Application authentication |
-| `prowlarr` | `https://prowlarr.derezzed.info` | r730xd | 200 or 401 | Application authentication |
-| `bazarr` | `https://bazarr.derezzed.info` | r730xd | 200 | Application authentication |
-| `lidarr` | `https://lidarr.derezzed.info` | r730xd | 200 or 401 | Application authentication |
-| `autobrr` | `https://autobrr.derezzed.info` | r730xd | 200 | Application authentication |
+| `sonarr` | `https://sonarr.derezzed.info` | r730xd | 200 or 401 | Kanidm forward auth |
+| `radarr` | `https://radarr.derezzed.info` | r730xd | 200 or 401 | Kanidm forward auth |
+| `prowlarr` | `https://prowlarr.derezzed.info` | r730xd | 200 or 401 | Kanidm forward auth |
+| `bazarr` | `https://bazarr.derezzed.info` | r730xd | 200 | Kanidm forward auth |
+| `lidarr` | `https://lidarr.derezzed.info` | r730xd | 200 or 401 | Kanidm forward auth |
+| `autobrr` | `https://autobrr.derezzed.info` | r730xd | 200 | Kanidm forward auth |
 | `grafana` | `https://grafana.derezzed.info` | r730xd | 200 | Local accounts, authenticator-app MFA |
 | `vaultwarden` | `https://vault.derezzed.info` | r730xd | 200 | Local accounts, admin token, authenticator-app MFA |
 | `matrix` | `https://matrix.derezzed.info` | r730xd | 200 | Local accounts, registration with CAPTCHA |

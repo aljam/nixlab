@@ -56,7 +56,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 | 22 | [KG-30](#kg-30-coverage-limits) | Several checks pass without checking anything | Medium | Certain | M | Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`. Merged [#915](https://github.com/aljam/nixlab/pull/915) added the Loki rule check |
 | 23 | [KG-07](#kg-07-smart-coverage-is-one-of-24-disks-on-r730xd) | Resolved: SMART devices are auto-discovered | Medium | Certain | S | none |
 | 24 | [KG-16](#kg-16-recyclarr-is-disabled-and-incomplete) | Resolved: Recyclarr is enabled and configured | Low | Certain | S | none |
-| 25 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Desktop kernel cache is not configured | Low | Unverified | S | none |
+| 25 | [KG-37](#kg-37-desktop-kernel-cache-is-not-configured) | Resolved: the CachyOS kernel cache is trusted | Low | Unverified | S | none |
 | 26 | [KG-36](#kg-36-blackbox-probes-accept-only-http-200) | Probes accept only 200, inventory allows 401 and 302 | Medium | Possible | S | none |
 
 ### Low
@@ -304,10 +304,8 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-37 Desktop kernel cache is not configured
 
-- Evidence: `desktop-node` uses the CachyOS kernel from `nix-cachyos-kernel`. `modules/features/nix-cache.nix` does not list that maintainer's cache. Earlier documentation told operators to pass it by hand ([Cachix](../CACHIX.md#desktop-kernel-cache)).
-- Impact: a desktop rebuild may compile the kernel locally and run out of space.
-- Open question: whether `aljam` or `cache.nixos.org` already contains the kernel.
-- Recommendation: if a desktop compiles the kernel, add the maintainer's substituter and key to `nix-cache.nix` after confirming them against upstream.
+- Status: resolved on `main`. `modules/features/nix-cache.nix` trusts `https://cache.lantian.pub/lantian` with the maintainer key. `#1403` added the same cache to CI. Kept so that links to this identifier still work.
+- Former evidence: `desktop-node` used the CachyOS kernel, and `nix-cache.nix` did not list that maintainer's cache.
 
 ### KG-38 Desktop disks are not encrypted
 

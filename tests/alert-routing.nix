@@ -58,6 +58,6 @@ let
   ++ severityChecks
   ++ routingPolicyChecks;
 in
-pkgs.runCommand "alert-routing-check" { } ''
+builtins.deepSeq checks pkgs.runCommand "alert-routing-check" { } ''
   touch $out
 ''

@@ -78,10 +78,7 @@ in
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
-  modules.features.ups = {
-    enable = true;
-    role = "secondary";
-  };
+  modules.features.ups.enable = true;
 
   boot.kernelParams = [ "zfs.zfs_arc_max=6871947636" ];
 

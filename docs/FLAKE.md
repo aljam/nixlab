@@ -47,7 +47,7 @@ Do not edit `flake.lock` by hand. See [Updates](UPDATES.md).
 |---|---|
 | `nixosConfigurations` | `navi`, `oryx`, `r820`, `r730`, `r730xd` |
 | `apps` | `deploy` and `deploy-plan`, from `scripts/apps.nix` |
-| `checks` | 49 checks, from `tests/default.nix` ([Testing and CI](TESTING-AND-CI.md)) |
+| `checks` | 48 checks, from `tests/default.nix` ([Testing and CI](TESTING-AND-CI.md)) |
 | `packages` | `installer-iso`, `urbit-mcp`, plus the VM tests `firewall-isolation` and `admin-isolation`, which `nix flake check` does not build |
 | `devShells` | `math` and `sec` |
 | `formatter` | `nixfmt-tree` |

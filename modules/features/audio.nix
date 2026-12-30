@@ -1,16 +1,25 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
-  security.rtkit.enable = true;
+  options.modules.features.audio.enable = lib.mkEnableOption "PipeWire desktop audio";
 
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    alsa.support32Bit = true; # Required for 32-bit audio in Fightcade/Wine
-    pulse.enable = true;
+  config = lib.mkIf config.modules.features.audio.enable {
+    security.rtkit.enable = true;
+
+    services.pipewire = {
+      enable = true;
+      alsa.enable = true;
+      alsa.support32Bit = true; # Required for 32-bit audio in Fightcade/Wine
+      pulse.enable = true;
+    };
+
+    environment.systemPackages = with pkgs; [
+      easyeffects
+    ];
   };
-
-  environment.systemPackages = with pkgs; [
-    easyeffects
-  ];
 }

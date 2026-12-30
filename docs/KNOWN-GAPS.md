@@ -98,7 +98,7 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-04 All Restic repositories are local to the host they protect
 
-- Evidence: every Restic repository path is on the host being backed up. `restic-replication.nix` would copy repositories elsewhere, but it is imported by no host. Merged [#929](https://github.com/aljam/nixlab/pull/929) repaired its scripts and timer delays and left it disabled.
+- Evidence: every Restic repository path is on the host being backed up. This repository has no off-host replication module.
 - Impact: loss of a host, its disks, ransomware or an operator error removes data and its backups together. A backup that shares a failure domain with its source is not a backup against those events.
 - Recommendation: choose an off-host target, enable replication or an off-site Restic repository, and test a restore from it ([Backups](BACKUPS.md)).
 
@@ -250,14 +250,14 @@ Ranked by impact first, then likelihood, then effort to fix. Effort is a rough g
 
 ### KG-29 Orphan modules and unregistered tests
 
-- Modules imported by no host: `restic-replication`. Merged [#935](https://github.com/aljam/nixlab/pull/935) removed `pgadmin`. `alert-test` is used only by the `alert-delivery` VM test ([KG-20](#kg-20-alerts-that-cannot-fire)).
+- Modules imported by no host: none. Merged [#935](https://github.com/aljam/nixlab/pull/935) removed `pgadmin`. The unused `restic-replication` module was removed later. `alert-test` is used only by the `alert-delivery` VM test ([KG-20](#kg-20-alerts-that-cannot-fire)).
 - Test files not registered in `flake.nix`: none. `audit-runtime-validation` was deleted because it asserted audit rules the module never defined. Merged [#940](https://github.com/aljam/nixlab/pull/940) registered `host-baseline`.
 - Already removed on `main`: `nix-builder` ([#934](https://github.com/aljam/nixlab/pull/934)), `desktop-sync-monitoring`, `nix-hygiene`, `pawtunes`, `reboot-required` and its test ([#936](https://github.com/aljam/nixlab/pull/936)), the HAProxy dashboard module and its test ([#937](https://github.com/aljam/nixlab/pull/937)), `loki-firewall` and both `postgres-dump-verification` tests ([#938](https://github.com/aljam/nixlab/pull/938)), `qwen-inference` ([#921](https://github.com/aljam/nixlab/pull/921)), and the `mail-node` and `ai-node` roles ([#933](https://github.com/aljam/nixlab/pull/933)).
-- Recommendation: decide whether `restic-replication` is meant to be enabled ([KG-04](#kg-04-all-restic-repositories-are-local-to-the-host-they-protect)), then re-run the inventory in [Modules](MODULES.md).
+- Recommendation: re-run the inventory in [Modules](MODULES.md) after module removals. Off-host backups remain [KG-04](#kg-04-all-restic-repositories-are-local-to-the-host-they-protect).
 
 ### KG-30 Coverage limits
 
-- Evidence and detail: [Coverage limits](TESTING-AND-CI.md#coverage-limits). In short: `restic-replication` and similar checks inspect nothing real, VM tests use synthetic data, and `tests/README.md` listed `host-baseline` as a registered VM test before #940 made that true, and described a run procedure that does not apply (rewritten here).
+- Evidence and detail: [Coverage limits](TESTING-AND-CI.md#coverage-limits). In short: some checks inspect nothing real, VM tests use synthetic data, and `tests/README.md` listed `host-baseline` as a registered VM test before #940 made that true, and described a run procedure that does not apply (rewritten here).
 - Merged: [#915](https://github.com/aljam/nixlab/pull/915) added an evaluation check for the Loki firewall rule.
 - Merged: [#940](https://github.com/aljam/nixlab/pull/940) registered the `host-baseline` VM test as a flake check (50 checks).
 - Recommendation: make checks assert that their subject exists, and prefer checks that fail when a feature is enabled nowhere.

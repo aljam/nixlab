@@ -51,7 +51,7 @@ Set in `modules/roles/server-core.nix`.
 | Metrics | Node exporter, disk health and the host baseline collector |
 | Containers | Podman, without the Docker socket |
 | Bad upgrades | Rolled back automatically if a critical service fails ([runbook](runbooks/upgrade-rollback.md)) |
-| Power | UPS module imported here; each server still sets `enable` and `role` ([runbook](runbooks/ups.md)) |
+| Power | UPS module imported here; each server sets `enable`. `r820` is primary; the others default to secondary ([runbook](runbooks/ups.md)) |
 | Fans | `dell-poweredge.nix` is imported here; `dell-fans` sets fan speed over IPMI |
 
 ## Shared stack on every desktop

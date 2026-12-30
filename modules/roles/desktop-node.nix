@@ -113,6 +113,19 @@
     extraUpFlags = [ "--accept-routes=true" ];
   };
 
+  modules.features.audio.enable = true;
+  modules.features.bluetooth.enable = true;
+  modules.features.graphics.enable = true;
+  modules.features.hyprland.enable = true;
+  modules.features.emulation.enable = true;
+  modules.features.nas-mount.enable = true;
+  modules.features.networking-tools.enable = true;
+  modules.features.gaming.enable = true;
+  modules.features.flatpak.enable = true;
+  modules.features.fonts.enable = true;
+  modules.features.desktop-portals.enable = true;
+  modules.features.baloo-portal-compat.enable = true;
+
   modules.features.tailscale-health.enable = true;
   modules.features.node-exporter.enable = true;
   modules.features.libvirt.enable = true;

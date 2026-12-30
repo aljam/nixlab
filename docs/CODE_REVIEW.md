@@ -2276,3 +2276,21 @@ repeat a block, or when both members of an existing role already share it).
 Apply the proven items above, drop unused module arguments only in files
 already being edited, update docs that would otherwise drift, and run
 `nix fmt -- --ci`. Do not evaluate or build hosts in this pass.
+
+## Approved follow-ups (2026-12-30)
+
+The user approved three follow-ups on the same draft PR:
+
+1. Gate the always-on-import desktop feature modules with
+   `modules.features.<name>.enable` and enable them from `desktop-node`,
+   so `navi` and `oryx` keep the same session, audio, gaming, NAS, and
+   portal behavior. Leave common, server, Matrix, and security modules
+   that enable on import unchanged.
+2. Delete `restic-replication.nix` and its test. No host imports it.
+   Leave `secrets/backups.yaml` untouched.
+3. Default `modules.features.ups.role` to `"secondary"` and drop the
+   redundant secondary lines on `r730` and `r730xd`. `r820` keeps
+   `role = "primary"`.
+
+Do not touch `maunium-stickerpicker-nix`, security CI/CD, PeerTube,
+Vaultwarden, Matrix, sops files, SSH ranges, or Cloudflare.

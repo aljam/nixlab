@@ -6,11 +6,21 @@
 # the portal an application identity without exposing Baloo in application
 # launchers.
 {
-  environment.etc."xdg/applications/org.kde.baloo.desktop".text = ''
-    [Desktop Entry]
-    Type=Application
-    Name=KDE Baloo
-    Exec=baloo_file_extractor %U
-    NoDisplay=true
-  '';
+  config,
+  lib,
+  ...
+}:
+{
+  options.modules.features.baloo-portal-compat.enable =
+    lib.mkEnableOption "Baloo desktop-entry compatibility for xdg-desktop-portal";
+
+  config = lib.mkIf config.modules.features.baloo-portal-compat.enable {
+    environment.etc."xdg/applications/org.kde.baloo.desktop".text = ''
+      [Desktop Entry]
+      Type=Application
+      Name=KDE Baloo
+      Exec=baloo_file_extractor %U
+      NoDisplay=true
+    '';
+  };
 }

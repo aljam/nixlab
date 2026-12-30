@@ -20,10 +20,7 @@
   ];
 
   # Shuts down when the UPS on r820 signals a forced shutdown.
-  modules.features.ups = {
-    enable = true;
-    role = "secondary";
-  };
+  modules.features.ups.enable = true;
 
   networking.hostId = "acccc16e"; # Required for ZFS
 

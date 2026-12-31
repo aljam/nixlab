@@ -2,6 +2,19 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Lidarr restore drill copy race (2026-12-31)
+
+Security run `52990917915` failed in `lidarr-restore-drill`. The test
+copied `/var/lib/lidarr-restore` while Lidarr was running, and `cp`
+failed because `logs.db-wal` and `logs.db-shm` disappeared mid-copy.
+
+The other `*arr` restore drills copy the same way, but each test owns
+its own script. There is no shared helper. Stop Lidarr before the copy,
+then start it again before the final API check. Leave the other drills
+unchanged.
+
+## Syncthing sandbox regression (2026-12-31, after `#1407`)
+
 ## Syncthing sandbox regression (2026-12-31, after `#1407`)
 
 `navi` journal: `mkdir /home/aljam: permission denied`. The evaluated

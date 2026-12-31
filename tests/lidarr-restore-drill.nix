@@ -74,6 +74,10 @@ pkgs.testers.nixosTest {
         lidarr.wait_until_succeeds(lidarr_status(api_key), timeout=180)
 
     with subtest("representative Lidarr state is backed up"):
+        # Stop Lidarr before copying so SQLite WAL files cannot disappear
+        # mid-copy. systemctl stop is synchronous.
+        lidarr.succeed("systemctl stop lidarr")
+
         lidarr.succeed(
           "sudo -u lidarr install -d -m 0750 " + shlex.quote(lidarr_backup)
         )
@@ -93,6 +97,10 @@ pkgs.testers.nixosTest {
           "sudo -u lidarr install -m 0660 /dev/null "
           + shlex.quote(f"{music_backup}/album")
         )
+
+        lidarr.succeed("systemctl start lidarr")
+        lidarr.wait_for_unit("lidarr.service")
+        lidarr.wait_for_open_port(8686)
 
     with subtest("Lidarr state restores into an isolated directory"):
         lidarr.succeed(

@@ -22,8 +22,6 @@ in
   options.modules.features.cleanuparr.enable = lib.mkEnableOption "Cleanuparr download queue cleaner";
 
   config = lib.mkIf cfg.enable {
-    networking.proxyBackendPorts = [ port ];
-
     users.groups.cleanuparr = { };
     users.users.cleanuparr = {
       isSystemUser = true;

@@ -199,7 +199,7 @@ What no workflow validates, so reviewers have to:
 | Modules that no host imports | none remaining after `restic-replication` was removed ([KG-29](KNOWN-GAPS.md#kg-29-orphan-modules-and-unregistered-tests)). Merged pull requests already removed `nix-builder`, `nix-hygiene`, `pawtunes`, `desktop-sync-monitoring` and `reboot-required` |
 | Alert rules are checked for syntax and wiring, not for real metrics | `NixOSRevisionDrift` cannot fire because `expectedRevision` is empty |
 | `docs/` links and anchors are not checked | No workflow validates Markdown links. See [`audits/documentation-links.md`](audits/documentation-links.md) |
-| Public-endpoint expectations and Prometheus differ | The inventory allows 401 and 302 while the blackbox module accepts only 200 ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) |
+| Public-endpoint expectations and Prometheus match | Each public probe accepts that endpoint's inventory `expected_status`. Matrix client, federation, and RTC probes still accept only 200 ([KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200)) |
 | Container images are mutable and are scanned weekly only | A `:latest` update between scans reaches hosts unreviewed ([KG-25](KNOWN-GAPS.md#kg-25-mutable-container-image-tags)) |
 | Branch protection and required checks are invisible | The repository cannot prove that any workflow blocks a merge ([KG-26](KNOWN-GAPS.md#kg-26-github-compromise-equals-fleet-root)) |
 | Desktop and GPU behaviour | `navi` and `oryx` have no VM tests. The `inkling-inference` GPU path was untested in [#925](https://github.com/aljam/nixlab/pull/925), and Inkling is disabled on `r730` now |

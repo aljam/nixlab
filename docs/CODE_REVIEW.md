@@ -2,6 +2,63 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Approved follow-ups (2026-12-31, PR `#1407`)
+
+The user approved proposals 1, 2, 3, and 5. Leave Tailscale
+`useRoutingFeatures` unchanged. Same exclusions as the earlier pass.
+Verification is `nix fmt -- --ci` plus narrow evals of the changed
+firewall rules, ports, Syncthing unit, and Jellyfin start command.
+
+1. Move qBittorrent `6881/tcp` and `6881/udp` off `allowedTCPPorts` /
+   `allowedUDPPorts`. Accept those ports only from `192.168.1.0/24` and
+   `100.64.0.0/10`.
+2. Stop listing Kanidm-gated app ports in `proxyBackendPorts`. Add them
+   to `internalOnlyPorts`. HAProxy keeps reaching nginx on `8090`.
+   Seerr and Jellyfin stay on the HAProxy allow-list.
+3. Add `syncthing` to the shared systemd sandbox. Keep `dataDir`,
+   `configDir`, `databaseDir`, the Obsidian vault, and any folder path
+   declared in Nix writable.
+4. Bind Jellyfin with `LocalNetworkAddresses` in `network.xml`. Run that
+   write from `ExecStartPre`, because the hardware-acceleration
+   `preStart` can `exit 0` and skip a later `preStart` fragment. Keep
+   loopback in the bind list so local checks still work. Keep `8096`
+   reachable only from HAProxy.
+
+## Security and KISS/DRY pass (2026-12-31, after `#1406`)
+
+## Security and KISS/DRY pass (2026-12-31, after `#1406`)
+
+Scope: current `main` at `95175518`. Do not undo `#1401`, `#1402`, `#1405`,
+or `#1406`. Security CI/CD jobs, PeerTube, Vaultwarden, Matrix, the sticker
+picker, sops files, SSH ranges, and Cloudflare stay unchanged. Loki stays
+plaintext, Shoko stays unbound to one address, Seerr and Urbit stay outside
+Kanidm, and the Kanidm unit keeps its own hardening. Verification is
+`nix fmt -- --ci`, plus a narrow eval of the new loopback assertions.
+
+### Proven safe
+
+- Kanidm-gated apps already listen on loopback. `sso-forward-auth.nix` sets
+  the `*arr` bind addresses and Homepage `HOSTNAME`. Paperless, Miniflux,
+  Linkding, Uptime Kuma, Autobrr, and Cleanuparr already assert loopback.
+  Sonarr, Radarr, Prowlarr, Lidarr, Bazarr, Homepage, and qBittorrent do not.
+- qBittorrent's web UI is forced to `127.0.0.1` in `ExecStartPre`. The swarm
+  port 6881 stays open on purpose.
+- `#1405` hardening and bind rules are still in place. No unused feature
+  module turned up. No new shared abstraction is justified.
+- Security docs drifted after `#1405`: `docs/NETWORKING.md` still calls
+  Homepage unauthenticated, still describes Loki as open to the LAN `/24`,
+  and still says public blackbox probes accept only 200.
+  `docs/TESTING-AND-CI.md` repeats the blackbox claim. `docs/SECURITY.md`
+  lists only the original internal-only ports.
+
+### Plan
+
+Add the missing loopback assertions. Correct the stale security docs.
+Leave port closures, Syncthing sandboxing, and Tailscale routing as
+proposals. Do not change runtime service behaviour.
+
+## Approved gaming fold (2026-12-30, after `#1405`)
+
 ## Approved gaming fold (2026-12-30, after `#1405`)
 
 Scope: current `main` at `6526f99f`. Behavior stays identical on every host.

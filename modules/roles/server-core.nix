@@ -55,7 +55,8 @@ in
     }
   ];
 
-  # Disable NetworkManager on servers (use systemd-networkd)
+  # Disable NetworkManager on servers. `networking.useNetworkd` is not set,
+  # so the scripted network stack stays in effect.
   networking.networkmanager.enable = false;
 
   # Disable IPv6

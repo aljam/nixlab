@@ -25,6 +25,11 @@ in [Networking](NETWORKING.md).
 Desktops apply the source restriction with iptables `extraCommands`. `r730xd`
 uses nftables `extraInputRules`. `openDefaultPorts` stays false.
 
+The unit uses the shared systemd sandbox. `dataDir`, `configDir`, the
+database directory, the Obsidian vault, and any folder path declared in Nix
+stay writable. A folder added only in the GUI, outside those paths, cannot
+be written until it is declared.
+
 ## How sync works on this network
 
 Syncthing talks directly between devices. With global discovery and relays

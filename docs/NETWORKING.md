@@ -34,7 +34,7 @@ No document in this repository should repeat an IP address. Addresses live in on
 | `networking.monitoringServer` | Host that runs Prometheus. Default `r730xd` |
 | `networking.servicesBindAddress` | Address that proxied services bind to. Defaults to the host's `fleet.<host>.ip` |
 | `networking.proxyBackendPorts` | TCP ports the HAProxy source address may reach. Feature modules append their own ports |
-| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199, 2283, 8099, 8384, 28981 |
+| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199, 2283, 8099, 8384, 28981, 8085, 9091, and the Kanidm-gated app ports |
 
 Assertions in `networking-options.nix` enforce unique fleet addresses, addresses inside the allowed prefixes (`lan`, `nas`, `100.`), and that no internal-only port is proxied. To find an address, evaluate it rather than reading it from a document:
 
@@ -53,7 +53,7 @@ nix eval --raw .#nixosConfigurations.r730xd.config.networking.fleet.r730xd.ip
 | VPN | Tailscale tailnet (desktops) | Whatever Tailscale ACLs permit | Not in the repository. Open question |
 | Management | Authorised desktop, `deploy` user | SSH to servers | Key-only SSH, `AllowGroups` `wheel` and `deploy`, fail2ban |
 
-The design assumption is that a server accepts traffic only from the proxy, from named peers on named ports, and SSH only from the home LAN and the Tailscale range. There is no east-west authentication on Loki, node exporter, Prometheus or Inkling beyond the source-address rule. Anyone who can spoof or take over an allowed source address, or who gains a foothold on the LAN where the rule allows the whole subnet, reaches those services unauthenticated.
+The design assumption is that a server accepts traffic only from the proxy, from named peers on named ports, and SSH only from the home LAN and the Tailscale range. There is no east-west authentication on Loki, node exporter, Prometheus or Inkling beyond the source-address rule. Anyone who can spoof or take over an allowed source address reaches those services unauthenticated. Loki accepts only the fleet addresses in `modules/features/loki.nix`, not the whole LAN `/24`.
 
 ## Firewall
 
@@ -72,17 +72,17 @@ Servers import `modules/roles/server-core.nix`, which sets `networking.nftables.
 | PostgreSQL | one rule per unique `allowedClients` address | 5432/tcp | `modules/features/postgres.nix` |
 | Loki | `networking.subnets.lan` as a /24 | 3100/tcp | `modules/features/loki.nix`, only when `services.nixlab.loki.listenAddress` is not loopback |
 | NemoChonk | one rule per `allowedClients` entry | 8004/tcp | `modules/features/nemochonk-inference.nix` (Qwen4 on 8003 and Inkling on 8002 are disabled) |
-| BitTorrent | any | 6881/tcp and 6881/udp | `modules/features/servarr.nix` |
+| BitTorrent | `192.168.1.0/24` and `100.64.0.0/10` | 6881/tcp and 6881/udp | `modules/features/servarr.nix` |
 | Minecraft | any | 25565/tcp | `modules/features/minecraft-neoforge.nix` |
 | LiveKit media | any | 50100-50200/udp | `modules/features/matrix-rtc.nix` |
 
 Other facts:
 
 - IPv6 is disabled on servers (`networking.enableIPv6 = false`).
-- NetworkManager is disabled on servers. The comment in `server-core.nix` says systemd-networkd, but `networking.useNetworkd` is not set anywhere, so the scripted network stack is in effect. Open question: confirm on a host with `networkctl status`.
+- NetworkManager is disabled on servers. `networking.useNetworkd` is not set, so the scripted network stack is in effect. Open question: confirm on a host with `networkctl status`.
 - Servers use `networking.fleet.proxy.ip` as default gateway and as the only nameserver.
 - `wireguard-tools` and `mkcert` are installed on servers. No WireGuard interface is configured anywhere in the repository.
-- The assertion in `servarr.nix` requires 6881 to stay in `allowedTCPPorts` and `allowedUDPPorts`, so removing that exposure requires changing the assertion as well.
+- The assertion in `servarr.nix` requires 6881 to stay off `allowedTCPPorts` and `allowedUDPPorts`, and to keep a source-scoped input rule for the home LAN and Tailscale.
 
 ### Desktop firewall
 
@@ -137,13 +137,13 @@ How the pieces fit:
 
 1. HAProxy on pfSense terminates TLS for each hostname and forwards to `<backend ip>:<port>`. The HAProxy configuration, certificates and ACME or renewal setup live on pfSense and are not in this repository ([`PUBLIC_SERVICES.md`](PUBLIC_SERVICES.md) states the requirements it must meet).
 2. Each backend port is opened to the proxy address only, through `networking.proxyBackendPorts` and `reverse-proxy-backends.nix`.
-3. Assertions in `modules/features/security-policy.nix` and `networking-options.nix` fail the build if an internal-only port (5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199) is added to the list.
+3. Assertions in `modules/features/security-policy.nix` and `networking-options.nix` fail the build if an internal-only port is added to the list. The list is PostgreSQL, Prometheus, node exporter, Blackbox, Alertmanager, Loki, NUT, the NUT exporter, Immich, SearXNG, the Syncthing GUI, and every Kanidm-gated app port. HAProxy reaches those apps only through nginx on `8090`.
 4. Prometheus probes every public URL with the blackbox exporter and `PublicEndpointDown` fires when `probe_success` is 0 for five minutes.
 
 Things to know:
 
 - Public blackbox probes accept each inventory entry's `expected_status`. Matrix client, federation, and RTC probes still use `http_2xx` and accept only 200.
-- The Homepage dashboard is public and unauthenticated by design, according to [`AUTHENTICATION.md`](AUTHENTICATION.md). It lists service names and links. See [Risk register](#risk-register).
+- Homepage is behind Kanidm forward auth. It listens on loopback, and nginx on port 8090 checks the sign-in first ([`AUTHENTICATION.md`](AUTHENTICATION.md)).
 - Backend traffic from HAProxy to the servers is plain HTTP on the LAN unless pfSense is configured otherwise. Open question: confirm whether any backend uses TLS.
 - Matrix RTC is split. `rtc.derezzed.info` goes through the proxy to LiveKit on 7880 and lk-jwt-service on 8081, but the media plane (7881/tcp, 50100-50200/udp) is direct, see below.
 
@@ -155,12 +155,12 @@ These ports are reachable by sources other than the proxy or a single named peer
 |---|---|---|---|---|---|
 | 22/tcp | all servers, desktops | SSH | `192.168.1.0/24` and `100.64.0.0/10` (desktops: also `tailscale0`) | Management | Key-only, `PermitRootLogin = "no"`, `AllowGroups` limited, fail2ban, source-restricted firewall rule. See [Risk register](#risk-register) |
 | 22000/tcp+udp, 21027/udp | `navi`, `oryx`, `r730xd` | Syncthing | `networking.sshAllowedSources` | File sync | GUI stays on loopback. [`syncthing.md`](syncthing.md) |
-| 6881/tcp, 6881/udp | `r730xd` | qBittorrent | Any source | Peer connectivity for torrents | Intentional. Asserted in `servarr.nix`. Whether pfSense forwards this port from WAN is not in the repository |
+| 6881/tcp, 6881/udp | `r730xd` | qBittorrent | `192.168.1.0/24` and `100.64.0.0/10` | Peer connectivity for torrents | Source-restricted in `servarr.nix`. Internet peers can still be reached outbound. Whether pfSense forwards this port from WAN is not in the repository |
 | 25565/tcp | `r730xd` | NeoForge Minecraft | Any source | Game clients | Intentional. `modules.features.minecraft-neoforge.openFirewall = true`. UDP 25565 stays closed unless query is enabled. Whether pfSense forwards this port from WAN is not in the repository |
 | 50100-50200/udp | `r730xd` | LiveKit media | Any source | WebRTC media | Needed for calls. `use_external_ip = true` |
 | 7881/tcp | `r730xd` | LiveKit ICE/TCP | Published by Podman on all addresses; no NixOS rule | WebRTC TCP fallback | Open question: see [Container ports](#container-ports) |
 | 27015, 27036, 27037, 27040 (tcp and udp) | desktops | Steam | `networking.sshAllowedSources` | Remote play, local game transfers | Not reachable from other networks |
-| 3100/tcp | `r730xd` | Loki | The LAN /24 | Log ingestion from every host | Unauthenticated. See [Loki](#loki) |
+| 3100/tcp | `r730xd` | Loki | Fleet host addresses and the proxy | Log ingestion from every host | Unauthenticated. See [Loki](#loki) |
 | 5432/tcp | `r820` | PostgreSQL | `r730xd` address only | Application databases | `hostssl` with `scram-sha-256` is asserted in the module. See [`hosts/r820.md`](hosts/r820.md#postgresql) |
 | 8004/tcp | `r730` | NemoChonk (Qwen4 on 8003 and Inkling on 8002 are disabled) | One address per `allowedClients` entry | LLM inference for desktops | Plain HTTP with an API key. The allowed client is the pfSense address because desktops route through it |
 | 3493/tcp | `r820` | NUT upsd | `r730` and `r730xd` addresses only; upsd also listens on loopback | UPS state and shutdown signal for the secondaries | Authenticated for control, unauthenticated for reads. See [`runbooks/ups.md`](runbooks/ups.md) |
@@ -189,7 +189,7 @@ Loki (`modules/features/loki.nix`, namespace `services.nixlab.loki`) is the only
 
 Alloy ships the whole systemd journal, so sshd, sudo and service logs from every host leave the host in clear text. Loki requires the `nixlab` tenant header, but that header is not a secret. The host firewall allows the five NixOS hosts, their desktop LAN addresses, and the proxy. The NAS is excluded. A permitted source can still push forged log lines or query journals. Cryptographic authentication or TLS would need a reverse proxy or new secrets and is tracked as [KG-18](KNOWN-GAPS.md#kg-18-loki-is-unauthenticated-and-plaintext).
 
-Open question: how desktop journals reach `r730xd`. The desktops are in a separate network and the rule matches the server LAN /24. The path (Tailscale, routing through pfSense, or not at all) is not shown in the repository. Check with the `{host="navi"}` query in Grafana Explore.
+Open question: how desktop journals reach `r730xd`. The rule allows each desktop Tailscale address, each desktop LAN address, and the proxy. The path those packets take is not shown in the repository. Check with the `{host="navi"}` query in Grafana Explore.
 
 Runbook: [`runbooks/loki-remote-access-firewall.md`](runbooks/loki-remote-access-firewall.md). Merged [#915](https://github.com/aljam/nixlab/pull/915) added the `loki-firewall-rule` evaluation check, which requires every TCP/3100 rule to name LAN sources no wider than a /24 and forbids opening 3100 through `allowedTCPPorts` or port 9096 at all. Merged [#938](https://github.com/aljam/nixlab/pull/938) removed the unregistered `loki-firewall` test it replaces.
 
@@ -253,7 +253,7 @@ Facts first, then the concern. None of these are changed by this documentation s
 | LiveKit 7881/tcp published on all addresses | `matrix-rtc.nix` | Unclear filtering ([Container ports](#container-ports)) | [KG-19](KNOWN-GAPS.md#kg-19-unproven-direct-exposure-of-livekit) |
 | Desktop `extraInputRules` were inert (resolved) | [Desktop firewall](#desktop-firewall) | Resolved by merged #931. A guard in `nftables-input-rules` prevents a repeat | [KG-17](KNOWN-GAPS.md#kg-17-inert-desktop-nftables-rules) |
 | Unreachable alerts for DNS and DHCP | [DNS](#dns) | A DNS or DHCP outage raises no alert | [KG-20](KNOWN-GAPS.md#kg-20-alerts-that-cannot-fire) |
-| Blackbox accepts only 200 | [Public services](#public-services) | A public endpoint that answers 401 would alert permanently | Open question |
+| Public blackbox probes accept each inventory status (resolved) | [Public services](#public-services) | Was: an endpoint that answered 401 would alert permanently | [KG-36](KNOWN-GAPS.md#kg-36-blackbox-probes-accept-only-http-200) |
 | Private addresses in a document | `docs/monitoring-tailscale-nat.md` | Information disclosure in a public repository | [KG-21](KNOWN-GAPS.md#kg-21-private-addresses-in-documentation) |
 | Whole-fleet root through GitHub | Auto-upgrade pulls `github:Aljam/nixlab` | A compromised repository or account reaches every server | [Security](SECURITY.md#automatic-upgrades) |
 

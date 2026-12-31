@@ -301,6 +301,30 @@ in
         assertion = cfg.upstreams ? ${cfg.portal};
         message = "modules.features.sso-forward-auth.upstreams must include the portal (${cfg.portal}).";
       }
-    ];
+    ]
+    ++ lib.optional (cfg.upstreams ? sonarr) {
+      assertion = (config.services.sonarr.settings.server.bindaddress or "") == "127.0.0.1";
+      message = "Sonarr must listen on loopback so only the Kanidm forward-auth nginx can reach it.";
+    }
+    ++ lib.optional (cfg.upstreams ? radarr) {
+      assertion = (config.services.radarr.settings.server.bindaddress or "") == "127.0.0.1";
+      message = "Radarr must listen on loopback so only the Kanidm forward-auth nginx can reach it.";
+    }
+    ++ lib.optional (cfg.upstreams ? prowlarr) {
+      assertion = (config.services.prowlarr.settings.server.bindaddress or "") == "127.0.0.1";
+      message = "Prowlarr must listen on loopback so only the Kanidm forward-auth nginx can reach it.";
+    }
+    ++ lib.optional (cfg.upstreams ? lidarr) {
+      assertion = (config.services.lidarr.settings.server.bindaddress or "") == "127.0.0.1";
+      message = "Lidarr must listen on loopback so only the Kanidm forward-auth nginx can reach it.";
+    }
+    ++ lib.optional (cfg.upstreams ? bazarr) {
+      assertion = (config.services.bazarr.settings.general.ip or "") == "127.0.0.1";
+      message = "Bazarr must listen on loopback so only the Kanidm forward-auth nginx can reach it.";
+    }
+    ++ lib.optional (cfg.upstreams ? home && config.services.homepage-dashboard.enable) {
+      assertion = (config.systemd.services.homepage-dashboard.environment.HOSTNAME or "") == "127.0.0.1";
+      message = "Homepage must listen on loopback so only the Kanidm forward-auth nginx can reach it.";
+    };
   };
 }

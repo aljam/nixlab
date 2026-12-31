@@ -28,7 +28,9 @@ uses nftables `extraInputRules`. `openDefaultPorts` stays false.
 The unit uses the shared systemd sandbox. `dataDir`, `configDir`, the
 database directory, the Obsidian vault, and any folder path declared in Nix
 stay writable. A folder added only in the GUI, outside those paths, cannot
-be written until it is declared.
+be written until it is declared. On the desktops those paths are under
+`/home/aljam`, so `ProtectHome` stays off for this unit. `ProtectHome=yes`
+hides `/home`, and `ReadWritePaths` cannot bring that directory back.
 
 ## How sync works on this network
 

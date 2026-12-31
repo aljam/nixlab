@@ -28,6 +28,9 @@ let
     ++ lib.optional (cfg.obsidianVault != null) cfg.obsidianVault
     ++ declaredFolderPaths
   );
+  # ProtectHome=yes makes /home inaccessible. systemd cannot bind a path
+  # back underneath it, so ReadWritePaths does not restore /home/aljam.
+  homePath = path: path == "/home" || lib.hasPrefix "/home/" path;
   allowedSources = config.networking.sshAllowedSources;
   allowedSource = lib.concatStringsSep "," allowedSources;
   nft = config.networking.firewall.backend == "nftables";
@@ -147,8 +150,12 @@ in
     # Shared sandbox baseline. ProtectSystem=strict makes the filesystem
     # read-only, so every declared data, config, and folder path stays writable.
     # GUI-only folders outside those paths will fail until they are declared.
+    # Desktop data lives in /home/aljam, which ProtectHome=yes hides.
     roles.security.systemdHardenedServices = [ "syncthing" ];
-    systemd.services.syncthing.serviceConfig.ReadWritePaths = writablePaths;
+    systemd.services.syncthing.serviceConfig = {
+      ReadWritePaths = writablePaths;
+      ProtectHome = lib.mkForce (!(lib.any homePath writablePaths));
+    };
 
     networking.firewall.extraInputRules = lib.mkIf nft ''
       ip saddr { ${allowedSource} } tcp dport 22000 accept comment "Syncthing from home LAN and Tailscale"

@@ -1,7 +1,6 @@
 # Everyday commands for this flake. `just` lists them; run from anywhere in the repo.
 # Host defaults to the machine you are on: `just switch` or `just switch r730`.
-# The fish abbreviations nrs / nrb / nrt / nrd / nrbld (users/aljam/modules/core/shell.nix)
-# expand to these recipes.
+# Fish abbreviations in users/aljam/modules/core/shell.nix expand to these recipes.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 

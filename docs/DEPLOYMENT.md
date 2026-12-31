@@ -29,7 +29,7 @@ Run `just` for the list. `[host]` defaults to the machine you are on.
 | Check or format the flake | `just check`, `just fmt` |
 | Preview or run a server deploy | `just deploy-plan [host]`, `just deploy [host]` |
 
-In fish, `nrs` is short for `just switch`.
+In fish, `nrs` is short for `just switch`. The other daily recipes have the same kind of abbreviation, listed in `users/aljam/modules/core/shell.nix`.
 
 ## Two delivery paths
 

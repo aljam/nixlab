@@ -2,6 +2,19 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Fish Nix abbreviations (2026-12-31)
+
+`users/aljam/modules/core/shell.nix` already defines fish abbreviations
+for the justfile: `nrs`, `nrb`, `nrt`, `nrd`, `nrbld`, `nrdiff`, `nrup`,
+and `nrpr`. `home.nix` is shared by every host, including `navi` and
+`oryx`. There is no `nh`. Package search is already the `ns` command.
+
+Add abbreviations only for the remaining daily just recipes: garbage
+collect, generations, format, check, and rollback. Each one expands to
+the existing recipe. Do not add a release branch.
+
+## Syncthing sandbox regression (2026-12-31, after `#1407`)
+
 ## Syncthing sandbox regression (2026-12-31, after `#1407`)
 
 `navi` journal: `mkdir /home/aljam: permission denied`. The evaluated

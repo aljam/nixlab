@@ -62,6 +62,11 @@
       nrdiff = "just diff";
       nrup = "just update";
       nrpr = "just update-pr";
+      nrgc = "just gc";
+      nrgen = "just generations";
+      nrfmt = "just fmt";
+      nrchk = "just check";
+      nrroll = "just rollback";
     };
   };
 

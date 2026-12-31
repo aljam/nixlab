@@ -12,6 +12,16 @@ and `nrpr`. `home.nix` is shared by every host, including `navi` and
 Add abbreviations only for the remaining daily just recipes: garbage
 collect, generations, format, check, and rollback. Each one expands to
 the existing recipe. Do not add a release branch.
+## Lidarr restore drill copy race (2026-12-31)
+
+Security run `52990917915` failed in `lidarr-restore-drill`. The test
+copied `/var/lib/lidarr-restore` while Lidarr was running, and `cp`
+failed because `logs.db-wal` and `logs.db-shm` disappeared mid-copy.
+
+The other `*arr` restore drills copy the same way, but each test owns
+its own script. There is no shared helper. Stop Lidarr before the copy,
+then start it again before the final API check. Leave the other drills
+unchanged.
 
 ## Syncthing sandbox regression (2026-12-31, after `#1407`)
 

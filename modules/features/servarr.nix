@@ -226,10 +226,11 @@ in
           # LocalNetworkAddresses in network.xml is the bind list. An empty
           # list means every interface. ExecStartPre is required: the hardware
           # acceleration preStart can exit 0 and skip a later preStart fragment.
+          # Runs as the jellyfin user, so the file it writes is already owned
+          # by that user. A chown here fails with "Operation not permitted".
           ExecStartPre = pkgs.writeShellScript "jellyfin-bind-addresses" ''
             mkdir -p ${lib.escapeShellArg config.services.jellyfin.configDir}
             ${pkgs.python3}/bin/python3 ${jellyfinBindScript} ${lib.escapeShellArg jellyfinNetworkXml} ${lib.escapeShellArgs jellyfinBindAddresses}
-            chown ${config.services.jellyfin.user}:${config.services.jellyfin.group} ${lib.escapeShellArg jellyfinNetworkXml}
           '';
         }
         // lib.optionalAttrs (name == "qbittorrent") {

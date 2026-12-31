@@ -34,7 +34,7 @@ No document in this repository should repeat an IP address. Addresses live in on
 | `networking.monitoringServer` | Host that runs Prometheus. Default `r730xd` |
 | `networking.servicesBindAddress` | Address that proxied services bind to. Defaults to the host's `fleet.<host>.ip` |
 | `networking.proxyBackendPorts` | TCP ports the HAProxy source address may reach. Feature modules append their own ports |
-| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199, 2283, 8099, 8384, 28981 |
+| `networking.internalOnlyPorts` | Read-only list, ports that must never appear in `proxyBackendPorts`: 5432, 9090, 9100, 9115, 9093, 3100, 3493, 9199, 2283, 8099, 8384, 28981, 8085, 9091, and the Kanidm-gated app ports |
 
 Assertions in `networking-options.nix` enforce unique fleet addresses, addresses inside the allowed prefixes (`lan`, `nas`, `100.`), and that no internal-only port is proxied. To find an address, evaluate it rather than reading it from a document:
 
@@ -72,17 +72,17 @@ Servers import `modules/roles/server-core.nix`, which sets `networking.nftables.
 | PostgreSQL | one rule per unique `allowedClients` address | 5432/tcp | `modules/features/postgres.nix` |
 | Loki | `networking.subnets.lan` as a /24 | 3100/tcp | `modules/features/loki.nix`, only when `services.nixlab.loki.listenAddress` is not loopback |
 | NemoChonk | one rule per `allowedClients` entry | 8004/tcp | `modules/features/nemochonk-inference.nix` (Qwen4 on 8003 and Inkling on 8002 are disabled) |
-| BitTorrent | any | 6881/tcp and 6881/udp | `modules/features/servarr.nix` |
+| BitTorrent | `192.168.1.0/24` and `100.64.0.0/10` | 6881/tcp and 6881/udp | `modules/features/servarr.nix` |
 | Minecraft | any | 25565/tcp | `modules/features/minecraft-neoforge.nix` |
 | LiveKit media | any | 50100-50200/udp | `modules/features/matrix-rtc.nix` |
 
 Other facts:
 
 - IPv6 is disabled on servers (`networking.enableIPv6 = false`).
-- NetworkManager is disabled on servers. The comment in `server-core.nix` says systemd-networkd, but `networking.useNetworkd` is not set anywhere, so the scripted network stack is in effect. Open question: confirm on a host with `networkctl status`.
+- NetworkManager is disabled on servers. `networking.useNetworkd` is not set, so the scripted network stack is in effect. Open question: confirm on a host with `networkctl status`.
 - Servers use `networking.fleet.proxy.ip` as default gateway and as the only nameserver.
 - `wireguard-tools` and `mkcert` are installed on servers. No WireGuard interface is configured anywhere in the repository.
-- The assertion in `servarr.nix` requires 6881 to stay in `allowedTCPPorts` and `allowedUDPPorts`, so removing that exposure requires changing the assertion as well.
+- The assertion in `servarr.nix` requires 6881 to stay off `allowedTCPPorts` and `allowedUDPPorts`, and to keep a source-scoped input rule for the home LAN and Tailscale.
 
 ### Desktop firewall
 
@@ -137,7 +137,7 @@ How the pieces fit:
 
 1. HAProxy on pfSense terminates TLS for each hostname and forwards to `<backend ip>:<port>`. The HAProxy configuration, certificates and ACME or renewal setup live on pfSense and are not in this repository ([`PUBLIC_SERVICES.md`](PUBLIC_SERVICES.md) states the requirements it must meet).
 2. Each backend port is opened to the proxy address only, through `networking.proxyBackendPorts` and `reverse-proxy-backends.nix`.
-3. Assertions in `modules/features/security-policy.nix` and `networking-options.nix` fail the build if an internal-only port is added to the list. The list is PostgreSQL, Prometheus, node exporter, Blackbox, Alertmanager, Loki, NUT, the NUT exporter, Immich, SearXNG, the Syncthing GUI, Paperless, Miniflux and Linkding. Kanidm-gated app ports stay in `proxyBackendPorts`, and `ssoProtectedPorts` keeps them off the HAProxy firewall rule.
+3. Assertions in `modules/features/security-policy.nix` and `networking-options.nix` fail the build if an internal-only port is added to the list. The list is PostgreSQL, Prometheus, node exporter, Blackbox, Alertmanager, Loki, NUT, the NUT exporter, Immich, SearXNG, the Syncthing GUI, and every Kanidm-gated app port. HAProxy reaches those apps only through nginx on `8090`.
 4. Prometheus probes every public URL with the blackbox exporter and `PublicEndpointDown` fires when `probe_success` is 0 for five minutes.
 
 Things to know:
@@ -155,7 +155,7 @@ These ports are reachable by sources other than the proxy or a single named peer
 |---|---|---|---|---|---|
 | 22/tcp | all servers, desktops | SSH | `192.168.1.0/24` and `100.64.0.0/10` (desktops: also `tailscale0`) | Management | Key-only, `PermitRootLogin = "no"`, `AllowGroups` limited, fail2ban, source-restricted firewall rule. See [Risk register](#risk-register) |
 | 22000/tcp+udp, 21027/udp | `navi`, `oryx`, `r730xd` | Syncthing | `networking.sshAllowedSources` | File sync | GUI stays on loopback. [`syncthing.md`](syncthing.md) |
-| 6881/tcp, 6881/udp | `r730xd` | qBittorrent | Any source | Peer connectivity for torrents | Intentional. Asserted in `servarr.nix`. Whether pfSense forwards this port from WAN is not in the repository |
+| 6881/tcp, 6881/udp | `r730xd` | qBittorrent | `192.168.1.0/24` and `100.64.0.0/10` | Peer connectivity for torrents | Source-restricted in `servarr.nix`. Internet peers can still be reached outbound. Whether pfSense forwards this port from WAN is not in the repository |
 | 25565/tcp | `r730xd` | NeoForge Minecraft | Any source | Game clients | Intentional. `modules.features.minecraft-neoforge.openFirewall = true`. UDP 25565 stays closed unless query is enabled. Whether pfSense forwards this port from WAN is not in the repository |
 | 50100-50200/udp | `r730xd` | LiveKit media | Any source | WebRTC media | Needed for calls. `use_external_ip = true` |
 | 7881/tcp | `r730xd` | LiveKit ICE/TCP | Published by Podman on all addresses; no NixOS rule | WebRTC TCP fallback | Open question: see [Container ports](#container-ports) |

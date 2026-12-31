@@ -2,6 +2,30 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Approved follow-ups (2026-12-31, PR `#1407`)
+
+The user approved proposals 1, 2, 3, and 5. Leave Tailscale
+`useRoutingFeatures` unchanged. Same exclusions as the earlier pass.
+Verification is `nix fmt -- --ci` plus narrow evals of the changed
+firewall rules, ports, Syncthing unit, and Jellyfin start command.
+
+1. Move qBittorrent `6881/tcp` and `6881/udp` off `allowedTCPPorts` /
+   `allowedUDPPorts`. Accept those ports only from `192.168.1.0/24` and
+   `100.64.0.0/10`.
+2. Stop listing Kanidm-gated app ports in `proxyBackendPorts`. Add them
+   to `internalOnlyPorts`. HAProxy keeps reaching nginx on `8090`.
+   Seerr and Jellyfin stay on the HAProxy allow-list.
+3. Add `syncthing` to the shared systemd sandbox. Keep `dataDir`,
+   `configDir`, `databaseDir`, the Obsidian vault, and any folder path
+   declared in Nix writable.
+4. Bind Jellyfin with `LocalNetworkAddresses` in `network.xml`. Run that
+   write from `ExecStartPre`, because the hardware-acceleration
+   `preStart` can `exit 0` and skip a later `preStart` fragment. Keep
+   loopback in the bind list so local checks still work. Keep `8096`
+   reachable only from HAProxy.
+
+## Security and KISS/DRY pass (2026-12-31, after `#1406`)
+
 ## Security and KISS/DRY pass (2026-12-31, after `#1406`)
 
 Scope: current `main` at `95175518`. Do not undo `#1401`, `#1402`, `#1405`,

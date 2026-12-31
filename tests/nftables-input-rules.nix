@@ -110,7 +110,18 @@ let
     ]
     ++ lib.optionals (nft && nutExporter.enable && !(portCovered rules nutExporter.port)) [
       (fail "the NUT exporter is enabled but no input rule allows the Prometheus server to scrape it")
-    ];
+    ]
+    # 9. qBittorrent's swarm port is limited to the home LAN and Tailscale.
+    ++ lib.optionals (cfg.servarr.enable or false) (
+      lib.optionals
+        (lib.elem 6881 openTCP || lib.elem 6881 (cfg.networking.firewall.allowedUDPPorts or [ ]))
+        [
+          (fail "qBittorrent port 6881 is in allowedTCPPorts or allowedUDPPorts, so it is open to every source")
+        ]
+      ++ lib.optionals (nft && !(portCovered rules 6881)) [
+        (fail "qBittorrent is enabled but no input rule allows the home LAN and Tailscale to reach port 6881")
+      ]
+    );
 
   failures = lib.concatLists (lib.mapAttrsToList checkHost hosts);
 

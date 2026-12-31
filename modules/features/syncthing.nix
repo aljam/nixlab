@@ -17,6 +17,17 @@
 }:
 let
   cfg = config.modules.features.syncthing;
+  sync = config.services.syncthing;
+  declaredFolderPaths = lib.mapAttrsToList (_: folder: folder.path) sync.settings.folders;
+  writablePaths = lib.unique (
+    [
+      cfg.dataDir
+      sync.configDir
+      sync.databaseDir
+    ]
+    ++ lib.optional (cfg.obsidianVault != null) cfg.obsidianVault
+    ++ declaredFolderPaths
+  );
   allowedSources = config.networking.sshAllowedSources;
   allowedSource = lib.concatStringsSep "," allowedSources;
   nft = config.networking.firewall.backend == "nftables";
@@ -132,6 +143,12 @@ in
       cfg.dataDir
     ]
     ++ lib.optional (cfg.obsidianVault != null) cfg.obsidianVault;
+
+    # Shared sandbox baseline. ProtectSystem=strict makes the filesystem
+    # read-only, so every declared data, config, and folder path stays writable.
+    # GUI-only folders outside those paths will fail until they are declared.
+    roles.security.systemdHardenedServices = [ "syncthing" ];
+    systemd.services.syncthing.serviceConfig.ReadWritePaths = writablePaths;
 
     networking.firewall.extraInputRules = lib.mkIf nft ''
       ip saddr { ${allowedSource} } tcp dport 22000 accept comment "Syncthing from home LAN and Tailscale"

@@ -1,9 +1,9 @@
 # Uptime Kuma status dashboard on r730xd.
 #
-# Monitoring/admin UI, same exposure model as Homepage: the module lists
-# the app port in proxyBackendPorts, sso-forward-auth puts it on
-# ssoProtectedPorts, and the process listens on loopback so HAProxy
-# reaches it only through the Kanidm nginx on 8090.
+# Monitoring/admin UI, same exposure model as Homepage: the app port stays
+# off proxyBackendPorts, sso-forward-auth puts it on ssoProtectedPorts, and
+# the process listens on loopback so HAProxy reaches it only through the
+# Kanidm nginx on 8090.
 #
 # Uptime Kuma 2.5 has no OIDC, Remote-User, or DISABLE_AUTH env var.
 # disableAuth and trustProxy live in SQLite. A oneshot waits until the
@@ -346,8 +346,6 @@ in
   options.modules.features.uptime-kuma.enable = lib.mkEnableOption "Uptime Kuma status dashboard";
 
   config = lib.mkIf cfg.enable {
-    networking.proxyBackendPorts = [ port ];
-
     roles.security.systemdHardenedServices = [ "uptime-kuma" ];
 
     services.uptime-kuma = {

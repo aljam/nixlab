@@ -285,9 +285,8 @@ in
   options.modules.features.homepage.enable = lib.mkEnableOption "Homepage dashboard";
 
   config = lib.mkIf cfg.enable {
-    # Allow the pfSense HAProxy gateway to reach the dashboard backend.
-    networking.proxyBackendPorts = [ 8082 ];
-
+    # HAProxy reaches Homepage through the Kanidm nginx on 8090. Port 8082
+    # stays off proxyBackendPorts and is listed in internalOnlyPorts.
     roles.security.systemdHardenedServices = [ "homepage-dashboard" ];
 
     services.homepage-dashboard = {

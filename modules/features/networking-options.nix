@@ -81,6 +81,16 @@ let
     28981 # Paperless (loopback; Kanidm forward-auth nginx)
     8085 # Miniflux (loopback; Kanidm forward-auth nginx)
     9091 # Linkding (loopback; Kanidm forward-auth nginx)
+    8082 # Homepage (loopback; Kanidm forward-auth nginx)
+    8989 # Sonarr (loopback; Kanidm forward-auth nginx)
+    7878 # Radarr (loopback; Kanidm forward-auth nginx)
+    9696 # Prowlarr (loopback; Kanidm forward-auth nginx)
+    8686 # Lidarr (loopback; Kanidm forward-auth nginx)
+    6767 # Bazarr (loopback; Kanidm forward-auth nginx)
+    7474 # Autobrr (loopback; Kanidm forward-auth nginx)
+    11011 # Cleanuparr (loopback; Kanidm forward-auth nginx)
+    8080 # qBittorrent web UI (loopback; Kanidm forward-auth nginx)
+    3001 # Uptime Kuma (loopback; Kanidm forward-auth nginx)
   ];
 
   exposedInternalPorts = lib.intersectLists internalOnlyPorts config.networking.proxyBackendPorts;

@@ -10,8 +10,6 @@ in
   options.modules.features.autobrr.enable = lib.mkEnableOption "Autobrr release automation";
 
   config = lib.mkIf cfg.enable {
-    networking.proxyBackendPorts = [ 7474 ];
-
     users.groups.autobrr = { };
     users.users.autobrr = {
       isSystemUser = true;

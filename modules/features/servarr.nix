@@ -85,12 +85,28 @@ let
   dynamicServices = lib.filterAttrs (_: service: service.userType == "dynamic") serviceDefs;
 
   proxyBackendPorts = config.networking.proxyBackendPorts;
+  ssoProtectedPorts = config.networking.ssoProtectedPorts;
+
+  # Seerr and Jellyfin are reached by HAProxy on their own ports. The other
+  # media apps sit behind the Kanidm nginx, so their ports stay internal.
+  proxiedServices = lib.filterAttrs (
+    _: service: !lib.elem service.port ssoProtectedPorts
+  ) serviceDefs;
 
   unexposedServices = lib.filterAttrs (
     _: service: !lib.elem service.port proxyBackendPorts
-  ) serviceDefs;
+  ) proxiedServices;
 
   unexposedServiceNames = lib.attrNames unexposedServices;
+
+  exposedSsoPorts = lib.filter (port: lib.elem port proxyBackendPorts) (
+    lib.mapAttrsToList (_: service: service.port) (
+      lib.filterAttrs (_: service: lib.elem service.port ssoProtectedPorts) serviceDefs
+    )
+  );
+
+  swarmSources = config.networking.sshAllowedSources;
+  swarmSource = lib.concatStringsSep "," swarmSources;
 in
 {
   imports = [
@@ -100,7 +116,7 @@ in
   options.servarr.enable = lib.mkEnableOption "media automation stack";
 
   config = lib.mkIf cfg.enable {
-    networking.proxyBackendPorts = lib.mapAttrsToList (_: service: service.port) serviceDefs;
+    networking.proxyBackendPorts = lib.mapAttrsToList (_: service: service.port) proxiedServices;
 
     services = {
       radarr.enable = true;
@@ -135,11 +151,13 @@ in
       };
     };
 
-    # Inbound BitTorrent swarm port. This is the only port in the stack that is
-    # deliberately reachable from outside the gateway; without it qBittorrent can
-    # only make outbound connections.
-    networking.firewall.allowedTCPPorts = [ 6881 ];
-    networking.firewall.allowedUDPPorts = [ 6881 ];
+    # Inbound BitTorrent swarm port. Open only to the home LAN and Tailscale,
+    # the same sources as SSH. Without it qBittorrent can only make outbound
+    # connections. r730xd uses nftables, so the rule lives in extraInputRules.
+    networking.firewall.extraInputRules = ''
+      ip saddr { ${swarmSource} } tcp dport 6881 accept comment "qBittorrent from home LAN and Tailscale"
+      ip saddr { ${swarmSource} } udp dport 6881 accept comment "qBittorrent DHT from home LAN and Tailscale"
+    '';
 
     # Shared access to /mnt/media. Declaring membership on the group (rather
     # than `users.users.<name>.extraGroups`) means this module never has to
@@ -203,6 +221,17 @@ in
         # for connections from localhost, so Kanidm is the only login. Reverse proxy
         # support stays off: it would replace the localhost client address with the
         # forwarded one and bring that login back.
+        // lib.optionalAttrs (name == "jellyfin") {
+          # Jellyfin has no NixOS bind option and ignores ASPNETCORE_URLS.
+          # LocalNetworkAddresses in network.xml is the bind list. An empty
+          # list means every interface. ExecStartPre is required: the hardware
+          # acceleration preStart can exit 0 and skip a later preStart fragment.
+          ExecStartPre = pkgs.writeShellScript "jellyfin-bind-addresses" ''
+            mkdir -p ${lib.escapeShellArg config.services.jellyfin.configDir}
+            ${pkgs.python3}/bin/python3 ${jellyfinBindScript} ${lib.escapeShellArg jellyfinNetworkXml} ${lib.escapeShellArgs jellyfinBindAddresses}
+            chown ${config.services.jellyfin.user}:${config.services.jellyfin.group} ${lib.escapeShellArg jellyfinNetworkXml}
+          '';
+        }
         // lib.optionalAttrs (name == "qbittorrent") {
           ExecStartPre = pkgs.writeShellScript "qbittorrent-sso-webui" ''
             umask 077
@@ -244,13 +273,6 @@ in
       // lib.optionalAttrs (name == "seerr") {
         environment.HOST = bindAddress;
       }
-      # Jellyfin has no NixOS bind option and ignores ASPNETCORE_URLS.
-      # LocalNetworkAddresses in network.xml is the documented bind list.
-      // lib.optionalAttrs (name == "jellyfin") {
-        preStart = ''
-          ${pkgs.python3}/bin/python3 ${jellyfinBindScript} ${lib.escapeShellArg jellyfinNetworkXml} ${lib.escapeShellArgs jellyfinBindAddresses}
-        '';
-      }
     );
 
     assertions = [
@@ -265,26 +287,42 @@ in
         message = "Shoko port 8111 must stay off allowedTCPPorts because the server listens on every interface.";
       }
 
-      # Every declared media-stack service must have an explicit proxy exposure
-      # entry. This prevents a service from silently disappearing from the
-      # HAProxy allowlist after a port or service change.
+      # Seerr and Jellyfin must stay on the HAProxy allowlist. Kanidm-gated
+      # ports must stay off it, so the gateway cannot skip sign-in.
       {
         assertion = unexposedServices == { };
         message =
-          "Every Servarr service must be explicitly exposed through the HAProxy backend allowlist. Missing services: "
+          "Every proxied Servarr service must be explicitly exposed through the HAProxy backend allowlist. Missing services: "
           + lib.concatStringsSep ", " unexposedServiceNames;
       }
-
-      # qBittorrent requires an inbound swarm port. Keep that exception
-      # explicit so it cannot disappear silently.
       {
-        assertion = lib.elem 6881 config.networking.firewall.allowedTCPPorts;
-        message = "qBittorrent swarm TCP port 6881 must remain explicitly allowed when Servarr is enabled.";
+        assertion = exposedSsoPorts == [ ];
+        message =
+          "Kanidm-gated Servarr ports must not be exposed through the HAProxy backend allowlist: "
+          + lib.concatMapStringsSep ", " toString exposedSsoPorts;
       }
 
+      # qBittorrent requires an inbound swarm port, limited to the same
+      # sources as SSH. It must not be opened to every source.
       {
-        assertion = lib.elem 6881 config.networking.firewall.allowedUDPPorts;
-        message = "qBittorrent swarm UDP port 6881 must remain explicitly allowed when Servarr is enabled.";
+        assertion = !(lib.elem 6881 config.networking.firewall.allowedTCPPorts);
+        message = "qBittorrent swarm TCP port 6881 must stay off allowedTCPPorts.";
+      }
+      {
+        assertion = !(lib.elem 6881 config.networking.firewall.allowedUDPPorts);
+        message = "qBittorrent swarm UDP port 6881 must stay off allowedUDPPorts.";
+      }
+      {
+        assertion = lib.hasInfix "tcp dport 6881 accept" config.networking.firewall.extraInputRules;
+        message = "qBittorrent swarm TCP port 6881 must stay reachable from the home LAN and Tailscale.";
+      }
+      {
+        assertion = lib.hasInfix "udp dport 6881 accept" config.networking.firewall.extraInputRules;
+        message = "qBittorrent swarm UDP port 6881 must stay reachable from the home LAN and Tailscale.";
+      }
+      {
+        assertion = !(lib.elem 8096 config.networking.firewall.allowedTCPPorts);
+        message = "Jellyfin port 8096 must stay off allowedTCPPorts; HAProxy is the only allowed source.";
       }
     ];
   };

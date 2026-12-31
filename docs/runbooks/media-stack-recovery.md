@@ -68,7 +68,7 @@ Do not proceed until the media mount is healthy. A service may start successfull
 
 ## qBittorrent recovery
 
-qBittorrent is the download client for the stack. Its inbound swarm port is TCP and UDP `6881`; this is the only port in the media stack that is deliberately reachable from outside the gateway.
+qBittorrent is the download client for the stack. Its inbound swarm port is TCP and UDP `6881`, reachable only from the home LAN and Tailscale.
 
 Verify:
 
@@ -76,7 +76,7 @@ Verify:
 - The qBittorrent web UI responds on port `8080`.
 - The configured download directory is on the recovered media mount.
 - qBittorrent can write a representative completed download to the media tree.
-- TCP and UDP port `6881` remain allowed by the host firewall.
+- TCP and UDP port `6881` remain allowed from the home LAN and Tailscale, and stay off `allowedTCPPorts` and `allowedUDPPorts`.
 - Representative torrent state is present or has been restored from an approved recovery point.
 - A representative torrent can be checked, resumed, or seeded without a storage error.
 

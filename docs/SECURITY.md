@@ -121,7 +121,7 @@ Assertions turn security rules into evaluation failures. They run when a host is
 | Deploy user requires OpenSSH, `deploy` in `AllowGroups`, key-only auth | `deploy-user.nix` |
 | Auto-upgrade stays enabled and never reboots | `automatic-updates.nix` |
 | Kernel audit and persistent journal stay enabled | `audit-logging.nix` |
-| Internal-only ports are never proxied; no duplicate backend ports. The list includes the original monitoring ports plus Immich, SearXNG, the Syncthing GUI, Paperless, Miniflux and Linkding | `networking-options.nix`, `security-policy.nix` |
+| Internal-only ports are never proxied; no duplicate backend ports. The list includes the monitoring ports, Immich, SearXNG, the Syncthing GUI, and every Kanidm-gated app port | `networking-options.nix`, `security-policy.nix` |
 | `servicesBindAddress` is never `0.0.0.0` or `::` | `security-policy.nix` |
 | Fleet addresses are unique and inside the allowed prefixes | `networking-options.nix` |
 | Gaming and Steam firewall rules are not enabled on servers | `security-policy.nix` |
@@ -131,7 +131,7 @@ Assertions turn security rules into evaluation failures. They run when a host is
 | PostgreSQL non-loopback rules use `hostssl`; Synapse uses `verify-full` | `postgres.nix`, `matrix-synapse.nix` |
 | Loki push endpoints are loopback, HTTPS or an allow-listed host | `log-agent.nix` |
 | Alertmanager (9093) and the ntfy relay (9095) are never proxied | `prometheus-alerts.nix` |
-| BitTorrent port 6881 stays open (intentional) | `servarr.nix` |
+| BitTorrent port 6881 stays reachable only from the home LAN and Tailscale | `servarr.nix` |
 
 ## Logging and audit
 

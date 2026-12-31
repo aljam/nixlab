@@ -2,6 +2,23 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Syncthing sandbox regression (2026-12-31, after `#1407`)
+
+`navi` journal: `mkdir /home/aljam: permission denied`. The evaluated
+unit has `ProtectHome = true` and `ReadWritePaths` that include
+`/home/aljam`. systemd documents that a path under `/home` cannot be
+mounted back when `ProtectHome=yes`, because `/home` is inaccessible.
+`r730xd` stores Syncthing under `/mnt/media/syncthing`, so
+`ProtectHome` does not hide that path.
+
+Smallest fix: set `ProtectHome = false` on the Syncthing unit when a
+writable path is under `/home`. Keep the rest of the shared sandbox and
+the existing `ReadWritePaths`. Leave the other `#1407` changes alone.
+Verification is `nix fmt -- --ci` plus a narrow eval of the Syncthing
+unit settings.
+
+## Approved follow-ups (2026-12-31, PR `#1407`)
+
 ## Approved follow-ups (2026-12-31, PR `#1407`)
 
 The user approved proposals 1, 2, 3, and 5. Leave Tailscale

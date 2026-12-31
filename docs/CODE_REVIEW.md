@@ -15,8 +15,6 @@ the existing recipe. Do not add a release branch.
 
 ## Syncthing sandbox regression (2026-12-31, after `#1407`)
 
-## Syncthing sandbox regression (2026-12-31, after `#1407`)
-
 `navi` journal: `mkdir /home/aljam: permission denied`. The evaluated
 unit has `ProtectHome = true` and `ReadWritePaths` that include
 `/home/aljam`. systemd documents that a path under `/home` cannot be

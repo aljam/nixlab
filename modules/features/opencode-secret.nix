@@ -50,6 +50,7 @@ in
         Type = "oneshot";
         User = user;
         RuntimeDirectory = "urbit-mcp";
+        RuntimeDirectoryMode = "0700";
         RuntimeDirectoryPreserve = true;
         UMask = "0077";
       };

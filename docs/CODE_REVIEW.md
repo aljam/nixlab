@@ -2,6 +2,29 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## KISS/DRY and security pass (2027-01-01, after `#1411`)
+
+Scope: current `main` at `40a1e6d0`. Do not undo `#1401` through `#1411`.
+Security CI/CD jobs, PeerTube, Vaultwarden, Matrix, the sticker picker,
+sops files, SSH ranges, Cloudflare, Tailscale routing, fish abbreviations,
+binary caches, and Urbit stay unchanged. Verification is `nix fmt -- --ci`.
+
+### Applied
+
+- Remove four duplicated headings left in this file by earlier passes.
+- Correct `docs/FLAKE.md`: the sticker-picker input stays, even though
+  current Nix code does not reference it.
+- Set `RuntimeDirectoryMode = "0700"` on the Urbit MCP cookie unit. The
+  cookie file is already `0600`, but the default runtime directory is
+  `0755`.
+
+### Left as proposals
+
+- Stop the other `*arr` restore drills before copying SQLite state. They
+  share the Lidarr race, but each test has its own script.
+- Do not add Minecraft, Jellyfin, nginx, or the `*arr` units to the shared
+  sandbox without checking their real writable paths.
+
 ## Fish Nix abbreviations (2026-12-31)
 
 `users/aljam/modules/core/shell.nix` already defines fish abbreviations
@@ -40,8 +63,6 @@ unit settings.
 
 ## Approved follow-ups (2026-12-31, PR `#1407`)
 
-## Approved follow-ups (2026-12-31, PR `#1407`)
-
 The user approved proposals 1, 2, 3, and 5. Leave Tailscale
 `useRoutingFeatures` unchanged. Same exclusions as the earlier pass.
 Verification is `nix fmt -- --ci` plus narrow evals of the changed
@@ -61,8 +82,6 @@ firewall rules, ports, Syncthing unit, and Jellyfin start command.
    `preStart` can `exit 0` and skip a later `preStart` fragment. Keep
    loopback in the bind list so local checks still work. Keep `8096`
    reachable only from HAProxy.
-
-## Security and KISS/DRY pass (2026-12-31, after `#1406`)
 
 ## Security and KISS/DRY pass (2026-12-31, after `#1406`)
 
@@ -94,8 +113,6 @@ Kanidm, and the Kanidm unit keeps its own hardening. Verification is
 Add the missing loopback assertions. Correct the stale security docs.
 Leave port closures, Syncthing sandboxing, and Tailscale routing as
 proposals. Do not change runtime service behaviour.
-
-## Approved gaming fold (2026-12-30, after `#1405`)
 
 ## Approved gaming fold (2026-12-30, after `#1405`)
 

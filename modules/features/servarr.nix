@@ -143,6 +143,8 @@ in
       jellyfin = {
         enable = true;
         group = "media";
+        # Nix-managed encoding settings overwrite dashboard changes on restart.
+        forceEncodingConfig = true;
       };
 
       qbittorrent = {
@@ -165,6 +167,15 @@ in
     # because it is intentionally omitted from `serviceDefs` and its LAN-only
     # port must not enter `networking.proxyBackendPorts`.
     users.groups.media.members = [ "shoko" ] ++ lib.attrNames staticServices;
+
+    roles.security.systemdHardenedServices = [
+      "jellyfin"
+      "sonarr"
+      "radarr"
+      "lidarr"
+      "prowlarr"
+      "bazarr"
+    ];
 
     systemd.services = lib.genAttrs (lib.attrNames serviceDefs) (
       name:
@@ -221,7 +232,51 @@ in
         # for connections from localhost, so Kanidm is the only login. Reverse proxy
         # support stays off: it would replace the localhost client address with the
         # forwarded one and bring that login back.
+        //
+          lib.optionalAttrs
+            (lib.elem name [
+              "sonarr"
+              "radarr"
+              "lidarr"
+              "prowlarr"
+              "bazarr"
+            ])
+            (
+              {
+                ReadWritePaths = [
+                  "/mnt/media"
+                ]
+                ++ (
+                  if name == "lidarr" then
+                    [
+                      "/var/lib/lidarr"
+                      config.services.lidarr.dataDir
+                    ]
+                  else if name == "prowlarr" then
+                    [ "/var/lib/prowlarr" ]
+                  else
+                    [ config.services.${name}.dataDir ]
+                );
+              }
+              # Bazarr's nixpkgs unit already sets ProcSubset = "pid".
+              # Leave that value. The other *arr units do not set it, and
+              # .NET reads /proc files outside the pid subset.
+              // lib.optionalAttrs (name != "bazarr") {
+                ProcSubset = "all";
+              }
+            )
         // lib.optionalAttrs (name == "jellyfin") {
+          # Upstream sets PrivateDevices = mkDefault false so GPU transcoding
+          # can open /dev/dri. The shared helper also uses mkDefault, and the
+          # two defaults would conflict. ProtectSystem and ProcSubset stay at
+          # the nixpkgs values.
+          PrivateDevices = false;
+          ReadWritePaths = [
+            config.services.jellyfin.dataDir
+            config.services.jellyfin.cacheDir
+            config.services.jellyfin.logDir
+            "/mnt/media"
+          ];
           # Jellyfin has no NixOS bind option and ignores ASPNETCORE_URLS.
           # LocalNetworkAddresses in network.xml is the bind list. An empty
           # list means every interface. ExecStartPre is required: the hardware

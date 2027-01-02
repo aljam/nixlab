@@ -37,7 +37,6 @@ What `flake.nix` pulls in and provides, and how to add things to it.
 | `llama-cpp` | `ggml-org/llama.cpp`, pinned commit | No, keeps its cache | Inference on `r730` |
 | `nix-minecraft` | `Infinidoge/nix-minecraft` | Yes | NeoForge Minecraft server on `r730xd` |
 | `urbit-mcp` | `gwbtc/urbit-mcp` | Not a flake | Urbit MCP |
-| `maunium-stickerpicker-nix` | `h7x4/maunium-stickerpicker-nix` | Yes | Nothing; it can be removed |
 
 Do not edit `flake.lock` by hand. See [Updates](UPDATES.md).
 

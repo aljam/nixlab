@@ -36,7 +36,6 @@
     ../../modules/features/restic-backup.nix
     ../../modules/features/baloo-portal-compat.nix
     ../../modules/features/opendeck.nix
-    ../../modules/features/nix-alias-browser.nix
     ../../modules/features/tailscale-health.nix
     ../../modules/features/opencode-secret.nix
     ../../modules/features/yubikey.nix
@@ -150,7 +149,6 @@
   };
 
   modules.features.opendeck.enable = true;
-  modules.features.nixAliasBrowser.enable = true;
 
   # Runs as aljam so shared folders stay in the home directory. Pairing is
   # done in the GUI; Nix does not overwrite devices or folders yet.
@@ -199,6 +197,7 @@
     gparted
     ntfs3g
     inputs.jonabron.packages.x86_64-linux.lookinglass
+    inputs.nix-alias-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
   environment.sessionVariables = {

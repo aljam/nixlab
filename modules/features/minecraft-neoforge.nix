@@ -112,5 +112,16 @@ in
     systemd.tmpfiles.rules = [
       "d ${serverDir}/mods 0770 minecraft minecraft - -"
     ];
+
+    roles.security.systemdHardenedServices = [ "minecraft-server-neoforge" ];
+
+    # nix-minecraft already hardens the unit, but it does not set
+    # ProtectSystem. The server writes its world under serverDir. The tmux
+    # socket lives in RuntimeDirectory=minecraft (/run/minecraft).
+    systemd.services."minecraft-server-neoforge".serviceConfig = {
+      ReadWritePaths = [ serverDir ];
+      # The JVM reads /proc files outside the pid subset.
+      ProcSubset = "all";
+    };
   };
 }

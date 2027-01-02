@@ -809,43 +809,6 @@
         "type": "github"
       }
     },
-    "maunium-stickerpicker-nix": {
-      "inputs": {
-        "mauniumStickerpicker": "mauniumStickerpicker",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1717348422,
-        "narHash": "sha256-HBdiGiQiyRSJv+WMaR00liDt5VENQG8iHz4QwGkvUik=",
-        "owner": "h7x4",
-        "repo": "maunium-stickerpicker-nix",
-        "rev": "acf25248abfafcb8b5abf149becc53a5daade44b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "h7x4",
-        "repo": "maunium-stickerpicker-nix",
-        "type": "github"
-      }
-    },
-    "mauniumStickerpicker": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1716038335,
-        "narHash": "sha256-OjmeIkSds59i6lHG/M3Z+32k9nGgm/owJ4x+xwyx0Qs=",
-        "owner": "maunium",
-        "repo": "stickerpicker",
-        "rev": "47f17fde452b5e9f0c9e96ce0e2c878dd0574b7f",
-        "type": "github"
-      },
-      "original": {
-        "owner": "maunium",
-        "repo": "stickerpicker",
-        "type": "github"
-      }
-    },
     "naitre": {
       "inputs": {
         "flake-parts": "flake-parts_2",
@@ -1255,7 +1218,6 @@
         "jonabron": "jonabron",
         "lanzaboote": "lanzaboote",
         "llama-cpp": "llama-cpp",
-        "maunium-stickerpicker-nix": "maunium-stickerpicker-nix",
         "naitre": "naitre",
         "nix-alias-browser": "nix-alias-browser",
         "nix-cachyos-kernel": "nix-cachyos-kernel",

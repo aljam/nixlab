@@ -94,5 +94,6 @@ in
     gridcraft
     soundcraft
     wordcraft
+    inputs.pulsemeeter.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 }

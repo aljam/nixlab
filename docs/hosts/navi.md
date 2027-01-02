@@ -6,7 +6,7 @@ AMD desktop for daily work, development and gaming. What it shares with `oryx` i
 
 | Item | Value |
 |---|---|
-| Configuration | `hosts/navi/configuration.nix`, `modules/hardware/navi-desktop.nix` |
+| Configuration | `hosts/navi/configuration.nix` |
 | Hardware | AMD CPU and GPU, 3440x1440 display, TV on HDMI |
 | Disks | Btrfs, not managed by disko, not encrypted ([KG-38](../KNOWN-GAPS.md#kg-38-desktop-disks-are-not-encrypted)) |
 | Rebuild | `just switch`, on the machine |

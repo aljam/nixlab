@@ -31,13 +31,24 @@
   config = lib.mkIf config.modules.features.systemd-hardening.enable {
     assertions = [
       {
+        # This module creates a systemd.services entry for every listed name,
+        # so checking that the name exists can never fail. A real unit has
+        # ExecStart. A misspelled name becomes an empty stub and fails here.
         assertion = lib.all (
-          name: lib.hasAttr name config.systemd.services
+          name:
+          let
+            execStart = config.systemd.services.${name}.serviceConfig.ExecStart or null;
+          in
+          execStart != null && execStart != "" && execStart != [ ]
         ) config.roles.security.systemdHardenedServices;
         message =
           let
             unknown = lib.filter (
-              name: !lib.hasAttr name config.systemd.services
+              name:
+              let
+                execStart = config.systemd.services.${name}.serviceConfig.ExecStart or null;
+              in
+              execStart == null || execStart == "" || execStart == [ ]
             ) config.roles.security.systemdHardenedServices;
           in
           "systemdHardenedServices contains services that do not exist: ${lib.concatStringsSep ", " unknown}";

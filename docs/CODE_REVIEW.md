@@ -2,6 +2,30 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Desktop packages (2027-01-02)
+
+The user asked to add `terraform`, `opentofu`, `socat`, and `picard` to
+both desktops, in the shared list where `azure-cli` lives.
+
+### Findings before the edit
+
+- `azure-cli`, `terraform`, and `opentofu` are already in
+  `modules/features/developer-tools.nix`. `desktop-node` enables that
+  module, so `navi` and `oryx` already install those three as system
+  packages. They are not in the Home Manager package lists.
+- `socat` and `picard` are not installed on either desktop.
+- `nixpkgs.config.allowUnfree = true` is already set in
+  `modules/roles/common.nix`. No new unfree predicate is needed.
+- A second copy in Home Manager would duplicate `terraform` and
+  `opentofu`.
+
+### Applied
+
+- Add `socat` and `picard` to `modules/features/developer-tools.nix`,
+  next to the existing `azure-cli`, `opentofu`, and `terraform`. Both
+  desktops already enable that module. `terraform` and `opentofu` were
+  left as they are.
+
 ## Shoko, Seerr, and qBittorrent sandbox (2027-01-02)
 
 Scope: `r730xd` only. The user approved adding these three units to the

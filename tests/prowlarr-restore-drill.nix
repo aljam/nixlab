@@ -67,6 +67,10 @@ pkgs.testers.nixosTest {
         prowlarr.wait_until_succeeds(prowlarr_health(api_key), timeout=180)
 
     with subtest("representative Prowlarr state is backed up"):
+        # Stop Prowlarr before copying so SQLite WAL files cannot disappear
+        # mid-copy. systemctl stop is synchronous.
+        prowlarr.succeed("systemctl stop prowlarr")
+
         prowlarr.succeed(
           "sudo -u prowlarr install -d -m 0750 " + shlex.quote(prowlarr_backup)
         )
@@ -94,6 +98,10 @@ pkgs.testers.nixosTest {
           "sudo -u prowlarr cp -a /var/lib/prowlarr-restore/. "
           + shlex.quote(prowlarr_backup) + "/"
         )
+
+        prowlarr.succeed("systemctl start prowlarr")
+        prowlarr.wait_for_unit("prowlarr.service")
+        prowlarr.wait_for_open_port(9696)
 
     with subtest("Prowlarr state restores into an isolated directory"):
         prowlarr.succeed(

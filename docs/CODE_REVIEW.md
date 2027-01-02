@@ -18,10 +18,12 @@ binary caches, and Urbit stay unchanged. Verification is `nix fmt -- --ci`.
   cookie file is already `0600`, but the default runtime directory is
   `0755`.
 
+- Stop Sonarr, Radarr, Prowlarr, and Bazarr before their restore drills
+  copy SQLite state, then start each service and wait for its unit and
+  port. This matches the Lidarr drill. Each test keeps its own script.
+
 ### Left as proposals
 
-- Stop the other `*arr` restore drills before copying SQLite state. They
-  share the Lidarr race, but each test has its own script.
 - Do not add Minecraft, Jellyfin, nginx, or the `*arr` units to the shared
   sandbox without checking their real writable paths.
 

@@ -107,6 +107,11 @@ pkgs.testers.nixosTest {
         )
 
     with subtest("representative Radarr and Sonarr state is backed up"):
+        # Stop both services before copying so SQLite WAL files cannot
+        # disappear mid-copy. systemctl stop is synchronous.
+        media.succeed("systemctl stop radarr")
+        media.succeed("systemctl stop sonarr")
+
         media.succeed(
           "sudo -u radarr install -d -m 0750 " + shlex.quote(radarr_backup)
         )
@@ -146,6 +151,13 @@ pkgs.testers.nixosTest {
           "sudo -u sonarr install -m 0660 /dev/null "
           + shlex.quote(f"{media_backup}/episode")
         )
+
+        media.succeed("systemctl start radarr")
+        media.succeed("systemctl start sonarr")
+        media.wait_for_unit("radarr.service")
+        media.wait_for_unit("sonarr.service")
+        media.wait_for_open_port(7878)
+        media.wait_for_open_port(8989)
 
     with subtest("Radarr and Sonarr state restores into isolated directories"):
         # Service users cannot create new directories directly beneath /var/lib.

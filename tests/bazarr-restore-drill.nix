@@ -66,6 +66,10 @@ pkgs.testers.nixosTest {
         )
 
     with subtest("representative Bazarr state is backed up"):
+        # Stop Bazarr before copying so SQLite WAL files cannot disappear
+        # mid-copy. systemctl stop is synchronous.
+        bazarr.succeed("systemctl stop bazarr")
+
         bazarr.succeed(
           "sudo -u bazarr install -d -m 0750 " + shlex.quote(bazarr_backup)
         )
@@ -106,6 +110,10 @@ pkgs.testers.nixosTest {
           "sudo -u bazarr install -m 0660 /dev/null "
           + shlex.quote(f"{media_backup}/movie")
         )
+
+        bazarr.succeed("systemctl start bazarr")
+        bazarr.wait_for_unit("bazarr.service")
+        bazarr.wait_for_open_port(6767)
 
     with subtest("Bazarr state restores into an isolated directory"):
         bazarr.succeed(

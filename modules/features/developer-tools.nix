@@ -21,6 +21,8 @@
       azure-cli
       opentofu
       terraform
+      socat
+      picard
       openssl
       delta
 

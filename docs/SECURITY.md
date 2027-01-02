@@ -109,7 +109,7 @@ Services listed in `roles.security.systemdHardenedServices` (`modules/features/s
 
 Service modules stay responsible for their own runtime directories, devices, capabilities and users. Before adding a service to the list, check that it starts, reads only its intended secrets and does not need broad filesystem or network access. Override a default only for a documented compatibility reason, with a comment saying what narrower option failed. Do not add a service just to compensate for missing service-local hardening.
 
-The module asserts that every listed name exists in `config.systemd.services`. Because the same module creates an entry for each listed name, the assertion cannot fail. A misspelled unit therefore produces an empty hardened stub instead of an error. Open question, confirm with a scratch evaluation ([Modules observations](MODULES.md#observations)).
+The module asserts that every listed unit has `ExecStart`. Checking only that the name exists cannot fail, because this module creates an entry for each listed name. A misspelled unit becomes an empty stub with no `ExecStart`, and evaluation fails.
 
 ## Policy assertions
 

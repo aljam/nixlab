@@ -21,7 +21,7 @@ This page describes the code on `main`. It cannot confirm what is running on a h
 |---|---|---|
 | `modules/roles/` | Host archetypes. A role is a list of imports plus shared settings | Host `configuration.nix` files |
 | `modules/features/` | One capability each. Most are optional modules with options under `modules.features.<name>` | Roles and hosts |
-| `modules/hardware/` | Vendor or chassis specifics: `dell-poweredge.nix`, `system76-laptop.nix` | `server-core` imports `dell-poweredge.nix`; desktop hosts import their own hardware module |
+| `modules/hardware/` | Vendor or chassis specifics: `dell-poweredge.nix`, `system76-laptop.nix` | `server-core` imports `dell-poweredge.nix`; `oryx` imports `system76-laptop.nix`. `navi` keeps its display and USB settings in `hosts/navi/configuration.nix` |
 
 Role composition is in [Hosts](HOSTS.md#roles). The mapping from module to host is derived from the import graph, not from comments.
 
@@ -64,7 +64,7 @@ Status values: Active means imported by a role or host on `main`. Orphan means n
 | Module | Kind | What it does | Notes |
 |---|---|---|---|
 | `roles/common.nix` | Role | Imports boot, log-agent, networking-options, nix-cache, sops, ssh, security-policy, systemd-hardening, audit-logging, automatic-updates | Sets the hostname from the flake argument and enables Loki log shipping by default ([Networking](NETWORKING.md#loki)) |
-| `boot.nix` | Option-gated fleet baseline | GRUB with EFI support, `systemd-boot` disabled | Enabled by `roles/common.nix`. Desktops also set GRUB graphics modes in `modules/hardware/`. `navi` and `oryx` turn GRUB off through `secure-boot.nix` |
+| `boot.nix` | Option-gated fleet baseline | GRUB with EFI support, `systemd-boot` disabled | Enabled by `roles/common.nix`. `navi` sets GRUB graphics modes in `hosts/navi/configuration.nix`. `oryx` sets them in `modules/hardware/system76-laptop.nix`. `navi` and `oryx` turn GRUB off through `secure-boot.nix` |
 | `ssh.nix` | Option-gated fleet baseline | Key-only SSH, no root login, `AllowGroups` `wheel` plus `deploy` when the deploy user is enabled, no forwarding, modern KEX, ciphers and MACs, fail2ban `sshd` jail, `users.mutableUsers = false` | Enabled by `roles/common.nix`. Assertions keep password, interactive and root login off |
 | `sops.nix` | Imported means enabled | `mkSecret` helper, SOPS defaults, approved-file allowlist, assertions on explicit file, owner and group | [Secrets](SECRETS.md) |
 | `security-policy.nix` | Imported means enabled | Cross-cutting assertions (see [below](#security-modules-and-assertions)); declares `roles.server.enable` and `roles.security.sopsExpectedOwners` | |
@@ -337,7 +337,7 @@ These are observations only. No change is proposed here.
 | Resolved: `common.nix` no longer allow-lists undeclared Icecast root secrets | `roles.security.sopsAllowedRootSecrets` |
 | Two IPMI fan controllers on r730 | [r730](hosts/r730.md#hardware-control) |
 | Remaining imported-means-enabled modules are fleet or server baselines, not desktop session modules | See [Enablement patterns](#enablement-patterns) |
-| The `systemdHardenedServices` assertion checks `config.systemd.services`, which the same module populates from the list, so it can never fail. A misspelled unit name creates an empty hardened unit stub instead of an error | `modules/features/systemd-hardening.nix`. Open question: confirm with a deliberate typo in a scratch evaluation |
+| Resolved: the `systemdHardenedServices` assertion requires `ExecStart`. A misspelled unit name still creates an empty stub, and evaluation fails because that stub has no `ExecStart` | `modules/features/systemd-hardening.nix` |
 | `docs/runbooks/README.md` is a placeholder | [KG-15](KNOWN-GAPS.md#kg-15-ten-placeholder-runbooks) |
 
 ## Adding a module

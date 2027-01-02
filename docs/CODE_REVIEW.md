@@ -2,6 +2,58 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## KISS/DRY and security pass (2027-01-02, after `#1412`)
+
+Scope: current `main` at `0b47d535`. Do not undo `#1401` through `#1412`.
+Security CI jobs, PeerTube, Vaultwarden, Matrix, SSH ranges, Cloudflare,
+Tailscale, sops secrets, fish abbreviations, caches, and Urbit stay
+unchanged. Minecraft stays unchanged: the crash loop is the Schizophrenia
+mod, not this configuration. Verification is `nix fmt -- --ci` plus narrow
+evals.
+
+### Findings before the edit
+
+- `#1412` left no dangling imports. `navi-desktop.nix`, `pulsemeeter.nix`,
+  and `nix-alias-browser.nix` are gone, and no Nix file still imports them.
+  `flake.lock` no longer contains `maunium-stickerpicker-nix`.
+- Docs still describe the old layout. `docs/MODULES.md` says every desktop
+  imports its own hardware module, and that desktops set GRUB graphics in
+  `modules/hardware/`. `navi` now sets those GRUB modes in
+  `hosts/navi/configuration.nix`. `docs/ARCHITECTURE.md` still says
+  `modules/hardware/` holds settings for both desktops.
+- `docs/CODE_REVIEW.md` repeats the heading
+  `KISS/DRY and security pass (2027-01-01, after #1411)`.
+- A scratch eval of `r820` with `definitely-missing-unit` added to
+  `systemdHardenedServices` creates that unit and gives it no `ExecStart`.
+  The current assertion only checks that the name exists, and this module
+  creates the name, so the assertion cannot fail. Every hardened unit on
+  the five hosts already has `ExecStart`.
+
+### Applied
+
+- Remove the duplicated `#1411` review heading.
+- Point `docs/MODULES.md` and `docs/ARCHITECTURE.md` at the current
+  hardware layout: `oryx` still imports `system76-laptop.nix`, and `navi`
+  keeps its display and USB settings in the host file.
+- Make the `systemdHardenedServices` assertion require `ExecStart`. A
+  scratch eval of `r820` with `definitely-missing-unit` now fails that
+  assertion. The five hosts still pass it. Runtime service behavior is
+  unchanged.
+
+### Proposed, not applied
+
+- Sandbox Shoko only after a path review. Its nixpkgs unit sets
+  `StateDirectory=shoko` and almost no other hardening, and Shoko listens
+  on every interface. Port 8111 stays off the firewall and the proxy list.
+- Add Seerr to the shared sandbox only after a runtime check. nixpkgs
+  already sets `ProtectSystem=strict`. The shared baseline would also set
+  `ProcSubset=pid`.
+- Raise qBittorrent from the upstream `ProtectSystem=full` only after
+  checking its download paths. The shared `mkDefault` would not override
+  that upstream value.
+- Leave LiveKit `7881/tcp` unchanged. Matrix behavior is out of scope.
+- Leave Loki plaintext on the LAN. TLS was already declined.
+
 ## Approved follow-ups (2027-01-02)
 
 Scope: open PR `#1412`. The user approved four follow-ups. Security CI
@@ -55,8 +107,6 @@ unchanged except for removing the unused flake input.
   `ProtectSystem=strict` and its cache, log, state, and runtime
   directories; the shared helper does not override those. `r730xd` nginx
   does not reverse-proxy PeerTube, Vaultwarden, or Matrix.
-
-## KISS/DRY and security pass (2027-01-01, after `#1411`)
 
 ## KISS/DRY and security pass (2027-01-01, after `#1411`)
 

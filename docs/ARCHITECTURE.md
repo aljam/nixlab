@@ -36,7 +36,7 @@ Every host also ships its journal to Loki on `r730xd`. Per-host detail is in [Ho
 | `hosts/<host>/` | What is specific to one machine. Keep it thin |
 | `modules/roles/` | Bundles: `common`, `server-core`, `desktop-node`, `media-node`, `storage-node` |
 | `modules/features/` | One concern per file, usually behind `modules.features.<name>.enable` |
-| `modules/hardware/` | Dell fan control, and settings for the two desktops |
+| `modules/hardware/` | Dell fan control, and System76 laptop settings for `oryx` |
 | `modules/installer/` | Recovery installer image |
 | `users/aljam/` | Admin account and Home Manager configuration |
 | `secrets/`, `.sops.yaml` | Encrypted secrets and who can decrypt them |

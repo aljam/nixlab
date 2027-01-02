@@ -2,6 +2,62 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Approved follow-ups (2027-01-02)
+
+Scope: open PR `#1412`. The user approved four follow-ups. Security CI
+jobs, SSH ranges, Cloudflare, Tailscale, sops secrets, fish abbreviations,
+caches, and Urbit stay unchanged. Sticker-picker and Matrix code stay
+unchanged except for removing the unused flake input.
+
+### Findings before the edit
+
+- `maunium-stickerpicker-nix` is declared in `flake.nix` and unused.
+- `modules/hardware/navi-desktop.nix` is imported only by `navi`.
+  `pulsemeeter.nix` only adds one Home Manager package. `nix-alias-browser.nix`
+  is an option that `desktop-node` always enables.
+- Jellyfin leaves `forceEncodingConfig` at the nixpkgs default `false`.
+- nginx on `r730xd` does not reverse-proxy PeerTube, Vaultwarden, or
+  Matrix. Those services have their own listeners. `stickers.derezzed.info`
+  is a static alias. nixpkgs already sets nginx `ProtectSystem=strict` and
+  the cache, log, state, and runtime directories.
+- Jellyfin's nixpkgs unit sets `PrivateDevices = mkDefault false` and
+  `DeviceAllow` for `/dev/dri/renderD128`. The shared helper also sets
+  `PrivateDevices` with `mkDefault`, so the two defaults would conflict.
+  Upstream `ProtectSystem = true` and `ProcSubset = pid` must stay.
+- nix-minecraft already hardens `minecraft-server-neoforge`, but it does
+  not set `ProtectSystem`. The writable tree is `/var/lib/minecraft/neoforge`.
+  The tmux socket is under `RuntimeDirectory=minecraft` (`/run/minecraft`).
+- Sonarr, Radarr, Lidarr, Prowlarr, and Bazarr write their state directories
+  and `/mnt/media`. Lidarr's home is `/var/lib/lidarr`. Prowlarr uses
+  `StateDirectory=prowlarr`. None of these units set `ProcSubset`; the JVM
+  and .NET runtimes read `/proc` files outside the pid subset.
+
+### Applied
+
+- Removed the unused `maunium-stickerpicker-nix` input. `nix flake lock`
+  dropped that input and its nested inputs. Sticker-picker and Matrix
+  modules were left unchanged.
+- Folded `navi-desktop.nix` into `hosts/navi/configuration.nix`,
+  `pulsemeeter.nix` into the desktop Home Manager package list, and
+  `nix-alias-browser.nix` into `desktop-node`. The one-use option and the
+  three files are gone.
+- Set `services.jellyfin.forceEncodingConfig = true`.
+- Added Jellyfin, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Minecraft
+  NeoForge, and nginx to `roles.security.systemdHardenedServices`.
+  Jellyfin keeps upstream `ProtectSystem`, `ProcSubset`, and
+  `/dev/dri/renderD128`, with `PrivateDevices = false` so the shared
+  default does not conflict. Bazarr keeps upstream `ProtectSystem=full`
+  and `ProcSubset=pid`. The other `*arr` units get `ProtectSystem=strict`,
+  `ReadWritePaths` for state and `/mnt/media`, and `ProcSubset=all`.
+  Minecraft gets `ProtectSystem=strict`, `ReadWritePaths` for
+  `/var/lib/minecraft/neoforge`, and `ProcSubset=all`. The tmux socket
+  stays under `RuntimeDirectory=minecraft`. nginx already had
+  `ProtectSystem=strict` and its cache, log, state, and runtime
+  directories; the shared helper does not override those. `r730xd` nginx
+  does not reverse-proxy PeerTube, Vaultwarden, or Matrix.
+
+## KISS/DRY and security pass (2027-01-01, after `#1411`)
+
 ## KISS/DRY and security pass (2027-01-01, after `#1411`)
 
 Scope: current `main` at `40a1e6d0`. Do not undo `#1401` through `#1411`.

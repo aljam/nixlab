@@ -47,6 +47,13 @@ in
       };
     };
 
+    # nginx on this host serves the static site, search, photos, radio, the
+    # Kanidm forward-auth gateway, and the static sticker pack. It does not
+    # reverse-proxy PeerTube, Vaultwarden, or Matrix. nixpkgs already sets
+    # ProtectSystem=strict and the nginx cache, log, state, and runtime
+    # directories. The shared helper only fills settings nginx leaves unset.
+    roles.security.systemdHardenedServices = [ "nginx" ];
+
     # The static site is served from an immutable Nix-store path. Apply
     # conservative nginx sandboxing without ProtectSystem, ProtectProc, or
     # ProcSubset, which can interfere with nginx logging, caching, PID, and

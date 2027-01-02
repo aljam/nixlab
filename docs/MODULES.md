@@ -21,7 +21,7 @@ This page describes the code on `main`. It cannot confirm what is running on a h
 |---|---|---|
 | `modules/roles/` | Host archetypes. A role is a list of imports plus shared settings | Host `configuration.nix` files |
 | `modules/features/` | One capability each. Most are optional modules with options under `modules.features.<name>` | Roles and hosts |
-| `modules/hardware/` | Vendor or chassis specifics: `dell-poweredge.nix`, `navi-desktop.nix`, `system76-laptop.nix` | `server-core` imports `dell-poweredge.nix`; desktop hosts import their own hardware module |
+| `modules/hardware/` | Vendor or chassis specifics: `dell-poweredge.nix`, `system76-laptop.nix` | `server-core` imports `dell-poweredge.nix`; desktop hosts import their own hardware module |
 
 Role composition is in [Hosts](HOSTS.md#roles). The mapping from module to host is derived from the import graph, not from comments.
 

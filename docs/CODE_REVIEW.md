@@ -2,6 +2,52 @@
 
 Older review notes are in [`docs/archive/code-reviews/2026-12-30-pre-simplification-history.md`](archive/code-reviews/2026-12-30-pre-simplification-history.md). This file keeps the current simplification pass.
 
+## Shoko, Seerr, and qBittorrent sandbox (2027-01-02)
+
+Scope: `r730xd` only. The user approved adding these three units to the
+shared sandbox after a runtime check. Ports, firewall assertions, Kanidm,
+and other services stay unchanged.
+
+### Findings before the edit
+
+- Flake eval of `shoko` has `DynamicUser=true`, `StateDirectory=shoko`,
+  and no `ProtectSystem`. The live unit already reports
+  `ProtectSystem=strict` and `ProtectHome=read-only`. The flake has no
+  `users.users.shoko`, so listing `shoko` in `users.groups.media.members`
+  does not put the dynamic user in `media`. `/mnt/media` is mode `2775`,
+  so other users can still read and traverse it. Shoko reads the anime
+  library; it does not need write access there. Shoko is .NET, so
+  `ProcSubset=pid` from the shared helper is the same risk already
+  handled for the other .NET units.
+- Flake eval of `seerr` already has `ProtectSystem=strict`,
+  `ProtectHome=true`, `PrivateTmp=true`, `StateDirectory=seerr`, and
+  `SupplementaryGroups=media`. The shared helper only fills settings
+  Seerr leaves unset.
+- Flake eval of `qbittorrent` has `ProtectSystem=full` and
+  `PrivateTmp=false` at normal priority, so the helper `mkDefault` values
+  would not raise them. The profile is `/var/lib/qBittorrent`. The
+  `ExecStartPre` script edits `qBittorrent.conf` under that profile. The
+  flake does not declare a download directory: tmpfiles only create
+  `/mnt/media`, `/mnt/media/movies`, and `/mnt/media/tv`. Download paths
+  come from the `*arr` clients, so the writable media path is `/mnt/media`.
+
+### Applied
+
+- Add `shoko`, `seerr`, and `qbittorrent` to
+  `roles.security.systemdHardenedServices`.
+- Keep Seerr on upstream `ProtectSystem=strict`. The helper fills
+  `ProcSubset=pid` and the other unset defaults. `SupplementaryGroups=media`
+  stays.
+- Shoko gets `ProtectSystem=strict` from the helper. `ProcSubset=all`
+  because Shoko is .NET. No `ReadWritePaths` for `/mnt/media`: Shoko reads
+  that tree, and mode `2775` allows the read. The `shoko` media-group
+  membership does not apply to the dynamic user.
+- qBittorrent is raised to `ProtectSystem=strict` and `PrivateTmp=true`
+  with `mkForce`, because upstream sets the weaker values directly.
+  `ReadWritePaths` is `/var/lib/qBittorrent` and `/mnt/media`. The
+  `ExecStartPre` script still edits the profile config. `UMask` stays
+  `0002`.
+
 ## KISS/DRY and security pass (2027-01-02, after `#1412`)
 
 Scope: current `main` at `0b47d535`. Do not undo `#1401` through `#1412`.

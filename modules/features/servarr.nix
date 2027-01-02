@@ -175,9 +175,20 @@ in
       "lidarr"
       "prowlarr"
       "bazarr"
+      "seerr"
+      "shoko"
+      "qbittorrent"
     ];
 
-    systemd.services = lib.genAttrs (lib.attrNames serviceDefs) (
+    systemd.services = {
+      # Shoko is outside serviceDefs so its LAN-only port stays off the
+      # proxy list. DynamicUser means the media-group membership above does
+      # not apply. /mnt/media is mode 2775, so Shoko can still read the
+      # library. StateDirectory=shoko stays writable under ProtectSystem=strict.
+      # Shoko is .NET and reads /proc files outside the pid subset.
+      shoko.serviceConfig.ProcSubset = "all";
+    }
+    // lib.genAttrs (lib.attrNames serviceDefs) (
       name:
       {
         serviceConfig = {
@@ -289,6 +300,16 @@ in
           '';
         }
         // lib.optionalAttrs (name == "qbittorrent") {
+          # Upstream sets ProtectSystem=full and PrivateTmp=false at normal
+          # priority, so the shared mkDefault values would not raise them.
+          # The flake declares no download directory. *arr clients choose
+          # paths under /mnt/media, so that tree stays writable.
+          ProtectSystem = lib.mkForce "strict";
+          PrivateTmp = lib.mkForce true;
+          ReadWritePaths = [
+            config.services.qbittorrent.profileDir
+            "/mnt/media"
+          ];
           ExecStartPre = pkgs.writeShellScript "qbittorrent-sso-webui" ''
             umask 077
             conf="${config.services.qbittorrent.profileDir}/qBittorrent/config/qBittorrent.conf"
